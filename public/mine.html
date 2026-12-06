@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#e1e5e4">
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=69a1aff7dccc">
-  <link rel="stylesheet" href="mine.css?v=11c291ab405a">
-  <script type="module" src="mine.js?v=aa5a2d12a7ea"></script>
+  <link rel="stylesheet" href="mine.css?v=af85e5cdd7da">
+  <script type="module" src="mine.js?v=c104ed2077c8"></script>
 </head>
 <body class="atlas-page mine-body">
   <header class="atlas-shell atlas-bar mine-header">
@@ -16,35 +16,46 @@
     <a class="pixel-outline pixel-icon-button" id="mine-catalog" href="lab.html" aria-label="표본 도감" title="표본 도감"><span class="pixel-icon icon-book" aria-hidden="true"></span></a>
   </header>
   <main class="atlas-shell mine-page">
-    <section class="mine-card" aria-label="내 계정">
-      <div class="mine-profile">
-        <span class="pixel-icon icon-person" aria-hidden="true"></span>
-        <div class="mine-identity">
-          <h2 id="mine-account-name">계정 확인 중</h2>
-          <p id="mine-account-email" hidden></p>
+    <section class="mine-card" aria-labelledby="mine-account-heading">
+      <header class="researcher-titlebar">
+        <h2 id="mine-account-heading" class="researcher-title" aria-label="계정">ACCOUNT</h2>
+      </header>
+      <div class="mine-card-content">
+        <div class="mine-profile">
+          <span class="pixel-icon icon-person" aria-hidden="true"></span>
+          <div class="mine-identity">
+            <p id="mine-account-name">계정 확인 중</p>
+            <p id="mine-account-email" hidden></p>
+          </div>
+          <button class="pixel-primary" id="mine-login-open" type="button" aria-haspopup="dialog" aria-controls="mine-login-dialog" hidden>로그인</button>
+          <button class="pixel-outline" id="mine-email-logout" type="button" hidden>로그아웃</button>
         </div>
-        <button class="pixel-primary" id="mine-login-open" type="button" aria-haspopup="dialog" aria-controls="mine-login-dialog" hidden>로그인</button>
-        <button class="pixel-outline" id="mine-email-logout" type="button" hidden>로그아웃</button>
-      </div>
-      <p class="mine-status" id="mine-account-status" role="status"></p>
-      <div class="mine-import" id="mine-import" hidden>
-        <p id="mine-import-status" role="status"></p>
-        <button id="mine-import-button" class="pixel-outline" type="button">기존 기록 옮기기</button>
+        <p class="mine-status" id="mine-account-status" role="status"></p>
+        <div class="mine-import" id="mine-import" hidden>
+          <p id="mine-import-status" role="status"></p>
+          <button id="mine-import-button" class="pixel-outline" type="button">기존 기록 옮기기</button>
+        </div>
       </div>
     </section>
 
     <div class="mine-aquarium" id="mine-aquarium" hidden>
-      <section class="mine-card" aria-labelledby="mine-title-label">
-        <form class="mine-aquarium-row" id="mine-title-form">
-          <label>
-            <span class="mine-section-title" id="mine-title-label">수조 문구</span>
-            <input id="mine-tank-title" type="text" maxlength="60" placeholder="My Aquadex" dir="auto" disabled>
-          </label>
-          <button class="pixel-outline pixel-icon-button" id="mine-title-save" type="submit" aria-label="수조 문구 저장" title="수조 문구 저장" disabled>
-            <span class="mine-check-icon" aria-hidden="true"></span>
-          </button>
-        </form>
-        <p class="mine-status" id="mine-title-status" role="status"></p>
+      <section class="mine-card" aria-labelledby="mine-title-heading">
+        <header class="researcher-titlebar">
+          <h2 id="mine-title-heading" class="researcher-title" aria-label="수조 문구">AQUADEX NAME</h2>
+        </header>
+        <div class="mine-card-content">
+          <form class="mine-aquarium-row" id="mine-title-form">
+            <label>
+              <span class="visually-hidden">수조 문구</span>
+              <input id="mine-tank-title" type="text" maxlength="60" placeholder="My Aquadex" dir="auto" aria-describedby="mine-title-help" disabled>
+            </label>
+            <button class="pixel-outline" id="mine-title-save" type="submit" aria-label="수조 문구 저장" disabled>
+              <span class="mine-check-icon" aria-hidden="true"></span>저장
+            </button>
+          </form>
+          <p class="mine-status" id="mine-title-help">수조 받침대의 명판에 표시돼요.</p>
+          <p class="mine-status" id="mine-title-status" role="status"></p>
+        </div>
       </section>
       <section class="researcher-profile mine-researcher-card" id="mine-researcher-card" hidden>
         <button class="mine-researcher-edit" id="mine-researcher-edit" type="button" aria-label="연구자 프로필 수정" aria-controls="mine-researcher-form" aria-expanded="false" disabled>수정</button>
@@ -82,13 +93,12 @@
         </form>
         <p class="mine-status mine-researcher-status" id="mine-researcher-status" role="status"></p>
       </section>
-      <details class="mine-card mine-aquarium-share" id="mine-share-settings">
-        <summary class="mine-section-title">수조 공유</summary>
-        <div class="mine-share-content">
-          <div class="mine-aquarium-row">
-            <p id="mine-share-scope">공유 링크를 받은 사람은 로그인 없이 수조와 표본 사진, 공개 연구자 정보를 볼 수 있어요.</p>
-            <button class="pixel-outline" id="mine-share-toggle" type="button" disabled>공유 링크 만들기</button>
-          </div>
+      <section class="mine-card" id="mine-share-settings" aria-labelledby="mine-share-heading">
+        <header class="researcher-titlebar">
+          <h2 id="mine-share-heading" class="researcher-title" aria-label="수조 공유">SHARE</h2>
+        </header>
+        <div class="mine-card-content mine-share-content">
+          <p id="mine-share-scope">공유 링크를 받은 사람은 로그인 없이 수조와 표본 사진, 공개 연구자 정보를 볼 수 있어요.</p>
           <div class="mine-aquarium-row" id="mine-share-copy-row" hidden>
             <label>
               <span class="visually-hidden">공유 링크</span>
@@ -96,9 +106,13 @@
             </label>
             <button class="pixel-outline" id="mine-share-copy" type="button">링크 복사</button>
           </div>
+          <div class="mine-share-footer">
+            <span class="mine-share-state" id="mine-share-state" role="status" hidden></span>
+            <button class="pixel-outline" id="mine-share-toggle" type="button" disabled>공유 링크 만들기</button>
+          </div>
+          <p class="mine-status" id="mine-share-status" role="status"></p>
         </div>
-        <p class="mine-status" id="mine-share-status" role="status"></p>
-      </details>
+      </section>
     </div>
   </main>
   <dialog id="mine-login-dialog" class="mine-login-dialog" aria-labelledby="mine-login-title">

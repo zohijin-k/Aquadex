@@ -1,28 +1,51 @@
-.mine-body { display: block; padding: 0; background: var(--paper); color: var(--ink); }
-.mine-header, .mine-page { max-width: 660px; }
+.mine-body {
+  --pixel-ink: #20282a;
+  --mine-card-color: #f9f9f3;
+  --mine-card-padding: clamp(14px, 3.2vw, 22px);
+  display: block;
+  padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+.mine-header, .mine-page { max-width: 760px; }
 .mine-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   column-gap: 8px;
 }
+.mine-header .pixel-outline, .mine-page .pixel-outline {
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 3px var(--pixel-ink);
+}
+.mine-header .pixel-outline:hover, .mine-page .pixel-outline:hover { background: #eef4f3; }
+.mine-header .pixel-outline:active, .mine-page .pixel-outline:active:not(:disabled) {
+  box-shadow: none;
+  translate: 0 2px;
+}
 #mine-home { justify-self: start; color: var(--ink); }
 #mine-catalog { justify-self: end; color: var(--ink); }
 .mine-title { margin: 0; font-size: clamp(1.25rem, 4vw, 1.7rem); }
 .mine-page { padding-bottom: 36px; }
-.mine-card {
-  padding: clamp(14px, 4vw, 24px);
-  border: 2px solid var(--ink);
-  border-radius: 10px;
-  background: var(--surface);
+.mine-card, .mine-researcher-card {
+  border: 3px solid var(--pixel-ink);
+  background: var(--mine-card-color);
+}
+.mine-card-content, .mine-researcher-card .researcher-content { padding: var(--mine-card-padding); }
+.mine-page .researcher-titlebar { min-height: 46px; padding-inline: var(--mine-card-padding); }
+.mine-page .researcher-title {
+  margin: 0;
+  font-family: Galmuri11, 'Pixelify Sans', monospace;
+  font-size: clamp(.96rem, 2.8vw, 1.12rem);
+  font-weight: 400;
 }
 .mine-profile { display: flex; align-items: center; gap: 12px; }
-.mine-profile > .icon-person { flex: 0 0 36px; width: 36px; height: 36px; }
+.mine-profile > .icon-person { width: 30px; height: 30px; }
 .mine-identity { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.mine-identity h2 { margin: 0; font-size: clamp(1rem, 3.5vw, 1.2rem); }
 .mine-identity p { margin: 3px 0 0; color: var(--muted); font-size: .85rem; }
+#mine-account-name { margin: 0; color: var(--ink); font-size: clamp(.97rem, 3vw, 1.1rem); font-weight: 650; }
 .mine-profile button { flex: none; padding-inline: 10px; }
 .mine-aquarium { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
-.mine-section-title { color: var(--ink); font-size: 1rem; font-weight: 780; }
 .mine-import { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .mine-import { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .mine-import p { margin: 0; color: var(--muted); font-size: .86rem; }
@@ -31,33 +54,34 @@
 .mine-aquarium-row label { display: grid; flex: 1 1 200px; gap: 5px; min-width: 0; font-size: .88rem; font-weight: 720; }
 .mine-aquarium-row input {
   width: 100%;
-  min-height: 38px;
+  min-height: 42px;
   padding: 6px 9px;
-  border: 1px solid var(--field);
+  border: 2px solid var(--field);
   border-radius: 6px;
   background: #fff;
   color: var(--ink);
   font: inherit;
   font-weight: 450;
 }
-.mine-aquarium-row button { min-height: 38px; font-size: .86rem; }
-#mine-title-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-#mine-title-save { width: 42px; height: 38px; }
+.mine-aquarium-row button { min-height: 42px; font-size: .86rem; }
+#mine-title-form, #mine-share-copy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .mine-check-icon {
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
   background: linear-gradient(#51a873 40%, #2a764b 70%);
   clip-path: polygon(0 45%, 16% 45%, 16% 54%, 25% 54%, 25% 63%, 34% 63%, 34% 72%, 43% 72%, 43% 63%, 52% 63%, 52% 54%, 61% 54%, 61% 45%, 70% 45%, 70% 36%, 79% 36%, 79% 27%, 88% 27%, 88% 18%, 100% 18%, 100% 40%, 91% 40%, 91% 49%, 82% 49%, 82% 58%, 73% 58%, 73% 67%, 64% 67%, 64% 76%, 55% 76%, 55% 85%, 46% 85%, 46% 94%, 30% 94%, 30% 85%, 21% 85%, 21% 76%, 12% 76%, 12% 67%, 0 67%);
 }
 .mine-aquarium-row button:disabled { opacity: .55; }
-.mine-researcher-card { width: 100%; max-height: none; box-shadow: none; }
+.mine-researcher-card { width: 100%; max-height: none; box-shadow: none; font-family: inherit; }
+.mine-researcher-card .researcher-identity h2 { font-size: clamp(1.2rem, 4vw, 1.45rem); font-weight: 720; }
+.mine-researcher-card .researcher-identity p { font-size: .92rem; }
 .mine-researcher-edit {
   min-height: 32px;
   padding: 0 10px;
   border: 0;
+  border-radius: 5px;
   color: var(--pixel-ink);
-  background: #b6d4e2;
-  box-shadow: inset -2px -2px #799baa;
+  background: #9fc5d8;
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -86,10 +110,23 @@
 }
 .mine-researcher-form p { margin: 2px 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
 .mine-researcher-actions { display: flex; gap: 8px; margin-left: auto; }
-.mine-aquarium-share summary { cursor: pointer; }
-.mine-share-content { display: grid; gap: 8px; margin-top: 14px; }
-.mine-share-content .mine-aquarium-row { align-items: center; }
-.mine-share-content p { flex: 1 1 220px; margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.mine-share-content { display: grid; gap: 9px; }
+#mine-share-scope { margin: 0 0 3px; color: var(--muted); font-size: .9rem; line-height: 1.55; word-break: keep-all; }
+.mine-share-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.mine-share-state { font-size: .86rem; color: var(--muted); }
+.mine-share-state[data-active] { color: #2a764b; }
+.mine-share-state[data-active]::before { content: '✓'; margin-right: 5px; }
+#mine-share-toggle { margin-left: auto; }
+.mine-page .mine-share-stop, .mine-page .mine-share-stop:hover, .mine-page .mine-share-stop:active:not(:disabled) {
+  min-height: 32px;
+  padding: 0 3px;
+  border: 0;
+  background: transparent;
+  color: #98352e;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .mine-status { margin: 8px 0 0; color: var(--muted); font-size: .86rem; }
 .mine-status:empty { margin: 0; }
 
@@ -98,7 +135,7 @@
   padding: 16px;
   border: 2px solid var(--ink);
   border-radius: 10px;
-  background: var(--surface);
+  background: var(--mine-card-color);
   color: var(--ink);
 }
 .mine-login-dialog::backdrop { background: #112022a6; }

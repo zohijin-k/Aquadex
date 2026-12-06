@@ -88,7 +88,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await researcherCard.getByRole('heading', { name: '연구자', exact: true }).waitFor();
   const defaultAvatar = 'assets/researcher-silhouette.png';
   assert.equal(await researcherCard.locator('.researcher-avatar img').getAttribute('src'), defaultAvatar);
-  assert.equal(await owner.locator('#mine-share-settings').getAttribute('open'), null);
+  await owner.getByRole('region', { name: '수조 공유' }).getByText('공유 꺼짐', { exact: true }).waitFor();
   const editProfile = researcherCard.getByRole('button', { name: '연구자 프로필 수정' });
   await editProfile.click();
   const researcherEditor = researcherCard.getByRole('form', { name: '공개 연구자 프로필 수정' });
@@ -120,9 +120,9 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await ownProfile.getByRole('button', { name: '연구자 정보 닫기' }).click();
   await owner.locator('#catalog-menu summary').click();
   await owner.getByRole('link', { name: '마이페이지' }).click();
-  await owner.locator('#mine-share-settings summary').click();
   await owner.locator('#mine-share-toggle').click();
   await owner.locator('#mine-share-url').waitFor({ state: 'visible' });
+  await owner.getByRole('region', { name: '수조 공유' }).getByText('공유 중', { exact: true }).waitFor();
   const sharedUrl = await owner.locator('#mine-share-url').inputValue();
   await visitor.goto(sharedUrl);
   await visitor.getByRole('button', { name: '연구자', exact: true }).click();
@@ -168,7 +168,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await profile.getByText('테스트 연구실', { exact: true }).waitFor();
   assert.equal(await profile.locator('.researcher-avatar img').getAttribute('src'), defaultAvatar);
   await owner.getByRole('button', { name: '공유 링크 끄기' }).click();
-  await owner.getByText('공유 링크를 껐어요.').waitFor();
+  await owner.getByText('공유 꺼짐', { exact: true }).waitFor();
   await visitor.reload();
   await visitor.getByText('공유 링크를 사용할 수 없어요.').waitFor();
   await owner.getByRole('button', { name: '로그아웃' }).click();

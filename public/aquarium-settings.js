@@ -9,6 +9,7 @@ export function setupAquariumSettings() {
   const scope = document.getElementById('mine-share-scope');
   const photoScope = scope.textContent;
   const toggle = document.getElementById('mine-share-toggle');
+  const shareState = document.getElementById('mine-share-state');
   const copyRow = document.getElementById('mine-share-copy-row');
   const copy = document.getElementById('mine-share-copy');
   const link = document.getElementById('mine-share-url');
@@ -46,12 +47,17 @@ export function setupAquariumSettings() {
     photoReset.hidden = !(pendingAvatar ?? current?.researcherAvatar);
     for (const input of Object.values(researcherFields)) input.disabled = title.disabled;
     copy.disabled = busy;
-    copyRow.hidden = !current?.viewerToken;
-    scope.textContent = current?.viewerToken && !current.viewerPhotos
+    const token = current?.viewerToken;
+    copyRow.hidden = !token;
+    shareState.hidden = !current;
+    shareState.toggleAttribute('data-active', Boolean(token));
+    shareState.textContent = token ? '공유 중' : '공유 꺼짐';
+    scope.textContent = token && !current.viewerPhotos
       ? '이 링크에서는 수조 문구와 개체 도트를 볼 수 있어요. 사진도 공유하려면 링크를 끄고 새로 만들어 주세요.'
       : photoScope;
-    toggle.textContent = current?.viewerToken ? '공유 링크 끄기' : '공유 링크 만들기';
-    link.value = current?.viewerToken ? new URL('/#view=' + current.viewerToken, location.origin).href : '';
+    toggle.textContent = token ? '공유 링크 끄기' : '공유 링크 만들기';
+    toggle.classList.toggle('mine-share-stop', Boolean(token));
+    link.value = token ? new URL('/#view=' + token, location.origin).href : '';
   }
 
   function fillResearcher(settings = {}) {
@@ -172,7 +178,7 @@ export function setupAquariumSettings() {
   toggle.addEventListener('click', () => {
     if (!current || busy) return;
     const enable = !current.viewerToken;
-    run(() => changeViewerLink(enable), enable ? '공유 링크를 만들었어요.' : '공유 링크를 껐어요.', undefined, shareStatus);
+    run(() => changeViewerLink(enable), '', undefined, shareStatus);
   });
 
   copy.addEventListener('click', async () => {
