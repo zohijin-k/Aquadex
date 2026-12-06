@@ -179,9 +179,11 @@ test('logged-out demo animates distinct specimens across all three tanks without
   assert.equal(await page.locator('#mine-link').count(), 0);
   const trigger = page.getByRole('button', { name: '연구자', exact: true });
   await page.setViewportSize({ width: 320, height: 640 });
-  assert.equal(await trigger.innerText(), '연구자');
+  assert.equal(await trigger.innerText(), '');
+  await trigger.locator('.icon-person').waitFor();
   await trigger.click();
   const profile = page.getByRole('dialog', { name: '조성희' });
+  await profile.getByText('RESEARCHER', { exact: true }).waitFor();
   await profile.getByText('EVOSYS LAB · JBNU', { exact: true }).waitFor();
   assert.equal(await profile.evaluate(dialog => getComputedStyle(dialog, '::backdrop').backgroundColor), 'rgba(0, 0, 0, 0)');
   const profileBox = await profile.boundingBox();

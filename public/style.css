@@ -464,10 +464,28 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .researcher-titlebar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 8px;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: 4px 8px 4px 12px;
+  color: #9fc5d8;
   background: var(--pixel-ink);
+}
+.researcher-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.researcher-title::before {
+  width: 12px;
+  aspect-ratio: 1;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(0 0, 16% 0, 16% 9%, 32% 9%, 32% 18%, 48% 18%, 48% 28%, 64% 28%, 64% 37%, 80% 37%, 80% 45%, 100% 45%, 100% 55%, 80% 55%, 80% 63%, 64% 63%, 64% 72%, 48% 72%, 48% 82%, 32% 82%, 32% 91%, 16% 91%, 16% 100%, 0 100%);
+  content: "";
 }
 .researcher-content { padding: 14px; }
 .researcher-summary { display: flex; align-items: center; gap: 12px; }
@@ -598,7 +616,6 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .tank-selector button:focus-visible { outline: 2px solid #257c86; outline-offset: 1px; }
 .tank-actions { display: flex; flex: none; align-items: center; gap: 7px; }
 .tank-actions .icon-person { width: 30px; height: 30px; }
-.tank-actions .researcher-trigger .icon-person { width: 24px; height: 24px; }
 .tank-page .tank-view {
   isolation: isolate; overflow: visible; aspect-ratio: auto; border-radius: 0;
   border-style: solid; border-width: 14px 7px 9px; border-color: #1c282b;
@@ -672,10 +689,6 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   .tank-selector .water-dot { width: 11px; height: 11px; }
   .tank-actions { gap: 4px; }
   .tank-actions .pixel-icon-button { width: 39px; height: 39px; min-height: 39px; }
-  .tank-page .controls:has(.researcher-trigger) { flex-wrap: wrap; }
-  .tank-actions:has(.researcher-trigger) { margin-inline-start: auto; }
-  .tank-actions .researcher-trigger { gap: 5px; min-height: 39px; padding-inline: 7px; font-size: .82rem; }
-  .tank-actions .researcher-trigger .icon-person { width: 20px; height: 20px; }
 }
 
 @media (max-width: 365px) {
