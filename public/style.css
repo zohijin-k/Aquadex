@@ -448,8 +448,8 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .viewer-photo-dialog[open] { display: flex; flex-direction: column; }
 .viewer-photo-dialog::backdrop { background: #102225b8; }
 .viewer-photo-dialog header { display: flex; flex: none; justify-content: space-between; align-items: start; gap: 12px; }
-.viewer-photo-dialog header > div { min-width: 0; overflow-wrap: anywhere; }
-.viewer-photo-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.viewer-photo-identity { min-width: 0; overflow-wrap: anywhere; }
+.viewer-photo-actions { display: flex; flex: none; align-items: center; gap: 12px; }
 .viewer-photo-dialog h2 { margin: 0; font-size: 1.2rem; }
 .viewer-photo-detail {
   display: inline-grid;

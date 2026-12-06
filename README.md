@@ -26,7 +26,7 @@
 
 ### 연구자 카드
 
-![수조 위에 열린 연구자 카드와 공개 이름, 소속, 웹사이트·이메일·인스타그램 버튼](docs/screenshots/researcher-card.png)
+![수조 위에 열린 예시 연구자 카드와 이름, 소속, 웹사이트·이메일·인스타그램 버튼](docs/screenshots/researcher-card.png)
 
 ### 표본 도감
 
@@ -35,8 +35,6 @@
 ### 개체 상세 수정
 
 ![예시 동정 기록, 표본 사진 세 장, 분류 입력란과 도트 크기·회전 도구를 채운 표본 수정 화면](docs/screenshots/specimen-editor.jpg)
-
-[예시 화면의 표본 사진 출처 · Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6)
 
 ### 편집자 마이페이지
 
@@ -80,8 +78,6 @@ cd Aquadex
 python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 ```
 
-[로컬 예시 수조 열기](http://127.0.0.1:8000/?preview=aquarium)
-
 ### 로컬 테스트
 
 Node.js 24에서 실행합니다. 테스트는 임시 PostgreSQL과 Chromium으로 계정별 데이터 분리, 새 브라우저의 사진 동기화, 공유 범위, 예시 수조의 동작을 확인합니다.
@@ -97,3 +93,5 @@ npm test
 AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 
 [ONNX Runtime 및 모델 출처·라이선스](public/assets/segmentation/ATTRIBUTION.txt) · [Pixelify Sans 라이선스](public/assets/fonts/OFL-Pixelify-Sans.txt) · [Galmuri 라이선스](public/assets/fonts/OFL-Galmuri.md)
+
+[예시 화면의 표본 사진 출처 · Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6)

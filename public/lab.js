@@ -3,7 +3,7 @@ import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555'
 import { makeInitialStock, readStock, readViewer } from './specimen-storage.js?v=d9b16285ad50';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { viewerSpecimenHref } from './viewer-photos.js?v=3149e87ad655';
+import { viewerSpecimenHref } from './viewer-photos.js?v=dda7d913b41e';
 
 const params = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');

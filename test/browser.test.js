@@ -356,19 +356,22 @@ test('shared aquarium photos fit the dialog across photo shapes and viewport siz
   const openPhotos = page.getByRole('button', { name: '테스트 줄새우 사진 보기' });
   const dialog = page.getByRole('dialog', { name: '테스트 줄새우' });
   const closePhotos = dialog.getByRole('button', { name: '사진 닫기' });
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 640, height: 360 }]) {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 740 }, { width: 640, height: 360 }]) {
     await page.setViewportSize(viewport);
     await openPhotos.click();
     assert.equal(await closePhotos.evaluate(button => getComputedStyle(button).borderTopWidth), '0px');
-    assert.equal(await dialog.getByRole('link', { name: '표본 상세 페이지 보기' }).isVisible(), true);
     const images = dialog.getByRole('img');
     await images.nth(1).waitFor();
     const layout = await dialog.evaluate(async modal => {
       const gallery = modal.querySelector('.viewer-photo-gallery');
       const images = [...gallery.querySelectorAll('img')];
       await Promise.all(images.map(image => image.decode()));
+      const detail = modal.querySelector('.viewer-photo-detail').getBoundingClientRect();
+      const close = modal.querySelector('.photo-dialog-close').getBoundingClientRect();
       return {
         modal: modal.getBoundingClientRect().toJSON(),
+        actionGap: close.left - detail.right,
+        actionCenterOffset: Math.abs(detail.top + detail.height / 2 - (close.top + close.height / 2)),
         hasHorizontalScroll: modal.scrollWidth > modal.clientWidth || gallery.scrollWidth > gallery.clientWidth,
         galleryScrolls: gallery.scrollHeight > gallery.clientHeight,
         photos: images.map(image => ({
@@ -382,6 +385,8 @@ test('shared aquarium photos fit the dialog across photo shapes and viewport siz
     assert.ok(Math.abs(x + width / 2 - viewport.width / 2) < 1);
     assert.ok(Math.abs(y + height / 2 - viewport.height / 2) < 1);
     assert.ok(x >= 0 && y >= 0 && x + width <= viewport.width && y + height <= viewport.height);
+    assert.ok(layout.actionGap >= 10);
+    assert.ok(layout.actionCenterOffset < 1);
     assert.equal(layout.hasHorizontalScroll, false);
     assert.ok(layout.photos[0].originalRatio > 1 && layout.photos[1].originalRatio < 1);
     for (const photo of layout.photos) {
