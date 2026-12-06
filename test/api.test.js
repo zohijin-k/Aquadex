@@ -122,9 +122,15 @@ test('viewer links allow only live shared galleries and never allow account oper
   assert.equal((await api('specimens', { cookie: alice, method: 'POST', data: a })).status, 201);
   assert.equal((await api('specimens', { cookie: bob, method: 'POST', data: b })).status, 201);
   const enable = cookie => api('aquarium/share', { cookie, method: 'POST' });
-  const profile = { name: '테스트 연구자', affiliation: '테스트 연구실' };
+  const profile = {
+    name: '테스트 연구자', affiliation: '테스트 연구실', website: 'https://example.test/',
+    email: 'profile@example.test', instagram: 'https://www.instagram.com/example_profile/',
+  };
+  const emptyProfile = { name: '', affiliation: '', website: '', email: '', instagram: '' };
   const saveProfile = (data, options) => api('aquarium/researcher', { method: 'PUT', data, ...options });
   assert.equal((await saveProfile({ ...profile, affiliation: 'a'.repeat(121) }, { cookie: alice })).status, 400);
+  assert.equal((await saveProfile({ ...profile, website: 'javascript:void(0)' }, { cookie: alice })).status, 400);
+  assert.equal((await saveProfile({ ...profile, instagram: 'https://example.test/' }, { cookie: alice })).status, 400);
   assert.equal((await saveProfile({ ...profile, owner: accounts.bob.id }, { cookie: alice })).status, 200);
   const { viewerToken, viewerPhotos } = await (await enable(alice)).json();
   const shared = viewer(viewerToken);
@@ -160,7 +166,7 @@ test('viewer links allow only live shared galleries and never allow account oper
   assert.equal((await api(gallery + '0', { ...shared, method: 'DELETE' })).status, 401);
   const legacy = await (await api('viewer', viewer(legacyToken))).json();
   assert.equal(legacy.stock.freshwater[0].photoCount, 0);
-  assert.deepEqual(legacy.researcher, { name: '', affiliation: '' });
+  assert.deepEqual(legacy.researcher, emptyProfile);
   assert.equal((await (await enable(bob)).json()).viewerPhotos, false);
   assert.equal((await api('viewer/photos/' + bobRecord.revision + '/0', viewer(legacyToken))).status, 404);
 
@@ -178,7 +184,7 @@ test('viewer links allow only live shared galleries and never allow account oper
   const newLink = viewer(replacement.viewerToken);
   assert.notEqual(replacement.viewerToken, viewerToken);
   assert.equal((await saveProfile({ name: '', affiliation: '' }, { cookie: alice })).status, 200);
-  assert.deepEqual((await (await api('viewer', newLink)).json()).researcher, { name: '', affiliation: '' });
+  assert.deepEqual((await (await api('viewer', newLink)).json()).researcher, emptyProfile);
   assert.equal((await api(updatedGallery + '0', newLink)).status, 200);
   assert.equal((await api('specimens/' + a.id, { cookie: alice, method: 'DELETE', headers: { 'If-Match': revision } })).status, 200);
   assert.equal((await api(updatedGallery + '0', newLink)).status, 404);

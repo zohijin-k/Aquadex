@@ -1,8 +1,8 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
-import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=783645af11aa';
+import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=06eddd1ef256';
 import { mountAquarium } from './aquarium-live.js?v=51d6e65c1067';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
-import { demoResearcher, mountResearcherProfile } from './researcher-profile.js?v=073d788c5774';
+import { demoResearcher, mountResearcherProfile } from './researcher-profile.js?v=dd439c49193f';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');

@@ -48,6 +48,7 @@ export async function startFixture(t, { editorEmails = Object.values(accounts).m
     [accounts.bob.id, '기존 수조', legacyToken]);
   await db.exec(await readFile(new URL('../supabase/migrations/20261206000100_viewer_photos.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261206000200_researcher_profile.sql', import.meta.url), 'utf8'));
+  await db.exec(await readFile(new URL('../supabase/migrations/20261206000300_researcher_contacts.sql', import.meta.url), 'utf8'));
 
   const sentCodes = new Set();
   const objects = new Map();

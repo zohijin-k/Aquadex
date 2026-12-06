@@ -1,4 +1,4 @@
-import { changeViewerLink, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=783645af11aa';
+import { changeViewerLink, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=06eddd1ef256';
 
 export function setupAquariumSettings() {
   const panel = document.getElementById('mine-aquarium');
@@ -12,8 +12,8 @@ export function setupAquariumSettings() {
   const copy = document.getElementById('mine-share-copy');
   const link = document.getElementById('mine-share-url');
   const researcherForm = document.getElementById('mine-researcher-form');
-  const researcherName = document.getElementById('mine-researcher-name');
-  const researcherAffiliation = document.getElementById('mine-researcher-affiliation');
+  const researcherFields = Object.fromEntries(['name', 'affiliation', 'website', 'email', 'instagram'].map(field =>
+    [field, document.getElementById('mine-researcher-' + field)]));
   const researcherSave = document.getElementById('mine-researcher-save');
   const status = document.getElementById('mine-aquarium-status');
   let account = null;
@@ -23,7 +23,8 @@ export function setupAquariumSettings() {
 
   function render() {
     title.disabled = save.disabled = toggle.disabled = busy || !current;
-    researcherName.disabled = researcherAffiliation.disabled = researcherSave.disabled = title.disabled;
+    researcherSave.disabled = title.disabled;
+    for (const input of Object.values(researcherFields)) input.disabled = title.disabled;
     copy.disabled = busy;
     copyRow.hidden = !current?.viewerToken;
     scope.textContent = current?.viewerToken && !current.viewerPhotos
@@ -33,9 +34,11 @@ export function setupAquariumSettings() {
     link.value = current?.viewerToken ? new URL('/#view=' + current.viewerToken, location.origin).href : '';
   }
 
-  function fillResearcher({ researcherName: name, researcherAffiliation: affiliation }) {
-    researcherName.value = name;
-    researcherAffiliation.value = affiliation;
+  function fillResearcher(settings = {}) {
+    for (const [field, input] of Object.entries(researcherFields)) {
+      const key = 'researcher' + field[0].toUpperCase() + field.slice(1);
+      input.value = settings[key] ?? '';
+    }
   }
 
   async function run(action, message, fillFields) {
@@ -69,9 +72,8 @@ export function setupAquariumSettings() {
   researcherForm.addEventListener('submit', event => {
     event.preventDefault();
     if (!current || busy) return;
-    const name = researcherName.value.trim();
-    const affiliation = researcherAffiliation.value.trim();
-    run(() => saveResearcherProfile(name, affiliation), '연구자 프로필을 저장했어요.', fillResearcher);
+    const profile = Object.fromEntries(Object.entries(researcherFields).map(([field, input]) => [field, input.value.trim()]));
+    run(() => saveResearcherProfile(profile), '연구자 프로필을 저장했어요.', fillResearcher);
   });
 
   toggle.addEventListener('click', () => {
@@ -100,7 +102,8 @@ export function setupAquariumSettings() {
     ++revision;
     current = null;
     busy = false;
-    title.value = researcherName.value = researcherAffiliation.value = status.textContent = '';
+    title.value = status.textContent = '';
+    fillResearcher();
     if (account) run(readAquariumSettings, '', settings => {
       title.value = settings.title;
       fillResearcher(settings);

@@ -192,7 +192,8 @@ async function list(env, owner) {
 }
 
 const settingsColumns = 'title, viewer_token AS "viewerToken", viewer_photos AS "viewerPhotos", ' +
-  'researcher_name AS "researcherName", researcher_affiliation AS "researcherAffiliation"';
+  'researcher_name AS "researcherName", researcher_affiliation AS "researcherAffiliation", ' +
+  'researcher_website AS "researcherWebsite", researcher_email AS "researcherEmail", researcher_instagram AS "researcherInstagram"';
 
 async function aquariumSettings(db, owner) {
   const settings = await db.prepare(
@@ -200,6 +201,7 @@ async function aquariumSettings(db, owner) {
   ).bind(owner).first();
   return json(settings ?? {
     title: '', viewerToken: null, viewerPhotos: false, researcherName: '', researcherAffiliation: '',
+    researcherWebsite: '', researcherEmail: '', researcherInstagram: '',
   });
 }
 
@@ -216,17 +218,38 @@ async function saveAquariumTitle(request, db, owner) {
   return json(settings);
 }
 
+function researcherUrl(value, label, hosts) {
+  if (typeof value === 'string' && value.length <= 2048) {
+    const address = value.trim();
+    if (!address) return '';
+    const url = URL.parse(address);
+    if (url && ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password &&
+      url.href.length <= 2048 && (!hosts || hosts.includes(url.host))) return url.href;
+  }
+  throw new RequestError(400, label + ' 주소를 확인해 주세요.');
+}
+
 async function saveResearcherProfile(request, db, owner) {
-  const { name, affiliation } = await readBody(request);
+  const { name, affiliation, website = '', email = '', instagram = '' } = await readBody(request);
   if (typeof name !== 'string' || name.length > 60 || /[\r\n\0]/.test(name) ||
     typeof affiliation !== 'string' || affiliation.length > 120 || /[\r\n\0]/.test(affiliation)) {
     throw new RequestError(400, '이름은 60자, 소속은 120자 이내로 한 줄씩 입력해 주세요.');
   }
+  if (typeof email !== 'string' || email.length > 254 ||
+    (email.trim() && !/^[^\s@:<>"(),;\\]+@[a-z0-9.-]+\.[a-z0-9-]+$/i.test(email.trim()))) {
+    throw new RequestError(400, '공개할 이메일 주소를 확인해 주세요.');
+  }
+  const homeUrl = researcherUrl(website, '홈페이지');
+  const instagramUrl = researcherUrl(instagram, 'Instagram', ['instagram.com', 'www.instagram.com']);
   const settings = await db.prepare(
-    'INSERT INTO aquarium_settings (owner, researcher_name, researcher_affiliation) VALUES (?, ?, ?) ' +
+    'INSERT INTO aquarium_settings ' +
+    '(owner, researcher_name, researcher_affiliation, researcher_website, researcher_email, researcher_instagram) ' +
+    'VALUES (?, ?, ?, ?, ?, ?) ' +
     'ON CONFLICT(owner) DO UPDATE SET researcher_name = excluded.researcher_name, ' +
-    'researcher_affiliation = excluded.researcher_affiliation RETURNING ' + settingsColumns
-  ).bind(owner, name.trim(), affiliation.trim()).first();
+    'researcher_affiliation = excluded.researcher_affiliation, researcher_website = excluded.researcher_website, ' +
+    'researcher_email = excluded.researcher_email, researcher_instagram = excluded.researcher_instagram ' +
+    'RETURNING ' + settingsColumns
+  ).bind(owner, name.trim(), affiliation.trim(), homeUrl, email.trim(), instagramUrl).first();
   return json(settings);
 }
 
@@ -258,7 +281,9 @@ function readViewerToken(request) {
 
 async function readViewer(db, token) {
   const { results } = await db.prepare(
-    'SELECT a.title, a.viewer_photos, a.researcher_name, a.researcher_affiliation, s.tank, s.sprite, s.metadata, s.revision, ' +
+    'SELECT a.title, a.viewer_photos, a.researcher_name, a.researcher_affiliation, a.researcher_website, ' +
+    'a.researcher_email, a.researcher_instagram, ' +
+    's.tank, s.sprite, s.metadata, s.revision, ' +
     's.gallery_keys, s.detail_key, s.original_key FROM aquarium_settings a ' +
     'LEFT JOIN specimens s ON s.owner = a.owner AND s.deleted = 0 ' +
     'WHERE a.viewer_token = ? ORDER BY s.created_at, s.id'
@@ -279,8 +304,12 @@ async function readViewer(db, token) {
       details: { name: details.name, scientific: details.scientific },
     });
   }
-  const { title, researcher_name, researcher_affiliation } = results[0];
-  return json({ title, researcher: { name: researcher_name, affiliation: researcher_affiliation }, stock });
+  const { title, researcher_name, researcher_affiliation, researcher_website, researcher_email, researcher_instagram } = results[0];
+  const researcher = {
+    name: researcher_name, affiliation: researcher_affiliation, website: researcher_website,
+    email: researcher_email, instagram: researcher_instagram,
+  };
+  return json({ title, researcher, stock });
 }
 
 async function readViewerPhoto(env, token, revision, index) {

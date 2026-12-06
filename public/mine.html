@@ -7,7 +7,7 @@
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=dcea37598917">
   <link rel="stylesheet" href="mine.css?v=e49a340c74e7">
-  <script type="module" src="mine.js?v=444919d9d4bd"></script>
+  <script type="module" src="mine.js?v=b6eaeb4997b3"></script>
 </head>
 <body class="atlas-page mine-body">
   <header class="atlas-shell atlas-bar mine-header">
@@ -59,9 +59,21 @@
                 소속
                 <input id="mine-researcher-affiliation" type="text" maxlength="120" autocomplete="organization" dir="auto" disabled>
               </label>
+              <label>
+                홈페이지
+                <input id="mine-researcher-website" type="url" maxlength="2048" placeholder="https://" autocomplete="url" disabled>
+              </label>
+              <label>
+                공개 이메일
+                <input id="mine-researcher-email" type="email" maxlength="254" disabled>
+              </label>
+              <label>
+                Instagram
+                <input id="mine-researcher-instagram" type="url" maxlength="2048" placeholder="https://www.instagram.com/" disabled>
+              </label>
               <button class="pixel-outline" id="mine-researcher-save" type="submit" disabled>프로필 저장</button>
             </form>
-            <p>저장한 이름과 소속은 관람 링크의 연구자 프로필에 표시돼요. 공개를 중단하려면 두 칸을 비우고 저장해 주세요.</p>
+            <p>저장한 정보는 관람 링크의 연구자 프로필에 표시돼요. 공개를 중단하려면 입력란을 비우고 저장해 주세요.</p>
           </div>
         </details>
         <p class="mine-status" id="mine-aquarium-status" role="status"></p>

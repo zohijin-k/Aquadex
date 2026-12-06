@@ -444,6 +444,11 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .researcher-profile dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 14px 0 0; }
 .researcher-profile dt { color: var(--muted); }
 .researcher-profile dd { margin: 0; overflow-wrap: anywhere; }
+.researcher-contacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.researcher-contacts:has(a:not([hidden])) { min-height: 44px; }
+.researcher-contacts:not(:has(a:not([hidden]))) { display: none; }
+.researcher-contacts a { width: 44px; height: 44px; color: inherit; }
+.researcher-contacts svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .viewer-photo-gallery { display: grid; gap: 12px; }
 .viewer-photo-gallery:not(:empty) { margin-top: 12px; }
 .viewer-photo-gallery img { max-height: 58vh; object-fit: contain; image-rendering: auto; }

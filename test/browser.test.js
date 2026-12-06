@@ -81,6 +81,9 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.match(await owner.locator('#mine-share-scope').textContent(), /사진/);
   await owner.getByLabel('이름', { exact: true }).fill('테스트 연구자');
   await owner.getByLabel('소속', { exact: true }).fill('테스트 연구실');
+  await owner.getByLabel('홈페이지', { exact: true }).fill('https://example.test/');
+  await owner.getByLabel('공개 이메일', { exact: true }).fill('profile@example.test');
+  await owner.getByLabel('Instagram', { exact: true }).fill('https://www.instagram.com/example_profile/');
   await owner.getByRole('button', { name: '프로필 저장' }).click();
   await owner.getByText('연구자 프로필을 저장했어요.').waitFor();
   await owner.locator('#mine-share-toggle').click();
@@ -90,6 +93,9 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await visitor.getByRole('button', { name: '연구자 프로필' }).click();
   const profile = visitor.getByRole('dialog', { name: '연구자 프로필' });
   assert.deepEqual(await profile.locator('dd').allTextContents(), ['테스트 연구자', '테스트 연구실']);
+  assert.equal(await profile.getByRole('link', { name: '연구자 홈페이지' }).getAttribute('href'), 'https://example.test/');
+  assert.equal(await profile.getByRole('link', { name: '이메일 보내기' }).getAttribute('href'), 'mailto:profile@example.test');
+  assert.equal(await profile.getByRole('link', { name: 'Instagram' }).getAttribute('href'), 'https://www.instagram.com/example_profile/');
   assert.equal(await visitor.getByText(accounts.alice.email).count(), 0);
   await profile.getByRole('button', { name: '프로필 닫기' }).click();
   await visitor.getByRole('button', { name: '테스트 줄새우 사진 보기' }).click();
@@ -141,6 +147,9 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.getByRole('button', { name: '연구자 프로필' }).click();
   const profile = page.getByRole('dialog', { name: '연구자 프로필' });
   assert.deepEqual(await profile.locator('dd').allTextContents(), ['조성희', 'EVOSYS LAB * JBNU']);
+  assert.equal(await profile.getByRole('link', { name: '연구자 홈페이지' }).getAttribute('href'), 'https://josunghee04.github.io/');
+  assert.equal(await profile.getByRole('link', { name: '이메일 보내기' }).getAttribute('href'), 'mailto:sunghea0618@naver.com');
+  assert.equal(await profile.getByRole('link', { name: 'Instagram' }).getAttribute('href'), 'https://www.instagram.com/skittles_shrimp');
   await profile.getByRole('button', { name: '프로필 닫기' }).click();
   await page.locator('#tank-menu summary').click();
   assert.equal(await page.getByRole('link', { name: '개체 추가' }).count(), 0);

@@ -63,9 +63,9 @@ Vercel API는 Supabase에서 이메일 코드를 검증한 뒤 무작위 세션 
 
 ### 운영 방식
 
-- **공개 데모** · 누구나 예시 수조와 표본 도감을 열 수 있습니다. 수조와 도감의 프로필 아이콘에서 연구자 이름과 소속을 확인할 수 있습니다.
-- **편집자** · 운영자가 허용한 이메일로 로그인해 수조와 표본을 관리합니다. 마이페이지의 **관람 링크**에서 공개할 이름과 소속을 저장하고 링크를 만들거나 끌 수 있습니다.
-- **관람 링크** · 링크를 받은 사람은 계정 없이 공유 수조와 공개 표본 사진을 둘러보고, 프로필 아이콘에서 소유자가 공개한 이름과 소속을 확인할 수 있습니다.
+- **공개 데모** · 누구나 예시 수조와 표본 도감을 열 수 있습니다. 프로필에서 연구자 이름과 소속을 확인하고 홈페이지, 이메일, Instagram 아이콘을 사용할 수 있습니다.
+- **편집자** · 운영자가 허용한 이메일로 로그인해 수조와 표본을 관리합니다. 첫 방문에서 **마이페이지 → 로그인 → 로그인 코드 받기**를 선택한 뒤 이메일로 받은 숫자 코드를 입력하면 계정이 만들어집니다.
+- **관람 링크** · 편집자 계정마다 자기 수조 전용 링크를 만들 수 있습니다. 마이페이지의 **관람 링크**에서 공개할 연구자 정보와 연락처를 저장하고 링크를 복사하거나 끌 수 있습니다. 링크를 받은 사람은 계정 없이 공유 수조, 공개 표본 사진, 연구자 프로필을 열 수 있습니다.
 
 ### 로컬 예시 수조
 
@@ -81,7 +81,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### 편집 기능 설정과 Vercel 배포
 
-1. Supabase SQL Editor에서 아직 적용하지 않은 마이그레이션을 순서대로 실행합니다. [초기 마이그레이션](supabase/migrations/20261206000000_aquadex.sql) · [관람 사진 및 버킷 접근](supabase/migrations/20261206000100_viewer_photos.sql) · [연구자 프로필](supabase/migrations/20261206000200_researcher_profile.sql)
+공개 데모는 Vercel에 정적 화면을 배포하면 사용할 수 있습니다. 편집자 로그인과 실제 수조 공유를 열려면 아래 Supabase 설정을 완료합니다.
+
+1. Supabase SQL Editor에서 아직 적용하지 않은 마이그레이션을 순서대로 실행합니다. [초기 마이그레이션](supabase/migrations/20261206000000_aquadex.sql) · [관람 사진 및 버킷 접근](supabase/migrations/20261206000100_viewer_photos.sql) · [연구자 프로필](supabase/migrations/20261206000200_researcher_profile.sql) · [연구자 연락처](supabase/migrations/20261206000300_researcher_contacts.sql)
 2. Supabase Authentication에서 이메일 인증과 새 사용자 가입을 허용하고 **Confirm signup**과 **Magic link or OTP** 메일 템플릿에 `{{ .Token }}`을 넣습니다. 외부 사용자에게 코드를 발송하려면 [발송용 SMTP](https://supabase.com/docs/guides/auth/auth-smtp)를 연결합니다.
 3. Vercel에서 이 GitHub 저장소를 가져옵니다. 루트의 `vercel.json`이 정적 화면과 API 경로를 설정합니다.
 4. Vercel의 **Settings → Environment Variables**에서 아래 값을 설정하고 배포합니다. 변수명은 [.env.example](.env.example)에서도 확인할 수 있습니다.
@@ -99,9 +101,9 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### 배포 확인
 
-1. **공개 데모** · 로그아웃 상태에서 운영 주소의 `/?preview=aquarium`을 열어 담수·기수·해수 개체가 움직이는지 확인합니다. 표본 도감에서 국명·학명으로 예시 표본을 검색하고, 프로필에서 연구자 이름과 소속을 확인합니다.
+1. **공개 데모** · 로그아웃 상태에서 운영 주소의 `/?preview=aquarium`을 열어 담수·기수·해수 개체가 움직이는지 확인합니다. 표본 도감에서 국명·학명으로 예시 표본을 검색하고, 프로필의 연구자 정보와 연락처를 확인합니다.
 2. **편집자** · 허용된 이메일로 코드를 받아 로그인하고 테스트 개체와 사진을 등록합니다. 다른 브라우저에서 같은 이메일로 로그인해 개체와 사진이 다시 표시되는지 확인합니다.
-3. **공유 관람** · 마이페이지에서 이름과 소속을 저장하고 관람 링크를 만듭니다. 로그아웃한 브라우저에서 수조·표본 사진·연구자 프로필을 열고 편집 메뉴가 숨겨지는지 확인합니다. 링크를 끈 뒤에는 같은 주소에서 관람 종료 안내가 표시되어야 합니다.
+3. **공유 관람** · 마이페이지에서 공개할 연구자 정보를 저장하고 관람 링크를 만듭니다. 로그아웃한 브라우저에서 수조·표본 사진·연구자 프로필을 열고 편집 메뉴가 숨겨지는지 확인합니다. 링크를 끈 뒤에는 같은 주소에서 관람 종료 안내가 표시되어야 합니다.
 
 [Vercel GitHub 연결](https://vercel.com/docs/git/vercel-for-github) · [Vercel 환경 변수](https://vercel.com/docs/environment-variables) · [Supabase DB 연결](https://supabase.com/docs/guides/database/connecting-to-postgres) · [이메일 코드 로그인](https://supabase.com/docs/guides/auth/auth-email-passwordless)
 
