@@ -7,8 +7,8 @@
   <title>개체 추가 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=dcea37598917">
   <link rel="stylesheet" href="lab.css?v=09430c4f4723">
-  <link rel="stylesheet" href="convert.css?v=7985d5d1c937">
-  <script type="module" src="convert.js?v=779925c1fe00"></script>
+  <link rel="stylesheet" href="convert.css?v=d4268437a00b">
+  <script type="module" src="convert.js?v=019e357c7d78"></script>
 </head>
 <body class="lab-page atlas-page">
   <header class="atlas-shell atlas-bar workshop-bar">
@@ -103,12 +103,19 @@
             <output id="registration-size" aria-live="polite">100%</output>
             <button type="button" data-size-step="5" aria-label="개체 크기 키우기" title="개체 크기 키우기">+</button>
           </div>
-          <button type="button" id="rotate-preview" class="pixel-outline pixel-icon-button" aria-label="왼쪽으로 90도 회전" title="왼쪽으로 90도 회전">
-            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="3" y="8" width="13" height="13" rx="1.5"/>
-              <path d="M21 9V8a5 5 0 0 0-5-5h-3m2-2-2 2 2 2"/>
-            </svg>
-          </button>
+          <div class="preview-buttons preview-rotation" role="group" aria-label="도트 이미지 회전">
+            <button type="button" data-rotate="-90" aria-label="왼쪽으로 90도 회전" title="왼쪽으로 90도 회전">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <g id="preview-rotation-arrow">
+                  <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M15 4.6a8 8 0 0 0-9.5 12.7L8.5 20M3.5 20h5v-5"/>
+                  <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M18.5 7.3h.01m2 3.8h.01m-1 4.5h.01m-2.9 3.3h.01m-4 1.1h.01"/>
+                </g>
+              </svg>
+            </button>
+            <button type="button" data-rotate="90" aria-label="오른쪽으로 90도 회전" title="오른쪽으로 90도 회전">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#preview-rotation-arrow"/></svg>
+            </button>
+          </div>
         </fieldset>
       </div>
       <div class="registration-body">

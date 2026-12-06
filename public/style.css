@@ -630,8 +630,9 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   margin-inline-end: var(--tank-frame-side);
 }
 .tank-actions .pixel-outline {
-  width: 44px;
-  height: 42px;
+  width: 54px;
+  height: 34px;
+  min-height: 34px;
   border: 0;
   border-radius: 8px 8px 0 0;
   background: var(--tank-frame-color);
@@ -714,11 +715,11 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   .tank-plate-frame::after { inset: auto -4px -4px; height: 4px; }
   .tank-selector button { gap: 4px; min-height: 32px; padding-inline: 7px; font-size: .875rem; }
   .tank-selector .water-dot { width: 11px; height: 11px; }
-  .tank-actions .pixel-icon-button { width: 39px; height: 39px; min-height: 39px; }
+  .tank-actions .pixel-icon-button { width: 44px; }
 }
 
 @media (max-width: 365px) {
-  .tank-actions .pixel-icon-button { width: 35px; height: 36px; min-height: 36px; }
+  .tank-actions .pixel-icon-button { width: 38px; height: 32px; min-height: 32px; }
   .tank-selector button { padding-inline: 5px; }
 }
 
