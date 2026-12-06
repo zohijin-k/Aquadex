@@ -4,7 +4,9 @@
 
 **공개 데모** · Vercel 배포 후 운영 주소의 `/?preview=aquarium` 링크가 들어갈 자리입니다. [로컬 예시 실행](#로컬-예시-수조)
 
-![Aquadex 메인 화면](docs/screenshots/main.png)
+![담수·기수·해수 수조를 전환하며 도트 개체가 헤엄치는 Aquadex 화면](docs/screenshots/aquadex-motion.gif)
+
+[고화질 영상 보기 (MP4)](docs/screenshots/aquadex-motion.mp4)
 
 ## 서비스 소개
 
