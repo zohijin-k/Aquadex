@@ -127,4 +127,4 @@ npm test
 
 AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 
-[ONNX Runtime 및 모델 출처·라이선스](public/assets/segmentation/ATTRIBUTION.txt) · [Pixelify Sans 라이선스](public/assets/fonts/OFL-Pixelify-Sans.txt)
+[ONNX Runtime 및 모델 출처·라이선스](public/assets/segmentation/ATTRIBUTION.txt) · [Pixelify Sans 라이선스](public/assets/fonts/OFL-Pixelify-Sans.txt) · [Galmuri 라이선스](public/assets/fonts/OFL-Galmuri.md)

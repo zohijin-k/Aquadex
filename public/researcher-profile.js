@@ -33,26 +33,34 @@ export function mountResearcherProfile(link) {
   dialog.className = 'researcher-profile';
   dialog.setAttribute('aria-labelledby', 'researcher-profile-heading');
   dialog.innerHTML = `
-    <header class="researcher-header">
-      <span class="researcher-avatar" aria-hidden="true"><span class="pixel-icon icon-person"></span></span>
-      <div class="researcher-identity">
-        <h2 id="researcher-profile-heading" dir="auto"></h2>
-        <p data-researcher-affiliation dir="auto" hidden></p>
-      </div>
+    <header class="researcher-titlebar">
+      <span class="researcher-title" aria-hidden="true">RESEARCHER</span>
       <form method="dialog">
-        <button type="submit" class="researcher-close" aria-label="연구자 정보 닫기" autofocus>×</button>
+        <button type="submit" class="researcher-close" aria-label="연구자 정보 닫기" autofocus>X</button>
       </form>
     </header>
-    <div class="researcher-contacts">
-      <a class="pixel-outline pixel-icon-button" data-website aria-label="연구자 홈페이지" title="연구자 홈페이지" target="_blank" rel="noopener noreferrer" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
-      </a>
-      <a class="pixel-outline pixel-icon-button" data-email aria-label="이메일 보내기" title="이메일 보내기" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-      </a>
-      <a class="pixel-outline pixel-icon-button" data-instagram aria-label="Instagram" title="Instagram" target="_blank" rel="noopener noreferrer" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/></svg>
-      </a>
+    <div class="researcher-content">
+      <div class="researcher-summary">
+        <div class="researcher-avatar"><img src="assets/researcher-logo.png" width="38" height="38" alt=""></div>
+        <div class="researcher-identity">
+          <h2 id="researcher-profile-heading" dir="auto"></h2>
+          <p data-researcher-affiliation dir="auto" hidden></p>
+        </div>
+      </div>
+      <div class="researcher-contacts">
+        <a data-website target="_blank" rel="noopener noreferrer" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+          웹사이트
+        </a>
+        <a data-email hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          이메일
+        </a>
+        <a data-instagram target="_blank" rel="noopener noreferrer" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor" stroke="none"/></svg>
+          인스타
+        </a>
+      </div>
     </div>
   `;
   document.body.append(dialog);

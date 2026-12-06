@@ -2,7 +2,7 @@ import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=06eddd1ef256';
 import { mountAquarium } from './aquarium-live.js?v=51d6e65c1067';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
-import { demoResearcher, mountResearcherProfile } from './researcher-profile.js?v=8525f62c3ec2';
+import { demoResearcher, mountResearcherProfile } from './researcher-profile.js?v=ff169f0aca42';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');

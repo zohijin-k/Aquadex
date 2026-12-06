@@ -442,66 +442,113 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .viewer-photo-dialog h2 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
 .researcher-trigger { gap: 7px; min-height: 46px; padding-inline: 10px; cursor: pointer; }
 .researcher-trigger .icon-person { width: 24px; height: 24px; }
-.researcher-profile {
-  width: min(416px, calc(100% - 32px));
-  max-height: calc(100% - 32px);
-  padding: 0;
-  border: 1px solid #aec4c5;
-  border-radius: 18px;
-  color: #193134;
-  background: #f9fcfb;
-  box-shadow: 0 24px 72px #071f2a59;
+@font-face {
+  font-family: Galmuri11;
+  src: url('assets/fonts/galmuri11-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
 }
-.researcher-profile::backdrop { background: #1028329e; backdrop-filter: blur(4px); }
-.researcher-header {
-  position: relative;
+
+.researcher-profile {
+  --pixel-ink: #20282a;
+  --profile-padding: clamp(14px, 5vw, 36px);
+  width: min(672px, calc(100% - 32px));
+  max-height: calc(100% - 36px);
+  padding: 0;
+  border: 6px solid var(--pixel-ink);
+  color: var(--pixel-ink);
+  background: #f9f9f3;
+  box-shadow: -5px 6px #263d47;
+  font-family: Galmuri11, 'Pixelify Sans', "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+}
+.researcher-profile::backdrop { background: #395565; }
+.researcher-titlebar {
   display: flex;
   align-items: center;
-  gap: clamp(12px, 4vw, 18px);
-  padding: 38px 50px 34px clamp(16px, 5vw, 28px);
-  border-block-start: 4px solid #8bd1d5;
-  color: #f9fffe;
-  background: linear-gradient(132deg, #1a343a, #204c54);
+  justify-content: space-between;
+  gap: 8px;
+  min-height: clamp(54px, 11vw, 72px);
+  padding: 5px clamp(10px, 3vw, 16px) 5px clamp(12px, 4vw, 24px);
+  color: #9fc5d8;
+  background: var(--pixel-ink);
 }
+.researcher-title {
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 14px);
+  font-size: clamp(16px, 4.2vw, 27px);
+  line-height: 1;
+  white-space: nowrap;
+}
+.researcher-title::before {
+  width: clamp(13px, 3.3vw, 22px);
+  aspect-ratio: 1;
+  flex: none;
+  background: currentColor;
+  clip-path: polygon(0 0, 16% 0, 16% 9%, 32% 9%, 32% 18%, 48% 18%, 48% 28%, 64% 28%, 64% 37%, 80% 37%, 80% 45%, 100% 45%, 100% 55%, 80% 55%, 80% 63%, 64% 63%, 64% 72%, 48% 72%, 48% 82%, 32% 82%, 32% 91%, 16% 91%, 16% 100%, 0 100%);
+  content: "";
+}
+.researcher-content { padding: clamp(16px, 4.7vw, 32px) var(--profile-padding); }
+.researcher-summary { display: flex; align-items: center; gap: clamp(12px, 3.9vw, 28px); }
 .researcher-avatar {
   display: grid;
   flex: none;
-  width: clamp(46px, 12vw, 60px);
+  width: clamp(68px, 20.7vw, 144px);
   aspect-ratio: 1;
   place-items: center;
-  border: 1px solid #8ed5d86b;
-  border-radius: 15px;
-  color: #c5f1ed;
-  background: #b5f1ed1c;
+  border: 4px solid var(--pixel-ink);
+  background: #87c6e9;
+  box-shadow: inset 0 -8px #74b4d9;
 }
-.researcher-avatar .icon-person { width: 32px; height: 32px; }
+.researcher-avatar img { display: block; width: min(88%, 114px); height: auto; image-rendering: pixelated; }
 .researcher-identity { min-width: 0; overflow-wrap: anywhere; }
-.researcher-identity h2 { margin: 0; font-size: clamp(1.45rem, 5vw, 2rem); line-height: 1.18; }
-.researcher-identity p { margin: 6px 0 0; color: #c5e8e7; font-size: .88rem; line-height: 1.35; }
+.researcher-identity h2 { margin: 0; font-size: clamp(23px, 5.8vw, 39px); line-height: 1.17; font-weight: 400; }
+.researcher-identity p { margin: clamp(7px, 2vw, 12px) 0 0; color: #55676d; font-size: clamp(13px, 3.7vw, 23px); line-height: 1.3; }
 .researcher-close {
-  position: absolute;
-  top: 6px;
-  right: 8px;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  color: inherit;
-  background: transparent;
-  font: 400 1.5rem/1 system-ui, sans-serif;
+  padding: 0 4px 4px 0;
+  border: 0;
+  border-radius: 0;
+  color: #fff9f2;
+  background: #df544e;
+  box-shadow: inset -4px -4px #aa3a37;
+  font: 400 26px/1 Galmuri11, 'Pixelify Sans', monospace;
   cursor: pointer;
 }
-.researcher-close:hover { background: #b5f1ed1c; }
-.researcher-close:focus-visible { outline: 2px solid #8bd1d5; outline-offset: -5px; }
-.researcher-contacts { display: flex; flex-wrap: wrap; gap: 10px; padding: 18px clamp(16px, 5vw, 28px); }
+.researcher-close:hover { background: #ee6960; }
+.researcher-close:focus-visible { outline: 2px solid #fff9f2; outline-offset: -6px; }
+.researcher-contacts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(8px, 2.2vw, 16px);
+  margin-top: clamp(16px, 4.5vw, 32px);
+  padding-top: clamp(14px, 4vw, 28px);
+  border-top: 4px dashed #c3cfd3;
+}
 .researcher-contacts:not(:has(a:not([hidden]))) { display: none; }
-.researcher-contacts a { width: 46px; height: 46px; border: 1px solid #cee0dd; border-radius: 12px; color: #275057; background: #edf6f4; }
-.researcher-contacts a:hover { border-color: #79b1ad; background: #dbeeea; }
-.researcher-contacts a:focus-visible { outline: 2px solid #287b80; outline-offset: 3px; }
-.researcher-contacts svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.researcher-contacts a {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(5px, 1.5vw, 10px);
+  min-height: clamp(65px, 15vw, 110px);
+  padding: 7px 2px 10px;
+  border: 4px solid var(--pixel-ink);
+  color: inherit;
+  background: #f1f1e9;
+  box-shadow: inset -4px -6px #c6c7bc;
+  text-decoration: none;
+  font-size: clamp(13px, 3.2vw, 24px);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.researcher-contacts a:hover { background: #e1edf0; }
+.researcher-contacts a:focus-visible { outline: 2px solid #287b80; outline-offset: 2px; }
+.researcher-contacts svg { width: clamp(20px, 4.7vw, 34px); height: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .viewer-photo-gallery { display: grid; gap: 12px; }
 .viewer-photo-gallery:not(:empty) { margin-top: 12px; }
 .viewer-photo-gallery img { max-height: 58vh; object-fit: contain; image-rendering: auto; }
