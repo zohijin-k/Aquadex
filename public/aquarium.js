@@ -3,7 +3,7 @@ import { makeInitialStock, readAquariumSettings, readStock, readViewer } from '.
 import { mountAquarium } from './aquarium-live.js?v=13c1bd09d6d9';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=51cef6750719';
-import { mountViewerPhotos } from './viewer-photos.js?v=5015cb061670';
+import { mountViewerPhotos } from './viewer-photos.js?v=3149e87ad655';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');

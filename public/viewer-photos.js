@@ -22,7 +22,11 @@ export function mountViewerPhotos(token, parent = document.body) {
       <div>
         <div class="viewer-photo-heading">
           <h2 id="viewer-photo-name"></h2>
-          <a class="viewer-photo-detail" aria-label="상세 페이지 보기">상세 <span aria-hidden="true">↗</span></a>
+          <a class="viewer-photo-detail" aria-label="표본 상세 페이지 보기" title="표본 상세 페이지 보기">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 3h8l5 5v13H6zM14 3v5h5M9 12h7M9 16h7"/>
+            </svg>
+          </a>
         </div>
         <i id="viewer-photo-scientific"></i>
       </div>

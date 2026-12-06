@@ -241,8 +241,9 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.equal(await visitor.locator('#mine-link').count(), 0);
   assert.equal(await visitor.context().cookies().then(cookies => cookies.length), 0);
   const viewerHash = new URL(sharedUrl).hash;
-  const popupDetail = dialog.getByRole('link', { name: '상세 페이지 보기' });
-  assert.equal(await popupDetail.textContent(), '상세 ↗');
+  const popupDetail = dialog.getByRole('link', { name: '표본 상세 페이지 보기' });
+  assert.equal((await popupDetail.textContent()).trim(), '');
+  await popupDetail.locator('svg').waitFor();
   await popupDetail.click();
   await visitor.waitForURL(url => url.pathname === '/specimen.html' && url.hash === viewerHash);
   await visitor.getByRole('heading', { name: '테스트 줄새우' }).waitFor();
@@ -359,7 +360,7 @@ test('shared aquarium photos fit the dialog across photo shapes and viewport siz
     await page.setViewportSize(viewport);
     await openPhotos.click();
     assert.equal(await closePhotos.evaluate(button => getComputedStyle(button).borderTopWidth), '0px');
-    assert.equal(await dialog.getByRole('link', { name: '상세 페이지 보기' }).isVisible(), true);
+    assert.equal(await dialog.getByRole('link', { name: '표본 상세 페이지 보기' }).isVisible(), true);
     const images = dialog.getByRole('img');
     await images.nth(1).waitFor();
     const layout = await dialog.evaluate(async modal => {

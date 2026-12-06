@@ -452,21 +452,19 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .viewer-photo-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .viewer-photo-dialog h2 { margin: 0; font-size: 1.2rem; }
 .viewer-photo-detail {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 30px;
-  padding: 0 8px;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 30px;
   border: 1px solid #889a9d;
   border-radius: 5px;
   background: #f9fbfa;
   color: var(--ink);
-  font-size: .82rem;
-  font-weight: 650;
-  text-decoration: none;
-  white-space: nowrap;
 }
+.viewer-photo-detail svg { width: 19px; height: 19px; }
 .viewer-photo-detail:hover { background: #e3edea; }
+.viewer-photo-detail:focus-visible { outline: 2px solid #257c86; outline-offset: 1px; }
 .photo-dialog-close {
   display: grid;
   place-items: center;
