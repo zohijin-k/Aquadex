@@ -74,8 +74,7 @@ async function api(path, { method = 'GET', data, headers } = {}) {
 }
 
 export const readSession = () => api('session');
-export const requestLoginCode = email => api('auth/code', { method: 'POST', data: { email } });
-export const verifyLoginCode = (email, token) => api('auth/verify', { method: 'POST', data: { email, token } });
+export const signInWithPassword = (email, password) => api('auth/login', { method: 'POST', data: { email, password } });
 export const signOut = () => api('auth/logout', { method: 'POST' });
 export const readStock = () => api('specimens');
 export const readAquariumSettings = () => api('aquarium');

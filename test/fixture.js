@@ -17,7 +17,7 @@ const types = new Map([
   ['wasm', 'application/wasm'],
 ]);
 
-export const otp = '123456';
+export const fixturePassword = ' fixture passphrase! ';
 export const accounts = {
   alice: { id: 'aa000000-0000-4000-a000-000000000001', email: 'alice@example.test' },
   bob: { id: 'bb000000-0000-4000-a000-000000000002', email: 'bob@example.test' },
@@ -50,7 +50,6 @@ export async function startFixture(t, { editorEmails = Object.values(accounts).m
   await db.exec(await readFile(new URL('../supabase/migrations/20261206000200_researcher_profile.sql', import.meta.url), 'utf8'));
   await db.exec(await readFile(new URL('../supabase/migrations/20261206000300_researcher_contacts.sql', import.meta.url), 'utf8'));
 
-  const sentCodes = new Set();
   const objects = new Map();
   const apiRequests = [];
   let dispatch;
@@ -59,17 +58,12 @@ export async function startFixture(t, { editorEmails = Object.values(accounts).m
     const url = new URL(request.url);
     if (url.pathname.startsWith('/auth/v1/')) {
       assert.equal(request.headers.get('apikey'), 'sb_publishable_fixture');
-      const { email, token, type, create_user } = await request.json();
+      assert.equal(url.pathname, '/auth/v1/token');
+      assert.equal(url.searchParams.get('grant_type'), 'password');
+      const { email, password } = await request.json();
       const account = Object.values(accounts).find(entry => entry.email === email);
-      if (!account) return new Response(null, { status: 400 });
-      if (url.pathname === '/auth/v1/otp') {
-        assert.equal(create_user, true);
-        sentCodes.add(email);
-        return Response.json({});
-      }
-      assert.equal(url.pathname, '/auth/v1/verify');
-      if (type !== 'email' || token !== otp || !sentCodes.delete(email)) {
-        return Response.json({}, { status: 403 });
+      if (!account || password !== fixturePassword) {
+        return Response.json({ code: 'invalid_credentials' }, { status: 400 });
       }
       return Response.json({ user: { ...account, email_confirmed_at: new Date().toISOString() } });
     }
@@ -153,8 +147,7 @@ export async function startFixture(t, { editorEmails = Object.values(accounts).m
 
   async function login(account) {
     const { email } = account;
-    assert.equal((await api('auth/code', { method: 'POST', data: { email } })).status, 200);
-    const verified = await api('auth/verify', { method: 'POST', data: { email, token: otp } });
+    const verified = await api('auth/login', { method: 'POST', data: { email, password: fixturePassword } });
     assert.equal(verified.status, 200);
     const cookie = verified.headers.get('Set-Cookie');
     assert.match(cookie, /^__Host-aquadex=[0-9a-f]{64}; Path=\/; Max-Age=\d+; HttpOnly; Secure; SameSite=Lax$/);

@@ -23,7 +23,7 @@ Aquadex는 표본 사진을 도트로 바꾸고, 개체를 담수·기수·해�
 - **사진에서 도트 만들기** · 브라우저에서 사진 배경을 제거하고 도트로 변환합니다. 배경 제거 강도와 도트 해상도를 조절할 수 있습니다.
 - **수조 관찰** · 담수·기수·해수 수조를 전환하고 전체화면으로 관찰합니다. 개체마다 수조에서 보이는 크기를 조절할 수 있습니다.
 - **표본 도감** · 국명이나 학명으로 개체를 등록하고, 사진·분류·동정 포인트를 기록합니다.
-- **계정과 관람 링크** · 이메일 코드로 로그인하면 다른 기기에서도 내 수조와 표본 사진을 볼 수 있습니다. 새 관람 링크를 받은 사람은 로그인 없이 수조 문구와 움직이는 도트를 보고, 개체를 눌러 표본 카드에 표시된 사진을 열 수 있습니다. 수조 소유자가 마이페이지의 관람 링크 설정에 이름과 소속을 저장하면 뷰어의 연구자 프로필에 표시됩니다. 동정 포인트와 채집 기록은 소유자 계정에서 확인합니다. 관람 링크는 언제든 끌 수 있습니다. 이전에 만든 링크로 사진까지 공유하려면 기존 링크를 끄고 새 링크를 만듭니다.
+- **계정과 관람 링크** · 이메일과 비밀번호로 로그인하면 다른 기기에서도 내 수조와 표본 사진을 볼 수 있습니다. 새 관람 링크를 받은 사람은 로그인 없이 수조 문구와 움직이는 도트를 보고, 개체를 눌러 표본 카드에 표시된 사진을 열 수 있습니다. 수조 소유자가 마이페이지의 관람 링크 설정에 이름과 소속을 저장하면 뷰어의 연구자 프로필에 표시됩니다. 동정 포인트와 채집 기록은 소유자 계정에서 확인합니다. 관람 링크는 언제든 끌 수 있습니다. 이전에 만든 링크로 사진까지 공유하려면 기존 링크를 끄고 새 링크를 만듭니다.
 
 ## 실행 화면
 
@@ -44,7 +44,7 @@ flowchart LR
   Web["브라우저 · 수조 및 표본 도감"]
   Worker["Web Worker · 사진 배경 분리"]
   Api["Vercel Node.js API"]
-  Auth["Supabase Auth · 이메일 코드"]
+  Auth["Supabase Auth · 이메일과 비밀번호"]
   Db["PostgreSQL · 표본, 수조, 세션"]
   Storage["Supabase Storage · 비공개 표본 사진"]
   Web <--> Worker
@@ -61,14 +61,14 @@ flowchart LR
 | API | Vercel, Node.js 24 · `api/`, `server/`, `worker/` |
 | 인증 · 데이터 · 사진 | Supabase Auth, PostgreSQL, Supabase Storage · `supabase/migrations/` |
 
-Vercel API는 Supabase에서 이메일 코드를 검증한 뒤 무작위 세션 토큰을 담은 `HttpOnly` 쿠키를 발급합니다. 서버는 쿠키 토큰의 해시를 PostgreSQL 세션과 대조하고 확인된 사용자 ID로 수조, 개체, 사진의 소유권을 판단합니다. 브라우저는 같은 사이트의 API를 통해 데이터와 사진을 받습니다. 관람 사진도 요청마다 활성 링크와 해당 표본의 현재 사진 목록을 확인한 뒤 비공개 버킷에서 가져옵니다.
+Vercel API는 Supabase Auth로 이메일과 비밀번호를 확인한 뒤 무작위 세션 토큰을 담은 `HttpOnly` 쿠키를 발급합니다. 서버는 쿠키 토큰의 해시를 PostgreSQL 세션과 대조하고 확인된 사용자 ID로 수조, 개체, 사진의 소유권을 판단합니다. 브라우저는 같은 사이트의 API를 통해 데이터와 사진을 받습니다. 관람 사진도 요청마다 활성 링크와 해당 표본의 현재 사진 목록을 확인한 뒤 비공개 버킷에서 가져옵니다.
 
 ## 실행 방법
 
 ### 운영 방식
 
 - **예시 화면** · 데모의 **연구자** 버튼에서 이름과 소속을 확인하고 홈페이지, 이메일, Instagram 아이콘을 사용할 수 있습니다.
-- **편집자** · 운영자가 허용한 이메일로 로그인해 수조와 표본을 관리합니다. 첫 방문에서 **수조 메뉴 → 마이페이지 → 로그인 → 로그인 코드 받기**를 선택한 뒤 이메일로 받은 숫자 코드를 입력하면 계정이 만들어집니다.
+- **편집자** · 운영자가 미리 등록한 계정으로 수조와 표본을 관리합니다. **수조 메뉴 → 마이페이지 → 로그인**에서 이메일과 비밀번호를 입력합니다.
 - **관람 링크** · 편집자 계정마다 자기 수조 전용 링크를 만들 수 있습니다. 마이페이지의 **관람 링크**에서 공개할 연구자 정보와 연락처를 저장하고 링크를 복사하거나 끌 수 있습니다. 링크를 받은 사람은 계정 없이 공유 수조, 공개 표본 사진, 연구자 프로필을 열 수 있습니다.
 
 ### 로컬 예시 수조
@@ -88,7 +88,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 공개 데모는 Vercel에 정적 화면을 배포하면 사용할 수 있습니다. 편집자 로그인과 실제 수조 공유를 열려면 아래 Supabase 설정을 완료합니다.
 
 1. Supabase SQL Editor에서 아직 적용하지 않은 마이그레이션을 순서대로 실행합니다. [초기 마이그레이션](supabase/migrations/20261206000000_aquadex.sql) · [관람 사진 및 버킷 접근](supabase/migrations/20261206000100_viewer_photos.sql) · [연구자 프로필](supabase/migrations/20261206000200_researcher_profile.sql) · [연구자 연락처](supabase/migrations/20261206000300_researcher_contacts.sql)
-2. Supabase Authentication에서 이메일 인증과 새 사용자 가입을 허용하고 **Confirm signup**과 **Magic link or OTP** 메일 템플릿에 `{{ .Token }}`을 넣습니다. 외부 사용자에게 코드를 발송하려면 [발송용 SMTP](https://supabase.com/docs/guides/auth/auth-smtp)를 연결합니다.
+2. Supabase **Authentication → Sign In / Providers**에서 이메일 로그인을 켜고 공개 가입을 끕니다. **Authentication → Users → Add user → Create new user**에서 편집 이메일과 초기 비밀번호를 입력하고 **Auto Confirm User**를 선택합니다. 기존 편집자라면 같은 계정에 비밀번호를 설정해 수조 데이터와 연결된 사용자 ID를 유지합니다. 운영자가 계정을 등록한 뒤에는 로그인에 이메일 발송 설정이 필요 없습니다.
 3. Vercel에서 이 GitHub 저장소를 가져옵니다. 루트의 `vercel.json`이 정적 화면과 API 경로를 설정합니다.
 4. Vercel의 **Settings → Environment Variables**에서 아래 값을 설정하고 배포합니다. 변수명은 [.env.example](.env.example)에서도 확인할 수 있습니다.
 5. 편집자는 운영 주소에서 **수조 메뉴 → 마이페이지 → 로그인**을 선택합니다. 편집자가 채운 수조를 공개할 때는 마이페이지에서 발급한 관람 링크를 공유합니다.
@@ -106,10 +106,10 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 ### 배포 확인
 
 1. **공개 데모** · 로그아웃 상태에서 운영 주소의 `/?preview=aquarium`을 열어 담수·기수·해수 개체가 움직이는지 확인합니다. 표본 도감에서 국명·학명으로 예시 표본을 검색하고, 프로필의 연구자 정보와 연락처를 확인합니다.
-2. **편집자** · 허용된 이메일로 코드를 받아 로그인하고 테스트 개체와 사진을 등록합니다. 다른 브라우저에서 같은 이메일로 로그인해 개체와 사진이 다시 표시되는지 확인합니다.
+2. **편집자** · 등록한 이메일과 비밀번호로 로그인하고 테스트 개체와 사진을 등록합니다. 다른 브라우저에서 같은 계정으로 로그인해 개체와 사진이 다시 표시되는지 확인합니다.
 3. **공유 관람** · 마이페이지에서 공개할 연구자 정보를 저장하고 관람 링크를 만듭니다. 로그아웃한 브라우저에서 수조·표본 사진·연구자 프로필을 열고 편집 메뉴가 숨겨지는지 확인합니다. 링크를 끈 뒤에는 같은 주소에서 관람 종료 안내가 표시되어야 합니다.
 
-[Vercel GitHub 연결](https://vercel.com/docs/git/vercel-for-github) · [Vercel 환경 변수](https://vercel.com/docs/environment-variables) · [Supabase DB 연결](https://supabase.com/docs/guides/database/connecting-to-postgres) · [이메일 코드 로그인](https://supabase.com/docs/guides/auth/auth-email-passwordless)
+[Vercel GitHub 연결](https://vercel.com/docs/git/vercel-for-github) · [Vercel 환경 변수](https://vercel.com/docs/environment-variables) · [Supabase DB 연결](https://supabase.com/docs/guides/database/connecting-to-postgres) · [이메일과 비밀번호 로그인](https://supabase.com/docs/guides/auth/passwords)
 
 ### 로컬 테스트
 

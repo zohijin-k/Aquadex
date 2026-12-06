@@ -1,5 +1,5 @@
 import { tankNames } from './specimen-catalog.js?v=61c803f87555';
-import { browserSpecimens, importBrowserSpecimens, readSession, requestLoginCode, signOut, verifyLoginCode } from './specimen-storage.js?v=5fa9141986ec';
+import { browserSpecimens, importBrowserSpecimens, readSession, signInWithPassword, signOut } from './specimen-storage.js?v=21a6c7ae2d95';
 import { setupAquariumSettings } from './aquarium-settings.js?v=5fe701a9a870';
 
 const params = new URLSearchParams(location.search);
@@ -15,10 +15,8 @@ const accountStatus = get('mine-account-status');
 const emailLogin = get('mine-email-login');
 const emailLogout = get('mine-email-logout');
 const loginEmail = get('mine-login-email');
-const loginCode = get('mine-login-code');
-const codeRow = get('mine-login-code-row');
-const sendCode = get('mine-send-code');
-const verifyCode = get('mine-verify-code');
+const loginPassword = get('mine-login-password');
+const loginSubmit = get('mine-submit-login');
 const loginStatus = get('mine-login-status');
 const migration = get('mine-import');
 const migrationStatus = get('mine-import-status');
@@ -77,52 +75,36 @@ async function syncAccount() {
   }
 }
 
-function resetLoginCode() {
-  codeRow.hidden = true;
-  loginCode.value = '';
+loginOpen.addEventListener('click', () => {
   loginStatus.textContent = '';
-  sendCode.textContent = '로그인 코드 받기';
-}
-
-loginOpen.addEventListener('click', () => loginDialog.showModal());
-loginDialog.addEventListener('close', () => (emailLogout.hidden ? loginOpen : emailLogout).focus());
-loginEmail.addEventListener('input', resetLoginCode);
+  loginDialog.showModal();
+  loginEmail.focus();
+});
+loginDialog.addEventListener('close', () => {
+  loginPassword.value = '';
+  (emailLogout.hidden ? loginOpen : emailLogout).focus();
+});
 emailLogin.addEventListener('submit', async event => {
   event.preventDefault();
-  if (sendCode.disabled) return;
-  const email = loginEmail.value.trim();
-  const verify = !codeRow.hidden && (event.submitter === verifyCode || document.activeElement === loginCode);
-  sendCode.disabled = verifyCode.disabled = loginEmail.readOnly = true;
+  if (loginSubmit.disabled) return;
+  loginSubmit.disabled = loginEmail.readOnly = loginPassword.readOnly = true;
   loginStatus.textContent = '';
   try {
-    if (verify) {
-      await verifyLoginCode(email, loginCode.value.trim());
-      await syncAccount();
-      if (session?.authenticated && loginDialog.open) {
-        loginEmail.value = '';
-        resetLoginCode();
-        loginDialog.close();
-      } else if (accountStatus.textContent) {
-        loginStatus.textContent = accountStatus.textContent;
-      }
-    } else {
-      await requestLoginCode(email);
-      codeRow.hidden = false;
-      sendCode.textContent = '코드 다시 받기';
-      loginStatus.textContent = '이메일에 보낸 숫자 코드를 입력해 주세요.';
-      loginCode.focus();
+    await signInWithPassword(loginEmail.value.trim(), loginPassword.value);
+    await syncAccount();
+    if (session?.authenticated) {
+      loginEmail.value = '';
+      if (loginDialog.open) loginDialog.close();
+    } else if (accountStatus.textContent) {
+      loginStatus.textContent = accountStatus.textContent;
     }
   } catch (error) {
     loginStatus.textContent = error.message;
+    if (loginDialog.open) loginPassword.focus();
   } finally {
-    sendCode.disabled = verifyCode.disabled = loginEmail.readOnly = false;
+    loginPassword.value = '';
+    loginSubmit.disabled = loginEmail.readOnly = loginPassword.readOnly = false;
   }
-});
-
-loginCode.addEventListener('keydown', event => {
-  if (event.key !== 'Enter') return;
-  event.preventDefault();
-  emailLogin.requestSubmit(verifyCode);
 });
 
 emailLogout.addEventListener('click', async () => {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { accounts, otp, startFixture } from './fixture.js';
+import { accounts, fixturePassword, startFixture } from './fixture.js';
 
 const emptyStock = { freshwater: [], brackish: [], marine: [] };
 const alicePhoto = await readFile(new URL('../public/assets/specimens/preview-neocaridina.png', import.meta.url));
@@ -29,7 +29,11 @@ test('verified email sessions isolate titles, specimens and photos between accou
   };
   assert.equal((await (await api('session', { headers: spoofed })).json()).authenticated, false);
   assert.equal((await api('specimens', { headers: spoofed })).status, 401);
-  assert.equal((await api('auth/verify', { method: 'POST', data: { email: accounts.alice.email, token: otp } })).status, 401);
+  const invalid = await api('auth/login', {
+    method: 'POST', data: { email: accounts.alice.email, password: fixturePassword.trim() },
+  });
+  assert.equal(invalid.status, 401);
+  assert.equal(invalid.headers.has('Set-Cookie'), false);
   const alice = await login(accounts.alice);
   const bob = await login(accounts.bob);
   const account = await (await api('session', { cookie: alice, headers: spoofed })).json();
@@ -88,8 +92,8 @@ test('verified email sessions isolate titles, specimens and photos between accou
 test('a single permitted editor can share photos, and other emails and old sessions cannot edit', async t => {
   const { api, db, login } = await startFixture(t, { editorEmails: ' ' + accounts.alice.email.toUpperCase() + ' ' });
   const alice = await login({ email: ' ' + accounts.alice.email.toUpperCase() + ' ' });
-  assert.equal((await api('auth/code', { method: 'POST', data: { email: accounts.bob.email } })).status, 403);
-  assert.equal((await api('auth/verify', { method: 'POST', data: { email: accounts.bob.email, token: otp } })).status, 403);
+  assert.equal((await api('auth/login', { method: 'POST', data: { email: accounts.bob.email, password: fixturePassword } })).status, 403);
+  assert.equal((await api('auth/code', { method: 'POST', data: { email: accounts.alice.email } })).status, 404);
 
   const formerToken = 'b'.repeat(64);
   const formerCookie = '__Host-aquadex=' + formerToken;

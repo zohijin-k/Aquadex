@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { accounts, otp, startFixture } from './fixture.js';
+import { accounts, fixturePassword, startFixture } from './fixture.js';
 
 async function openBrowser(t) {
   const browser = await chromium.launch();
@@ -14,9 +14,8 @@ async function signIn(page, origin, account) {
   await page.goto(origin + '/mine');
   await page.locator('#mine-login-open').click();
   await page.locator('#mine-login-email').fill(account.email);
-  await page.locator('#mine-send-code').click();
-  await page.locator('#mine-login-code').fill(otp);
-  await page.locator('#mine-verify-code').click();
+  await page.locator('#mine-login-password').fill(fixturePassword);
+  await page.locator('#mine-submit-login').click();
   await page.locator('#mine-login-dialog').waitFor({ state: 'hidden' });
   await page.locator('#mine-email-logout').waitFor({ state: 'visible' });
 }

@@ -7,7 +7,7 @@
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=dcea37598917">
   <link rel="stylesheet" href="mine.css?v=e49a340c74e7">
-  <script type="module" src="mine.js?v=b6eaeb4997b3"></script>
+  <script type="module" src="mine.js?v=3bc9a10f73b8"></script>
 </head>
 <body class="atlas-page mine-body">
   <header class="atlas-shell atlas-bar mine-header">
@@ -92,20 +92,19 @@
         <button type="submit" class="pixel-outline pixel-icon-button" aria-label="닫기" autofocus>×</button>
       </form>
     </header>
-    <form class="mine-email-login" id="mine-email-login">
+    <form class="mine-email-login" id="mine-email-login" method="post">
       <div class="mine-aquarium-row">
         <label>
           이메일
-          <input id="mine-login-email" type="email" maxlength="254" required autocomplete="email" placeholder="name@example.com">
+          <input id="mine-login-email" name="email" type="email" maxlength="254" required autocomplete="username" placeholder="name@example.com">
         </label>
-        <button id="mine-send-code" class="pixel-outline" type="submit" value="request">로그인 코드 받기</button>
       </div>
-      <div class="mine-aquarium-row" id="mine-login-code-row" hidden>
+      <div class="mine-aquarium-row">
         <label>
-          로그인 코드
-          <input id="mine-login-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10">
+          비밀번호
+          <input id="mine-login-password" name="password" type="password" maxlength="1024" required autocomplete="current-password">
         </label>
-        <button id="mine-verify-code" class="pixel-primary" type="submit" value="verify">로그인</button>
+        <button id="mine-submit-login" class="pixel-primary" type="submit">로그인</button>
       </div>
     </form>
     <p id="mine-login-status" class="mine-status" role="status"></p>

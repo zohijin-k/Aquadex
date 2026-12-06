@@ -54,7 +54,7 @@ export async function emailAuth(request, url, env) {
     if (token) await env.pool.query('DELETE FROM aquadex_sessions WHERE token_hash = $1', [digest(token)]);
     return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', 0) });
   }
-  if (!['/api/auth/code', '/api/auth/verify'].includes(url.pathname)) {
+  if (url.pathname !== '/api/auth/login') {
     return json({ error: '요청한 페이지를 찾을 수 없어요.' }, 404);
   }
 
@@ -67,20 +67,14 @@ export async function emailAuth(request, url, env) {
     return json({ error: '편집이 허용된 이메일로 로그인해 주세요.' }, 403);
   }
 
-  if (url.pathname.endsWith('/code')) {
-    const response = await supabaseAuth(env, 'otp', { email, create_user: true });
-    if (response.status === 429) return json({ error: '잠시 뒤 새 코드를 요청해 주세요.' }, 429);
-    if (!response.ok) return json({ error: '이메일을 보내지 못했어요. 다시 시도해 주세요.' }, 502);
-    return json({ ok: true });
+  const { password } = data;
+  if (typeof password !== 'string' || !password || password.length > 1024) {
+    return json({ error: '비밀번호를 확인해 주세요.' }, 400);
   }
-
-  const token = data.token;
-  if (typeof token !== 'string' || !/^\d{6,10}$/.test(token)) {
-    return json({ error: '이메일로 받은 숫자 코드를 입력해 주세요.' }, 400);
-  }
-  const response = await supabaseAuth(env, 'verify', { email, token, type: 'email' });
+  const response = await supabaseAuth(env, 'token?grant_type=password', { email, password });
   if (response.status === 429) return json({ error: '잠시 뒤 다시 로그인해 주세요.' }, 429);
-  if (!response.ok) return json({ error: '코드가 틀렸거나 만료됐어요. 새 코드를 받을 수 있어요.' }, 401);
+  if (response.status >= 500) return json({ error: '로그인 서비스에 연결하지 못했어요. 다시 시도해 주세요.' }, 502);
+  if (!response.ok) return json({ error: '이메일 또는 비밀번호를 확인해 주세요.' }, 401);
   const { user } = await response.json();
   if (!user?.email_confirmed_at || !ownerPattern.test(user.id ?? '') || normalizeEmail(user.email) !== email) {
     return json({ error: '이메일 주소를 확인하지 못했어요.' }, 401);
