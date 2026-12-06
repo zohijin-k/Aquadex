@@ -12,6 +12,7 @@ export function setupAquariumSettings() {
   const copyRow = document.getElementById('mine-share-copy-row');
   const copy = document.getElementById('mine-share-copy');
   const link = document.getElementById('mine-share-url');
+  const shareStatus = document.getElementById('mine-share-status');
   const researcherCard = document.getElementById('mine-researcher-card');
   const researcherEdit = document.getElementById('mine-researcher-edit');
   const researcherForm = document.getElementById('mine-researcher-form');
@@ -27,7 +28,7 @@ export function setupAquariumSettings() {
   const researcher = mountResearcherCard(researcherCard, researcherEdit);
   researcherCard.querySelector('.researcher-summary').append(photoActions);
   researcherCard.querySelector('.researcher-content').append(researcherForm, researcherStatus);
-  const status = document.getElementById('mine-aquarium-status');
+  const titleStatus = document.getElementById('mine-title-status');
   let account = null;
   let current;
   let busy = false;
@@ -72,7 +73,7 @@ export function setupAquariumSettings() {
     researcherEdit.setAttribute('aria-expanded', String(editing));
   }
 
-  async function run(action, message, fillFields, feedback = status) {
+  async function run(action, message, fillFields, feedback = titleStatus) {
     const active = ++revision;
     busy = true;
     feedback.textContent = '';
@@ -171,19 +172,19 @@ export function setupAquariumSettings() {
   toggle.addEventListener('click', () => {
     if (!current || busy) return;
     const enable = !current.viewerToken;
-    run(() => changeViewerLink(enable), enable ? '공유 링크를 만들었어요.' : '공유 링크를 껐어요.');
+    run(() => changeViewerLink(enable), enable ? '공유 링크를 만들었어요.' : '공유 링크를 껐어요.', undefined, shareStatus);
   });
 
   copy.addEventListener('click', async () => {
     const value = link.value;
     try {
       await navigator.clipboard.writeText(value);
-      if (link.value === value) status.textContent = '공유 링크를 복사했어요.';
+      if (link.value === value) shareStatus.textContent = '공유 링크를 복사했어요.';
     } catch {
       if (link.value !== value) return;
       link.focus();
       link.select();
-      status.textContent = '선택된 링크를 복사해 주세요.';
+      shareStatus.textContent = '선택된 링크를 복사해 주세요.';
     }
   });
 
@@ -194,7 +195,7 @@ export function setupAquariumSettings() {
     ++revision;
     current = null;
     busy = false;
-    title.value = status.textContent = researcherStatus.textContent = '';
+    title.value = titleStatus.textContent = researcherStatus.textContent = shareStatus.textContent = '';
     setResearcherEditing(false);
     fillResearcher();
     if (account) run(readAquariumSettings, '', settings => {

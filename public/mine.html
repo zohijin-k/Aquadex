@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#e1e5e4">
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=69a1aff7dccc">
-  <link rel="stylesheet" href="mine.css?v=d691bdecb229">
-  <script type="module" src="mine.js?v=524f654e693c"></script>
+  <link rel="stylesheet" href="mine.css?v=11c291ab405a">
+  <script type="module" src="mine.js?v=c26ff7bb2e48"></script>
 </head>
 <body class="atlas-page mine-body">
   <header class="atlas-shell atlas-bar mine-header">
@@ -16,7 +16,7 @@
     <a class="pixel-outline pixel-icon-button" id="mine-catalog" href="lab.html" aria-label="표본 도감" title="표본 도감"><span class="pixel-icon icon-book" aria-hidden="true"></span></a>
   </header>
   <main class="atlas-shell mine-page">
-    <section class="mine-card" aria-label="내 계정과 수조">
+    <section class="mine-card" aria-label="내 계정">
       <div class="mine-profile">
         <span class="pixel-icon icon-person" aria-hidden="true"></span>
         <div class="mine-identity">
@@ -27,77 +27,79 @@
         <button class="pixel-outline" id="mine-email-logout" type="button" hidden>로그아웃</button>
       </div>
       <p class="mine-status" id="mine-account-status" role="status"></p>
+      <div class="mine-import" id="mine-import" hidden>
+        <p id="mine-import-status" role="status"></p>
+        <button id="mine-import-button" class="pixel-outline" type="button">기존 기록 옮기기</button>
+      </div>
+    </section>
 
-      <div class="mine-aquarium" id="mine-aquarium" hidden>
+    <div class="mine-aquarium" id="mine-aquarium" hidden>
+      <section class="mine-card" aria-labelledby="mine-title-label">
         <form class="mine-aquarium-row" id="mine-title-form">
           <label>
-            <span>수조 문구</span>
+            <span class="mine-section-title" id="mine-title-label">수조 문구</span>
             <input id="mine-tank-title" type="text" maxlength="60" placeholder="My Aquadex" dir="auto" disabled>
           </label>
           <button class="pixel-outline pixel-icon-button" id="mine-title-save" type="submit" aria-label="수조 문구 저장" title="수조 문구 저장" disabled>
             <span class="mine-check-icon" aria-hidden="true"></span>
           </button>
         </form>
-        <section class="researcher-profile mine-researcher-card" id="mine-researcher-card" hidden>
-          <button class="mine-researcher-edit" id="mine-researcher-edit" type="button" aria-label="연구자 프로필 수정" aria-controls="mine-researcher-form" aria-expanded="false" disabled>수정</button>
-          <div class="mine-researcher-photo-actions" id="mine-researcher-photo-actions" hidden>
-            <input id="mine-researcher-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="연구자 사진" hidden disabled>
-            <button class="pixel-outline" id="mine-researcher-photo-pick" type="button" disabled>사진 바꾸기</button>
-            <button class="mine-researcher-photo-reset" id="mine-researcher-photo-reset" type="button" hidden disabled>기본 이미지로</button>
+        <p class="mine-status" id="mine-title-status" role="status"></p>
+      </section>
+      <section class="researcher-profile mine-researcher-card" id="mine-researcher-card" hidden>
+        <button class="mine-researcher-edit" id="mine-researcher-edit" type="button" aria-label="연구자 프로필 수정" aria-controls="mine-researcher-form" aria-expanded="false" disabled>수정</button>
+        <div class="mine-researcher-photo-actions" id="mine-researcher-photo-actions" hidden>
+          <input id="mine-researcher-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="연구자 사진" hidden disabled>
+          <button class="pixel-outline" id="mine-researcher-photo-pick" type="button" disabled>사진 바꾸기</button>
+          <button class="mine-researcher-photo-reset" id="mine-researcher-photo-reset" type="button" hidden disabled>기본 이미지로</button>
+        </div>
+        <form id="mine-researcher-form" class="mine-aquarium-row mine-researcher-form" aria-label="공개 연구자 프로필 수정" hidden>
+          <label>
+            이름
+            <input id="mine-researcher-name" type="text" maxlength="60" autocomplete="name" dir="auto" disabled>
+          </label>
+          <label>
+            소속
+            <input id="mine-researcher-affiliation" type="text" maxlength="120" autocomplete="organization" dir="auto" disabled>
+          </label>
+          <label>
+            홈페이지
+            <input id="mine-researcher-website" type="url" maxlength="2048" placeholder="https://" autocomplete="url" disabled>
+          </label>
+          <label>
+            공개 이메일
+            <input id="mine-researcher-email" type="email" maxlength="254" disabled>
+          </label>
+          <label>
+            Instagram
+            <input id="mine-researcher-instagram" type="url" maxlength="2048" placeholder="https://www.instagram.com/" disabled>
+          </label>
+          <p>사진과 저장한 정보는 수조를 공유할 때 공개돼요. 공개하지 않을 항목은 비워 두세요.</p>
+          <div class="mine-researcher-actions">
+            <button class="pixel-outline" id="mine-researcher-cancel" type="button" disabled>취소</button>
+            <button class="pixel-primary" id="mine-researcher-save" type="submit" disabled>프로필 저장</button>
           </div>
-          <form id="mine-researcher-form" class="mine-aquarium-row mine-researcher-form" aria-label="공개 연구자 프로필 수정" hidden>
-            <label>
-              이름
-              <input id="mine-researcher-name" type="text" maxlength="60" autocomplete="name" dir="auto" disabled>
-            </label>
-            <label>
-              소속
-              <input id="mine-researcher-affiliation" type="text" maxlength="120" autocomplete="organization" dir="auto" disabled>
-            </label>
-            <label>
-              홈페이지
-              <input id="mine-researcher-website" type="url" maxlength="2048" placeholder="https://" autocomplete="url" disabled>
-            </label>
-            <label>
-              공개 이메일
-              <input id="mine-researcher-email" type="email" maxlength="254" disabled>
-            </label>
-            <label>
-              Instagram
-              <input id="mine-researcher-instagram" type="url" maxlength="2048" placeholder="https://www.instagram.com/" disabled>
-            </label>
-            <p>사진과 저장한 정보는 수조를 공유할 때 공개돼요. 공개하지 않을 항목은 비워 두세요.</p>
-            <div class="mine-researcher-actions">
-              <button class="pixel-outline" id="mine-researcher-cancel" type="button" disabled>취소</button>
-              <button class="pixel-primary" id="mine-researcher-save" type="submit" disabled>프로필 저장</button>
-            </div>
-          </form>
-          <p class="mine-status mine-researcher-status" id="mine-researcher-status" role="status"></p>
-        </section>
-        <details class="mine-aquarium-share" id="mine-share-settings">
-          <summary>수조 공유</summary>
-          <div class="mine-share-content">
-            <div class="mine-aquarium-row">
-              <p id="mine-share-scope">공유 링크를 받은 사람은 로그인 없이 수조와 표본 사진, 공개 연구자 정보를 볼 수 있어요.</p>
-              <button class="pixel-outline" id="mine-share-toggle" type="button" disabled>공유 링크 만들기</button>
-            </div>
-            <div class="mine-aquarium-row" id="mine-share-copy-row" hidden>
-              <label>
-                <span class="visually-hidden">공유 링크</span>
-                <input id="mine-share-url" type="url" readonly>
-              </label>
-              <button class="pixel-outline" id="mine-share-copy" type="button">링크 복사</button>
-            </div>
+        </form>
+        <p class="mine-status mine-researcher-status" id="mine-researcher-status" role="status"></p>
+      </section>
+      <details class="mine-card mine-aquarium-share" id="mine-share-settings">
+        <summary class="mine-section-title">수조 공유</summary>
+        <div class="mine-share-content">
+          <div class="mine-aquarium-row">
+            <p id="mine-share-scope">공유 링크를 받은 사람은 로그인 없이 수조와 표본 사진, 공개 연구자 정보를 볼 수 있어요.</p>
+            <button class="pixel-outline" id="mine-share-toggle" type="button" disabled>공유 링크 만들기</button>
           </div>
-        </details>
-        <p class="mine-status" id="mine-aquarium-status" role="status"></p>
-      </div>
-
-      <div class="mine-import" id="mine-import" hidden>
-        <p id="mine-import-status" role="status"></p>
-        <button id="mine-import-button" class="pixel-outline" type="button">기존 기록 옮기기</button>
-      </div>
-    </section>
+          <div class="mine-aquarium-row" id="mine-share-copy-row" hidden>
+            <label>
+              <span class="visually-hidden">공유 링크</span>
+              <input id="mine-share-url" type="url" readonly>
+            </label>
+            <button class="pixel-outline" id="mine-share-copy" type="button">링크 복사</button>
+          </div>
+        </div>
+        <p class="mine-status" id="mine-share-status" role="status"></p>
+      </details>
+    </div>
   </main>
   <dialog id="mine-login-dialog" class="mine-login-dialog" aria-labelledby="mine-login-title">
     <header class="mine-login-dialog-heading">
