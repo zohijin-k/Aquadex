@@ -66,12 +66,8 @@
 }
 .mine-aquarium-row button { min-height: 42px; font-size: .86rem; }
 #mine-title-form, #mine-share-copy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-.mine-check-icon {
-  width: 18px;
-  height: 18px;
-  background: linear-gradient(#51a873 40%, #2a764b 70%);
-  clip-path: polygon(0 45%, 16% 45%, 16% 54%, 25% 54%, 25% 63%, 34% 63%, 34% 72%, 43% 72%, 43% 63%, 52% 63%, 52% 54%, 61% 54%, 61% 45%, 70% 45%, 70% 36%, 79% 36%, 79% 27%, 88% 27%, 88% 18%, 100% 18%, 100% 40%, 91% 40%, 91% 49%, 82% 49%, 82% 58%, 73% 58%, 73% 67%, 64% 67%, 64% 76%, 55% 76%, 55% 85%, 46% 85%, 46% 94%, 30% 94%, 30% 85%, 21% 85%, 21% 76%, 12% 76%, 12% 67%, 0 67%);
-}
+#mine-title-save { min-width: 58px; background: #a6d5b2; }
+#mine-title-save:hover:not(:disabled) { background: #bae1c4; }
 .mine-aquarium-row button:disabled { opacity: .55; }
 .mine-researcher-card { width: 100%; max-height: none; box-shadow: none; font-family: inherit; }
 .mine-researcher-card .researcher-identity h2 { font-size: clamp(1.2rem, 4vw, 1.45rem); font-weight: 720; }
