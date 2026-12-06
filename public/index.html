@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="담수, 기수, 해수 도트 수조">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#e1e5e4">
+  <title>아쿠아덱스 (Aquadex)</title>
+  <link rel="stylesheet" href="style.css?v=dcea37598917">
+  <script type="module" src="aquarium.js?v=570dbcd907b7"></script>
+</head>
+<body class="tank-page">
+  <main class="aquarium" aria-label="아쿠아덱스 (Aquadex)">
+    <p id="tank-viewer-status" class="tank-viewer-status" role="status" hidden></p>
+    <div class="controls" id="tank-controls">
+      <div class="tank-selector" role="group" aria-label="수조 전환">
+        <button type="button" data-tank="freshwater" data-water="freshwater" aria-controls="tank-freshwater" aria-pressed="true"><span class="water-dot" aria-hidden="true"></span>담수</button>
+        <button type="button" data-tank="brackish" data-water="brackish" aria-controls="tank-brackish" aria-pressed="false"><span class="water-dot" aria-hidden="true"></span>기수</button>
+        <button type="button" data-tank="marine" data-water="marine" aria-controls="tank-marine" aria-pressed="false"><span class="water-dot" aria-hidden="true"></span>해수</button>
+      </div>
+      <div class="tank-actions">
+        <a class="pixel-outline pixel-icon-button" id="mine-link" hidden href="mine.html?from=freshwater" aria-label="마이페이지" title="마이페이지"><span class="pixel-icon icon-person" aria-hidden="true"></span></a>
+        <button type="button" id="tank-fullscreen" class="pixel-outline pixel-icon-button" aria-label="수조 전체화면" title="수조 전체화면">
+          <span class="fullscreen-icon" aria-hidden="true"></span>
+        </button>
+        <details class="site-menu tank-menu" id="tank-menu" hidden>
+          <summary class="pixel-outline pixel-icon-button" aria-label="수조 메뉴"><span class="hamburger-icon" aria-hidden="true"></span></summary>
+          <div class="site-menu-panel">
+            <a id="catalog-link" href="lab.html?from=freshwater"><span class="pixel-icon icon-book" aria-hidden="true"></span>표본 도감</a>
+            <a id="photo-add" href="convert.html?water=freshwater&amp;from=freshwater"><span class="pixel-icon icon-add" aria-hidden="true"></span>개체 추가</a>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <div class="tank-view" id="tank-view">
+      <div id="tank-freshwater" role="region" class="scene scene-freshwater" aria-label="담수 수조" tabindex="0">
+        <img class="scene-background" src="assets/freshwater.webp?v=724a7096a563" alt="수초와 자갈이 있는 담수 저수지의 도트 수조" width="1536" height="1024" fetchpriority="high">
+      </div>
+      <div id="tank-brackish" role="region" class="scene scene-brackish" aria-label="기수 수조" tabindex="0" hidden>
+        <img class="scene-background" src="assets/brackish-estuary.webp?v=cb03375da3aa" alt="펄과 잔자갈, 가느다란 침수 수초가 있는 기수 도트 수조" width="1536" height="1024">
+      </div>
+      <div id="tank-marine" role="region" class="scene scene-marine" aria-label="해수 수조" tabindex="0" hidden>
+        <img class="scene-background" src="assets/marine.webp?v=a3cfaad2e4a6" alt="바닷말과 산호, 말미잘과 불가사리가 있는 해수 도트 수조" width="1536" height="1024">
+      </div>
+
+      <button type="button" id="tank-fullscreen-exit" class="tank-fullscreen-exit" aria-label="전체화면 닫기" title="전체화면 닫기" hidden>
+        <span class="fullscreen-icon fullscreen-icon-exit" aria-hidden="true"></span>
+      </button>
+      <div class="bubbles" aria-hidden="true">
+        <span class="bubble" style="--x:8%; --size:10px; --drift:18px; --time:9s; --delay:-2.5s"></span>
+        <span class="bubble" style="--x:17%; --size:7px; --drift:-13px; --time:7.8s; --delay:-6s"></span>
+        <span class="bubble" style="--x:24%; --size:14px; --drift:12px; --time:12.4s; --delay:-7.5s"></span>
+        <span class="bubble" style="--x:41%; --size:7px; --drift:18px; --time:10.8s; --delay:-9s"></span>
+        <span class="bubble" style="--x:72%; --size:9px; --drift:-9px; --time:10.6s; --delay:-5.5s"></span>
+        <span class="bubble" style="--x:81%; --size:13px; --drift:16px; --time:12.7s; --delay:-3.5s"></span>
+        <span class="bubble" style="--x:91%; --size:7px; --drift:-20px; --time:8.6s; --delay:-7.5s"></span>
+        <span class="bubble" style="--x:95%; --size:10px; --drift:-10px; --time:11.4s; --delay:-1.3s"></span>
+      </div>
+    </div>
+    <footer class="tank-plate-frame" id="tank-plate-frame">
+      <h1 class="aquadex-plate" id="tank-owner-title" dir="auto">My Aquadex</h1>
+    </footer>
+    <div id="tank-arrival" class="tank-arrival" hidden>
+      <p id="arrival-message" role="status"></p>
+      <a id="arrival-details" href="./">상세 보기</a>
+      <button id="dismiss-arrival" type="button" aria-label="등록 안내 닫기">×</button>
+    </div>
+  </main>
+</body>
+</html>

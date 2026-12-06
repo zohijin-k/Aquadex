@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e1e5e4">
+  <title>개체 추가 · 아쿠아덱스 (Aquadex)</title>
+  <link rel="stylesheet" href="style.css?v=dcea37598917">
+  <link rel="stylesheet" href="lab.css?v=7d51f07113f6">
+  <link rel="stylesheet" href="convert.css?v=4fd2fed9e4ea">
+  <script type="module" src="convert.js?v=7dc76d37f4a5"></script>
+</head>
+<body class="lab-page atlas-page">
+  <header class="atlas-shell atlas-bar workshop-bar">
+    <div class="atlas-heading">
+      <a class="atlas-back" id="registration-back" href="./" aria-label="수조로 돌아가기"><span class="triangle left" aria-hidden="true"></span></a>
+      <h1>개체 추가</h1>
+    </div>
+    <ol class="registration-steps" aria-label="등록 단계">
+      <li id="step-photo" aria-current="step">사진과 도트</li>
+      <li id="step-information">표본 정보</li>
+    </ol>
+  </header>
+  <main class="atlas-shell workshop">
+    <section id="photo-step" aria-labelledby="photo-step-title">
+      <h2 id="photo-step-title" class="visually-hidden" tabindex="-1">사진과 도트 확인</h2>
+      <div class="photo-toolbar">
+        <label for="target-tank">넣을 수조</label>
+        <select id="target-tank">
+          <option value="freshwater">담수</option>
+          <option value="brackish">기수</option>
+          <option value="marine">해수</option>
+        </select>
+        <p class="file-hint" id="file-hint">이미지 파일 · 최대 20 MB</p>
+      </div>
+
+      <div class="photo-comparison" id="photo-comparison">
+        <section aria-labelledby="source-title" class="photo-card">
+          <header class="photo-card-heading">
+            <h2 id="source-title">원본 사진</h2>
+            <label class="upload-button">
+              사진 선택
+              <input type="file" id="specimen-photo" accept="image/*" aria-label="사진 선택" aria-describedby="file-hint">
+            </label>
+          </header>
+          <div class="photo-stage source-stage" id="photo-drop">
+            <p id="photo-empty">사진을 선택하거나 여기로 끌어오세요.</p>
+            <canvas id="original" aria-label="원본 사진" hidden></canvas>
+          </div>
+        </section>
+        <section aria-labelledby="sprite-title" class="photo-card">
+          <header class="photo-card-heading">
+            <h2 id="sprite-title">변환된 도트</h2>
+          </header>
+          <div class="photo-stage sprite-stage">
+            <p id="sprite-empty">도트 미리보기</p>
+            <canvas id="sprite" aria-label="변환된 도트 이미지" hidden></canvas>
+          </div>
+        </section>
+      </div>
+      <p class="converter-status" id="converter-status" role="status" aria-live="polite"></p>
+
+      <details id="manual-tools" class="manual-tools" hidden>
+        <summary>도트 다듬기</summary>
+        <div class="editor-options" id="editor-options" hidden>
+          <label>도트 크기
+            <select id="pixel-size">
+              <option value="96">96 px</option>
+              <option value="128" selected>128 px</option>
+              <option value="160">160 px</option>
+            </select>
+          </label>
+          <button type="button" id="toggle-cutout" aria-pressed="false">배경 제거</button>
+        </div>
+        <div id="cutout-controls" hidden>
+          <label for="edge-strength" class="strength-label">배경 제거 강도
+            <input type="range" id="edge-strength" min="15" max="85" value="38">
+          </label>
+          <p>원본 사진 위에서 복원하거나 지울 부분을 칠할 수 있어요.</p>
+          <div class="brush-controls">
+            <button type="button" data-brush="2" aria-pressed="false">영역 복원</button>
+            <button type="button" data-brush="1" aria-pressed="false">영역 지우기</button>
+            <button type="button" id="reset-brush">보정 초기화</button>
+          </div>
+        </div>
+      </details>
+
+      <div class="registration-actions">
+        <button type="button" id="continue-registration" class="pixel-primary" disabled>표본 정보 입력</button>
+      </div>
+    </section>
+
+    <form id="registration" class="registration" aria-labelledby="registration-title" hidden>
+      <div class="registration-preview">
+        <img id="registration-dot" alt="등록할 개체의 도트">
+      </div>
+      <div class="registration-body">
+        <header class="registration-summary">
+          <p id="selected-tank"></p>
+          <h2 id="registration-title" tabindex="-1">표본 정보</h2>
+        </header>
+        <fieldset id="registration-fields" aria-label="개체 정보">
+          <p class="field-hint">국명과 학명 중 하나를 입력해 주세요. 분류체계와 동정 포인트는 선택 사항입니다.</p>
+          <div class="registration-fields">
+            <label>국명
+              <input type="text" name="name" maxlength="80">
+            </label>
+            <label>학명
+              <input type="text" name="scientific" maxlength="160" spellcheck="false">
+            </label>
+            <label class="form-wide">분류체계
+              <textarea name="taxonomy" rows="2" maxlength="900" aria-describedby="taxonomy-hint"></textarea>
+              <span id="taxonomy-hint" class="field-hint">분류 단계는 줄바꿈이나 &gt;로 나눠 주세요.</span>
+            </label>
+            <label class="form-wide">동정 포인트
+              <textarea name="traits" rows="3" maxlength="1500" placeholder="사진에서 확인한 특징을 한 줄에 하나씩 입력해 주세요."></textarea>
+            </label>
+          </div>
+          <label class="head-direction">사진 속 머리 방향
+            <select name="headDirection">
+              <option value="none">지정 안 함</option>
+              <option value="left">왼쪽</option>
+              <option value="right">오른쪽</option>
+              <option value="top">위쪽</option>
+              <option value="bottom">아래쪽</option>
+            </select>
+            <span class="field-hint">헤엄치는 개체의 방향을 맞출 때 선택해 주세요.</span>
+          </label>
+          <fieldset class="detail-choice">
+            <legend>상세 사진</legend>
+            <label><input type="radio" name="detailMode" value="original" checked> 변환에 쓴 원본 사용</label>
+            <label><input type="radio" name="detailMode" value="separate"> 별도 상세 사진 올리기</label>
+            <label id="detail-upload" hidden>상세 사진 파일
+              <input type="file" id="detail-photo" accept="image/*" aria-describedby="detail-file-hint">
+              <span class="field-hint" id="detail-file-hint">이미지 파일 · 최대 20 MB</span>
+            </label>
+          </fieldset>
+        </fieldset>
+        <p id="registration-status" role="status"></p>
+        <footer class="registration-actions">
+          <button id="return-to-photo" class="pixel-outline" type="button">사진 다시 확인</button>
+          <button id="place-specimen" class="pixel-primary" type="submit" disabled>등록하고 수조에 넣기</button>
+        </footer>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

@@ -1,0 +1,211 @@
+.mine-page { --mine-columns: 4; padding-bottom: 38px; }
+.mine-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 0;
+}
+.mine-header #mine-home { justify-self: start; color: var(--ink); }
+.mine-header .atlas-actions { justify-self: end; }
+.mine-title { display: flex; align-items: center; margin: 0; }
+.mine-title .icon-person { width: 36px; height: 36px; }
+.mine-logout-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  background: url('assets/ui-logout.svg?v=b6e21edb201f') center / contain no-repeat;
+  image-rendering: pixelated;
+}
+#mine-menu .site-menu-panel { max-width: min(18rem, calc(100vw - 28px)); }
+#mine-menu .site-menu-panel :is(a, button) { gap: 8px; }
+.mine-menu-account {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 9px 7px;
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.mine-menu-account-label { font-size: .76rem; font-weight: 700; }
+.mine-menu-account strong { color: var(--ink); font-size: .9rem; }
+#mine-menu .site-menu-panel .pixel-icon { width: 21px; height: 21px; }
+#mine-login-open { width: 100%; border: 0; border-radius: 4px; }
+
+.mine-page .mine-aquarium {
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.mine-login-dialog {
+  width: min(440px, calc(100% - 28px));
+  padding: 16px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.mine-login-dialog::backdrop { background: #112022a6; }
+.mine-login-dialog-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.mine-login-dialog-heading h2 { margin: 0; font-size: 1.1rem; }
+.mine-login-dialog-heading button { width: 38px; height: 38px; min-height: 38px; font-size: 1.25rem; }
+.mine-login-dialog p { margin: 0; color: var(--muted); font-size: .9rem; line-height: 1.55; }
+.mine-email-login { display: grid; gap: 10px; }
+.mine-login-dialog .mine-login-status:not(:empty) { margin-top: 8px; }
+.mine-login-dialog .mine-login-status:empty { display: none; }
+.mine-page .mine-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.mine-import button, #mine-sites-login { min-height: 38px; font-size: .86rem; }
+
+.mine-aquarium-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; }
+.mine-aquarium-row label { display: grid; flex: 1 1 220px; gap: 5px; min-width: 0; font-size: .88rem; font-weight: 720; }
+.mine-aquarium-row input {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 9px;
+  border: 1px solid var(--field);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 450;
+}
+.mine-aquarium-row button { min-height: 38px; font-size: .86rem; }
+#mine-title-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+#mine-title-save { width: 38px; height: 38px; }
+.mine-aquarium-row button:disabled { opacity: .55; cursor: default; }
+.mine-aquarium-share { display: grid; gap: 8px; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+.mine-aquarium-share .mine-aquarium-row { align-items: center; }
+.mine-aquarium-share p { flex: 1 1 220px; margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.mine-aquarium-status { margin: 8px 0 0; color: var(--muted); font-size: .86rem; }
+.mine-aquarium-status:empty { margin: 0; }
+
+.mine-page .mine-collection { margin-top: 22px; padding: 0; }
+.mine-collection-heading h2 { margin: 0 0 8px; font-size: 1.2rem; font-weight: 820; }
+.mine-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 15px; }
+.mine-filters { display: flex; flex-wrap: wrap; gap: 3px; }
+.mine-filters button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 38px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.mine-filters button:hover { background: var(--hover); }
+.mine-filters button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+.mine-filters .water-dot { width: .92em; height: .92em; }
+.mine-count { font-size: .84em; font-variant-numeric: tabular-nums; }
+.mine-search { width: min(100%, 238px); }
+.mine-search input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: .91rem;
+}
+.mine-search input::placeholder { color: var(--muted); }
+.mine-status { margin: 18px 0; color: var(--muted); }
+.mine-logout-status:empty { margin: 0; }
+
+#mine-results { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.mine-page .mine-group {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 11px;
+  background: var(--surface);
+}
+.mine-group header { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 5px 13px; background: #2b3a3c; color: #f8fbfa; }
+.mine-group h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 1.08rem; font-weight: 810; }
+.mine-group header a { color: #f8fbfa; white-space: nowrap; font-size: .84rem; }
+.mine-group header a:hover { color: #d2e7e6; }
+.mine-group header a:focus-visible { outline-color: #f8fbfa; }
+.mine-group-frame { min-width: 0; }
+.mine-group-empty {
+  display: grid;
+  place-items: center;
+  min-height: 96px;
+  margin: 0;
+  padding: 12px;
+  color: var(--muted);
+  font-size: .9rem;
+  text-align: center;
+}
+.mine-pages {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.mine-pages::-webkit-scrollbar { display: none; }
+.mine-group ul {
+  min-width: 0;
+  scroll-snap-align: start;
+  display: grid;
+  grid-template-columns: repeat(var(--mine-columns), minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px;
+  list-style: none;
+}
+.mine-row { min-width: 0; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+.mine-row a { text-decoration: none; }
+.mine-detail { display: block; border-radius: 6px; overflow: hidden; }
+a.mine-detail:hover .mine-name { text-decoration: underline; text-underline-offset: .17em; }
+.mine-dot { position: relative; display: block; aspect-ratio: 1.63; overflow: hidden; border-bottom: 2px solid var(--ink); background: linear-gradient(to top, #d9caba 0 12%, var(--water-preview) 12%); }
+.mine-dot img { position: absolute; inset: 0; margin: auto; width: 77%; height: 76%; object-fit: contain; image-rendering: pixelated; }
+.mine-item-info { display: block; height: 3.35rem; padding: 7px 8px 8px; min-width: 0; line-height: 1.35; }
+.mine-name, .mine-scientific { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mine-name { color: var(--ink); font-size: .98rem; font-weight: 760; }
+.mine-scientific { color: var(--muted); font-size: .78rem; }
+.mine-detail:focus-visible { outline-offset: -2px; }
+
+.mine-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+.mine-pagination [role="status"] { min-width: 3.5em; text-align: center; }
+.mine-pagination .mine-page-control { width: 40px; min-height: 36px; padding: 0; }
+.mine-page-control[aria-disabled="true"] { opacity: .45; cursor: default; }
+.mine-page-arrow {
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: translateX(-1px) rotate(45deg);
+}
+.mine-page-control[data-direction="previous"] .mine-page-arrow { transform: translateX(1px) rotate(225deg); }
+
+@media (max-width: 540px) {
+  .mine-page { --mine-columns: 2; }
+  .mine-search { width: 100%; }
+  .mine-filters button { min-height: 36px; padding-inline: 7px; font-size: .82rem; }
+  .mine-group ul { padding: 9px; gap: 8px; }
+}

@@ -1,0 +1,206 @@
+import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
+import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=61c803f87555';
+
+const legacyKey = 'decapoda-atlas.marine-specimen.v1';
+const pngUrl = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+const photoUrl = /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+
+export function makeInitialStock() {
+  return Object.fromEntries(Object.keys(tankNames).map(tank => [tank, []]));
+}
+
+function legacySpecimen() {
+  try {
+    const raw = localStorage.getItem(legacyKey);
+    if (!raw) return null;
+    const stored = pngUrl.test(raw) ? { sprite: raw } : JSON.parse(raw);
+    if (typeof stored?.sprite !== 'string' || !pngUrl.test(stored.sprite)) return null;
+    const photo = typeof stored.photo === 'string' && photoUrl.test(stored.photo) ? stored.photo : null;
+    return { id: 'legacy-marine', species: 'sanguineus', sprite: stored.sprite, photo };
+  } catch {
+    return null;
+  }
+}
+
+let database;
+function openDatabase() {
+  if (database) return database;
+  database = new Promise((resolve, reject) => {
+    const request = indexedDB.open('decapoda-atlas', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('stock');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  }).catch(error => {
+    database = null;
+    throw error;
+  });
+  return database;
+}
+
+async function readBrowserStock() {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction('stock').objectStore('stock').get('current');
+    request.onsuccess = () => {
+      const stock = makeInitialStock();
+      const saved = request.result;
+      if (saved) {
+        for (const tank of Object.keys(stock)) {
+          stock[tank] = (saved[tank] ?? []).filter(record => record.sprite);
+        }
+      } else {
+        const record = legacySpecimen();
+        if (record) stock.marine.push(record);
+      }
+      resolve(stock);
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function api(path, { method = 'GET', data, headers } = {}) {
+  const response = await fetch('/api/' + path, {
+    method,
+    cache: 'no-store',
+    headers: data ? { ...headers, 'Content-Type': 'application/json' } : headers,
+    body: data ? JSON.stringify(data) : undefined,
+  });
+
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) {
+    throw new Error(result?.error || '계정 저장 공간에 연결하지 못했어요. 다시 시도해 주세요.');
+  }
+  return result;
+}
+
+export const readSession = () => api('session');
+export const requestLoginCode = email => api('auth/code', { method: 'POST', data: { email } });
+export const verifyLoginCode = (email, token) => api('auth/verify', { method: 'POST', data: { email, token } });
+export const signOut = () => api('auth/logout', { method: 'POST' });
+export const readStock = () => api('specimens');
+export const readAquariumSettings = () => api('aquarium');
+export const saveAquariumTitle = title => api('aquarium', { method: 'PUT', data: { title } });
+export const changeViewerLink = enabled => api('aquarium/share', { method: enabled ? 'POST' : 'DELETE' });
+export const readViewer = token => api('viewer', { headers: { 'X-Aquadex-Viewer': token } });
+
+export function removeSpecimen(record) {
+  return api('specimens/' + record.id, {
+    method: 'DELETE',
+    headers: { 'If-Match': record.revision },
+  });
+}
+
+export async function encodePhoto(image, quality = .86) {
+  const canvas = new OffscreenCanvas(image.width, image.height);
+  canvas.getContext('2d').putImageData(image, 0, 0);
+  const maxBytes = 640 * 1024;
+  const options = { type: 'image/webp', quality };
+  let photo = await canvas.convertToBlob(options);
+  if (photo.size <= maxBytes) return photo;
+
+  const preview = new OffscreenCanvas(canvas.width, canvas.height);
+  while (photo.size > maxBytes) {
+    preview.width = Math.max(1, Math.round(preview.width * .75));
+    preview.height = Math.max(1, Math.round(preview.height * .75));
+    preview.getContext('2d').drawImage(canvas, 0, 0, preview.width, preview.height);
+    photo = await preview.convertToBlob(options);
+    if (preview.width === 1 && preview.height === 1 && photo.size > maxBytes) {
+      throw new Error('저장할 수 있는 크기로 사진을 줄이지 못했어요.');
+    }
+  }
+  return photo;
+}
+
+function encodeUpload(photo) {
+  if (!photo) return Promise.resolve(null);
+  if (typeof photo === 'string' && photoUrl.test(photo)) return Promise.resolve(photo);
+  if (!(photo instanceof Blob)) throw new Error('사진을 확인해 주세요.');
+  return new Promise((resolve, reject) => {
+    const file = new FileReader();
+    file.onload = () => resolve(file.result);
+    file.onerror = () => reject(file.error);
+    file.readAsDataURL(photo);
+  });
+}
+
+function specimenFields(sprite, fields, legacy = false) {
+  const { taxonomy, traits, headDirection, collectedOn, collector, collectionLocation } = fields;
+  const name = fields.name.trim();
+  const scientific = fields.scientific.trim();
+  if (!legacy && !name && !scientific) throw new Error('국명과 학명 중 하나를 입력해 주세요.');
+  if (!pngUrl.test(sprite)) throw new Error('도트 이미지가 아직 준비되지 않았습니다.');
+  return {
+    sprite,
+    displaySize: normalizeDisplaySize(fields.displaySize),
+    headDirection: ['left', 'right', 'top', 'bottom'].includes(headDirection) ? headDirection : 'none',
+    details: { name, scientific, taxonomy, traits, collectedOn, collector, collectionLocation },
+  };
+}
+
+export async function savePhotoSpecimen(tank, sprite, originalPhoto, details) {
+  if (!Object.hasOwn(tankNames, tank)) throw new Error('등록할 수조를 선택해 주세요.');
+  const fields = specimenFields(sprite, details);
+  const [photo, detailPhoto] = await Promise.all([
+    encodePhoto(originalPhoto).then(encodeUpload),
+    encodeUpload(details.useOriginal ? null : details.detailPhoto),
+  ]);
+  const id = crypto.randomUUID();
+  await api('specimens', { method: 'POST', data: { id, tank, ...fields, photo, detailPhoto } });
+  return { tank, id };
+}
+
+export async function updatePhotoSpecimen(record, details, replacementSprite) {
+  const fields = specimenFields(replacementSprite ?? record.sprite, details);
+  const gallery = details.gallery && await Promise.all(details.gallery.map(item =>
+    typeof item === 'number' ? item : encodeUpload(item)));
+  return api('specimens/' + record.id, {
+    method: 'PUT',
+    data: { ...fields, gallery, revision: record.revision },
+  });
+}
+
+function importKey(accountKey) {
+  return 'decapoda-atlas.imported.' + accountKey;
+}
+
+export async function browserSpecimens(accountKey) {
+  try {
+    if (localStorage.getItem(importKey(accountKey))) return [];
+  } catch {
+    // An import remains safe to retry when browser storage for the marker is unavailable.
+  }
+  const stock = await readBrowserStock();
+  return Object.entries(stock).flatMap(([tank, records]) =>
+    records.map(record => ({ tank, record })));
+}
+
+export async function importBrowserSpecimens(accountKey, entries, onProgress) {
+  for (const [index, { tank, record }] of entries.entries()) {
+    const entry = Object.hasOwn(speciesCatalog, record.species) ? speciesCatalog[record.species] : null;
+    const details = record.details ?? {
+      name: entry?.name ?? '',
+      scientific: entry?.scientific ?? '',
+      taxonomy: entry ? speciesTaxonomy(entry) : [],
+      traits: entry?.traits ?? [],
+    };
+    const fields = specimenFields(record.sprite, {
+      ...details,
+      displaySize: record.displaySize,
+      headDirection: record.headDirection,
+    }, record.id === 'legacy-marine');
+    const [photo, detailPhoto] = await Promise.all([
+      encodeUpload(record.photo),
+      encodeUpload(details.detailPhoto),
+    ]);
+    await api('specimens/import', {
+      method: 'POST',
+      data: { id: record.id, tank, ...fields, photo, detailPhoto, accountKey },
+    });
+    onProgress(index + 1);
+  }
+  try {
+    localStorage.setItem(importKey(accountKey), '1');
+  } catch {
+    // The account copy has been saved even if its browser marker cannot be stored.
+  }
+}

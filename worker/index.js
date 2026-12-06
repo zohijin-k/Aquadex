@@ -1,0 +1,459 @@
+const tanks = ['freshwater', 'brackish', 'marine'];
+const specimenID = /^(?:legacy-marine|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
+const revisions = /^[0-9a-f-]{36}$/i;
+const imageURL = /^data:(image\/(?:png|jpeg|webp));base64,([a-z0-9+/=]+)$/i;
+const maxPhotoBytes = 4 * 1024 * 1024;
+const maxSpriteBytes = 384 * 1024;
+const maxGalleryPhotos = 3;
+const maxBodyBytes = 17 * 1024 * 1024;
+const privateHeaders = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
+const invalid = '개체 정보와 사진을 확인해 주세요.';
+const missing = '등록한 개체를 찾을 수 없어요.';
+const viewerToken = /^[0-9a-f]{32}$/;
+const unavailable = '관람 링크를 사용할 수 없어요.';
+const changed = '다른 곳에서 개체가 변경됐어요. 페이지를 다시 열어 주세요.';
+
+class RequestError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function json(data, status = 200) {
+  return Response.json(data, { status, headers: privateHeaders });
+}
+
+function identity(request) {
+  const owner = request.headers.get('oai-authenticated-user-id');
+  const email = request.headers.get('oai-authenticated-user-email');
+  if (!owner || !email) return null;
+  let name;
+  if (request.headers.get('oai-authenticated-user-full-name-encoding') === 'percent-encoded-utf-8') {
+    try {
+      name = decodeURIComponent(request.headers.get('oai-authenticated-user-full-name') ?? '');
+    } catch {
+      name = '';
+    }
+  }
+  return { owner, email, name: name || email };
+}
+
+async function accountKey(owner) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(owner));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function session(user, authProvider) {
+  if (!user) return json({ authenticated: false, authProvider });
+  return json({ authenticated: true, authProvider, name: user.name, email: user.email, accountKey: await accountKey(user.owner) });
+}
+
+async function readBody(request) {
+  if (
+    request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
+    !request.body
+  ) throw new RequestError(400, invalid);
+
+  const tooLarge = () => new RequestError(413, '사진이 너무 커요. 더 작은 사진을 선택해 주세요.');
+  if (Number(request.headers.get('Content-Length')) > maxBodyBytes) throw tooLarge();
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  const parts = [];
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBodyBytes) {
+      await reader.cancel();
+      throw tooLarge();
+    }
+    parts.push(decoder.decode(value, { stream: true }));
+  }
+  parts.push(decoder.decode());
+  try {
+    const value = JSON.parse(parts.join(''));
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+  } catch {
+    // The same message covers invalid JSON and invalid specimen fields.
+  }
+  throw new RequestError(400, invalid);
+}
+
+function image(value, maxSize, pngOnly = false) {
+  if (typeof value !== 'string' || value.length > Math.ceil(maxSize / 3) * 4 + 64) {
+    throw new RequestError(400, invalid);
+  }
+  const match = imageURL.exec(value);
+  if (!match || (pngOnly && match[1] !== 'image/png')) throw new RequestError(400, invalid);
+  const [, type, base64] = match;
+  let bytes;
+  try {
+    const decoded = atob(base64);
+    bytes = new Uint8Array(decoded.length);
+    for (let index = 0; index < decoded.length; index++) bytes[index] = decoded.charCodeAt(index);
+  } catch {
+    throw new RequestError(400, invalid);
+  }
+  const prefix = (...signature) => signature.every((byte, index) => bytes[index] === byte);
+  const signatureMatches = {
+    'image/png': prefix(137, 80, 78, 71, 13, 10, 26, 10),
+    'image/jpeg': prefix(255, 216, 255),
+    'image/webp': prefix(82, 73, 70, 70) && [87, 69, 66, 80].every((byte, i) => bytes[i + 8] === byte),
+  };
+  if (bytes.byteLength > maxSize || !signatureMatches[type]) throw new RequestError(400, invalid);
+  return { bytes, type };
+}
+
+function textList(value, maxLength) {
+  if (
+    !Array.isArray(value) ||
+    !value.every(item => typeof item === 'string' && item.trim()) ||
+    value.join('\n').length > maxLength
+  ) throw new RequestError(400, invalid);
+  return value;
+}
+
+function collectionDate(value) {
+  if (value === '') return value;
+  if (
+    typeof value === 'string' && /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)
+  ) {
+    const date = new Date(value + 'T00:00:00Z');
+    if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) return value;
+  }
+  throw new RequestError(400, '채집일을 확인해 주세요.');
+}
+
+function collectionText(value, maxLength) {
+  if (typeof value !== 'string' || value.length > maxLength) {
+    throw new RequestError(400, '채집자와 채집 위치를 확인해 주세요.');
+  }
+  return value.trim();
+}
+
+function fields(body, { legacy = false, previousDetails = {} } = {}) {
+  image(body.sprite, maxSpriteBytes, true);
+  const { headDirection, displaySize } = body;
+  if (
+    !['none', 'left', 'right', 'top', 'bottom'].includes(headDirection) ||
+    !Number.isInteger(displaySize) || displaySize < 50 || displaySize > 150
+  ) throw new RequestError(400, invalid);
+
+  const {
+    name, scientific, taxonomy, traits,
+    collectedOn = previousDetails.collectedOn ?? '',
+    collector = previousDetails.collector ?? '',
+    collectionLocation = previousDetails.collectionLocation ?? '',
+  } = body.details ?? {};
+  if (
+    typeof name !== 'string' || name.length > 80 ||
+    typeof scientific !== 'string' || scientific.length > 160 ||
+    (!legacy && !name.trim() && !scientific.trim())
+  ) throw new RequestError(400, invalid);
+  return JSON.stringify({
+    displaySize,
+    headDirection,
+    details: {
+      name: name.trim(),
+      scientific: scientific.trim(),
+      taxonomy: textList(taxonomy, 900),
+      traits: textList(traits, 1500),
+      collectedOn: collectionDate(collectedOn),
+      collector: collectionText(collector, 80),
+      collectionLocation: collectionText(collectionLocation, 160),
+    },
+  });
+}
+
+function scope(db, owner, id) {
+  return db.prepare('SELECT * FROM specimens WHERE owner = ? AND id = ?').bind(owner, id);
+}
+
+function galleryKeys(row) {
+  return row.gallery_keys === null
+    ? [row.detail_key, row.original_key].filter(Boolean)
+    : JSON.parse(row.gallery_keys);
+}
+
+function assignedPhotoKeys(row) {
+  return row && !row.deleted ? new Set([row.original_key, row.detail_key, ...galleryKeys(row)]) : new Set();
+}
+
+function serialize(row) {
+  const photos = '/api/specimens/' + row.id;
+  const { details, displaySize, headDirection } = JSON.parse(row.metadata);
+  return {
+    id: row.id,
+    sprite: row.sprite,
+    displaySize,
+    headDirection,
+    revision: row.revision,
+    photo: row.original_key ? photos + '/photo' : null,
+    gallery: galleryKeys(row).map(key => photos + '/gallery/' + key.split('/').at(-1)),
+    details: { ...details, detailPhoto: row.detail_key ? photos + '/detail?rev=' + row.revision : null },
+  };
+}
+
+async function list(env, owner) {
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM specimens WHERE owner = ? AND deleted = 0 ORDER BY created_at, id'
+  ).bind(owner).all();
+  const stock = Object.fromEntries(tanks.map(tank => [tank, []]));
+  for (const row of results) stock[row.tank].push(serialize(row));
+  return json(stock);
+}
+
+async function aquariumSettings(db, owner) {
+  const settings = await db.prepare(
+    'SELECT title, viewer_token AS "viewerToken" FROM aquarium_settings WHERE owner = ?'
+  ).bind(owner).first();
+  return json(settings ?? { title: '', viewerToken: null });
+}
+
+async function saveAquariumTitle(request, db, owner) {
+  const { title } = await readBody(request);
+  if (typeof title !== 'string' || title.length > 60 || /[\r\n]/.test(title)) {
+    throw new RequestError(400, '수조 문구를 한 줄, 60자 이내로 입력해 주세요.');
+  }
+  const settings = await db.prepare(
+    'INSERT INTO aquarium_settings (owner, title) VALUES (?, ?) ' +
+    'ON CONFLICT(owner) DO UPDATE SET title = excluded.title ' +
+    'RETURNING title, viewer_token AS "viewerToken"'
+  ).bind(owner, title.trim()).first();
+  return json(settings);
+}
+
+async function enableViewer(db, owner) {
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+    byte => byte.toString(16).padStart(2, '0')).join('');
+  const settings = await db.prepare(
+    'INSERT INTO aquarium_settings (owner, viewer_token) VALUES (?, ?) ' +
+    'ON CONFLICT(owner) DO UPDATE SET viewer_token = COALESCE(aquarium_settings.viewer_token, excluded.viewer_token) ' +
+    'RETURNING title, viewer_token AS "viewerToken"'
+  ).bind(owner, token).first();
+  return json(settings);
+}
+
+async function disableViewer(db, owner) {
+  await db.prepare('UPDATE aquarium_settings SET viewer_token = NULL WHERE owner = ?').bind(owner).run();
+  return aquariumSettings(db, owner);
+}
+
+async function readViewer(request, db) {
+  const token = request.headers.get('X-Aquadex-Viewer');
+  if (!token || !viewerToken.test(token)) throw new RequestError(404, unavailable);
+  const { results } = await db.prepare(
+    'SELECT a.title, s.tank, s.sprite, s.metadata, s.revision FROM aquarium_settings a ' +
+    'LEFT JOIN specimens s ON s.owner = a.owner AND s.deleted = 0 ' +
+    'WHERE a.viewer_token = ? ORDER BY s.created_at, s.id'
+  ).bind(token).all();
+  if (!results.length) throw new RequestError(404, unavailable);
+
+  const stock = Object.fromEntries(tanks.map(tank => [tank, []]));
+  for (const row of results) {
+    if (row.tank === null) continue;
+    const { details, displaySize, headDirection } = JSON.parse(row.metadata);
+    const classification = (details.taxonomy ?? []).join(' ');
+    const motionGroup = /게하목|집게하목|Brachyura|Anomura/i.test(classification) ? 'Brachyura'
+      : /생이하목|Caridea/i.test(classification) ? 'Caridea' : '';
+    const records = stock[row.tank];
+    records.push({
+      id: String(records.length), revision: row.revision, sprite: row.sprite, displaySize, headDirection, motionGroup,
+      details: { name: details.name, scientific: details.scientific },
+    });
+  }
+  return json({ title: results[0].title, stock });
+}
+
+async function putPhoto(bucket, photo, written) {
+  if (!photo) return null;
+  const key = 'specimen-photos/' + crypto.randomUUID();
+  await bucket.put(key, photo.bytes, { httpMetadata: { contentType: photo.type } });
+  written.push(key);
+  return key;
+}
+
+async function cleanup(bucket, keys) {
+  const paths = keys.filter(Boolean);
+  if (!paths.length) return;
+  try {
+    await bucket.delete(paths);
+  } catch (error) {
+    console.error('Photo cleanup failed', error);
+  }
+}
+
+async function create(request, env, owner, importing) {
+  const body = await readBody(request);
+  if (importing && body.accountKey !== await accountKey(owner)) {
+    throw new RequestError(409, '로그인한 계정이 바뀌었어요. 마이페이지를 다시 열어 주세요.');
+  }
+  if (!tanks.includes(body.tank) || !specimenID.test(body.id)) throw new RequestError(400, invalid);
+  const existing = await scope(env.DB, owner, body.id).first();
+  if (existing) {
+    if (importing || (!existing.deleted && existing.tank === body.tank)) return json({ id: body.id });
+    throw new RequestError(409, changed);
+  }
+
+  const legacy = importing && body.id === 'legacy-marine';
+  const metadata = fields(body, { legacy });
+  const original = legacy && body.photo == null ? null : image(body.photo, maxPhotoBytes);
+  const detail = body.detailPhoto == null ? null : image(body.detailPhoto, maxPhotoBytes);
+  const written = [];
+  let saved;
+  try {
+    const originalKey = await putPhoto(env.BUCKET, original, written);
+    const detailKey = await putPhoto(env.BUCKET, detail, written);
+    saved = await env.DB.prepare(
+      'INSERT INTO specimens (owner, id, tank, sprite, metadata, original_key, detail_key, revision, created_at) ' +
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (owner, id) DO NOTHING'
+    ).bind(owner, body.id, body.tank, body.sprite, metadata, originalKey, detailKey, crypto.randomUUID(), Date.now()).run();
+  } catch (error) {
+    // A write can succeed even if its reply is lost. Keep anything the row references.
+    const row = await scope(env.DB, owner, body.id).first();
+    await cleanup(env.BUCKET, written.filter(key => key !== row?.original_key && key !== row?.detail_key));
+    throw error;
+  }
+  if (!saved.meta.changes) await cleanup(env.BUCKET, written);
+  return json({ id: body.id }, saved.meta.changes ? 201 : 200);
+}
+
+async function photoResponse(env, row, field) {
+  const key = field === 'photo' ? row.original_key
+    : field === 'detail' ? row.detail_key : galleryKeys(row).find(item => item === 'specimen-photos/' + field);
+  const photo = key && await env.BUCKET.get(key);
+  if (!photo) throw new RequestError(404, '사진을 찾을 수 없어요.');
+  return new Response(photo.body, {
+    headers: { ...privateHeaders, 'Content-Type': photo.httpMetadata.contentType },
+  });
+}
+
+function verifyRevision(row, revision) {
+  if (!revisions.test(revision ?? '') || row.revision !== revision) throw new RequestError(409, changed);
+}
+
+async function update(request, env, owner, row) {
+  const body = await readBody(request);
+  verifyRevision(row, body.revision);
+  const metadata = fields(body, { previousDetails: JSON.parse(row.metadata).details });
+  const previous = galleryKeys(row);
+  let photos;
+  if (body.gallery !== undefined) {
+    if (!Array.isArray(body.gallery) || body.gallery.length > maxGalleryPhotos) {
+      throw new RequestError(400, invalid);
+    }
+    const used = new Set();
+    photos = body.gallery.map(item => {
+      if (typeof item === 'string') return image(item, maxPhotoBytes);
+      if (!Number.isInteger(item) || !previous[item] || used.has(item)) throw new RequestError(400, invalid);
+      used.add(item);
+      return previous[item];
+    });
+  }
+  const newDetail = body.detailPhoto == null ? null : image(body.detailPhoto, maxPhotoBytes);
+  const written = [];
+  let saved;
+  let detailKey = row.detail_key;
+  let nextGallery = previous;
+  let galleryColumn = row.gallery_keys;
+  const revision = crypto.randomUUID();
+  try {
+    if (photos) {
+      nextGallery = [];
+      for (const photo of photos) {
+        nextGallery.push(typeof photo === 'string' ? photo : await putPhoto(env.BUCKET, photo, written));
+      }
+      galleryColumn = JSON.stringify(nextGallery);
+      if (!nextGallery.includes(detailKey)) detailKey = null;
+    } else if (body.detailPhoto !== undefined) {
+      detailKey = await putPhoto(env.BUCKET, newDetail, written);
+      nextGallery = [detailKey, row.original_key].filter(Boolean);
+      galleryColumn = null;
+    }
+    saved = await env.DB.prepare(
+      'UPDATE specimens SET sprite = ?, metadata = ?, detail_key = ?, gallery_keys = ?, revision = ? ' +
+      'WHERE owner = ? AND id = ? AND revision = ? AND deleted = 0'
+    ).bind(body.sprite, metadata, detailKey, galleryColumn, revision, owner, row.id, row.revision).run();
+  } catch (error) {
+    const current = assignedPhotoKeys(await scope(env.DB, owner, row.id).first());
+    await cleanup(env.BUCKET, written.filter(key => !current.has(key)));
+    throw error;
+  }
+  if (!saved.meta.changes) {
+    await cleanup(env.BUCKET, written);
+    throw new RequestError(409, changed);
+  }
+  const retained = new Set([row.original_key, detailKey, ...nextGallery]);
+  await cleanup(env.BUCKET, [...assignedPhotoKeys(row)].filter(key => !retained.has(key)));
+  return json({ id: row.id, revision });
+}
+
+async function remove(request, env, owner, row) {
+  verifyRevision(row, request.headers.get('If-Match'));
+  const result = await env.DB.prepare(
+    "UPDATE specimens SET deleted = 1, sprite = '', metadata = '', original_key = NULL, detail_key = NULL, gallery_keys = NULL " +
+    'WHERE owner = ? AND id = ? AND revision = ? AND deleted = 0'
+  ).bind(owner, row.id, row.revision).run();
+  if (!result.meta.changes) throw new RequestError(409, changed);
+  await cleanup(env.BUCKET, [...assignedPhotoKeys(row)]);
+  return json({ id: row.id });
+}
+
+async function api(request, env, url) {
+  const { method } = request;
+  const { pathname } = url;
+  if (pathname === '/api/viewer' && method === 'GET') return readViewer(request, env.DB);
+  const user = env.authenticate ? await env.authenticate() : identity(request);
+  if (pathname === '/api/session' && method === 'GET') return session(user, env.authProvider);
+  if (!user) throw new RequestError(401, '로그인해 주세요.');
+  const { owner } = user;
+
+  if (!['GET', 'HEAD'].includes(method)) {
+    const origin = request.headers.get('Origin');
+    if ((origin && origin !== url.origin) || request.headers.get('Sec-Fetch-Site') === 'cross-site') {
+      throw new RequestError(403, '아쿠아덱스에서 다시 시도해 주세요.');
+    }
+  }
+
+  if (pathname === '/api/aquarium') {
+    if (method === 'GET') return aquariumSettings(env.DB, owner);
+    if (method === 'PUT') return saveAquariumTitle(request, env.DB, owner);
+  }
+  if (pathname === '/api/aquarium/share') {
+    if (method === 'POST') return enableViewer(env.DB, owner);
+    if (method === 'DELETE') return disableViewer(env.DB, owner);
+  }
+  if (pathname === '/api/specimens') {
+    if (method === 'GET') return list(env, owner);
+    if (method === 'POST') return create(request, env, owner, false);
+  }
+  if (pathname === '/api/specimens/import' && method === 'POST') return create(request, env, owner, true);
+
+  const match = /^\/api\/specimens\/([^/]+)(?:\/(photo|detail|gallery\/[0-9a-f-]{36}))?$/.exec(pathname);
+  if (match && specimenID.test(match[1])) {
+    const [, id, field] = match;
+    const row = await scope(env.DB, owner, id).first();
+    if (!row || row.deleted) throw new RequestError(404, missing);
+    if (field && method === 'GET') return photoResponse(env, row, field.replace(/^gallery\//, ''));
+    if (!field && method === 'PUT') return update(request, env, owner, row);
+    if (!field && method === 'DELETE') return remove(request, env, owner, row);
+  }
+  throw new RequestError(404, '요청한 페이지를 찾을 수 없어요.');
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+
+    try {
+      return await api(request, env, url);
+    } catch (error) {
+      if (error instanceof RequestError) return json({ error: error.message }, error.status);
+      console.error('Specimen storage request failed', error);
+      return json({ error: '계정의 저장 데이터를 연결하지 못했어요. 잠시 후 다시 시도해 주세요.' }, 500);
+    }
+  },
+};

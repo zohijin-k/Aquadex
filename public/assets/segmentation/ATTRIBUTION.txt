@@ -1,0 +1,16 @@
+ONNX Runtime Web 1.22.0
+Copyright (c) Microsoft Corporation. MIT License.
+https://github.com/microsoft/onnxruntime
+See ORT-LICENSE and ORT-ThirdPartyNotices.txt.
+
+U²-Net-P by Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan,
+Osmar Zaiane and Martin Jagersand. Apache License 2.0.
+https://github.com/xuebinqin/U-2-Net
+Unmodified ONNX export distributed by the rembg project.
+https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+
+SlimSAM 77 uniform by Zigeng Chen and collaborators, Apache License 2.0.
+Quantized ONNX export from the Xenova model repository, boxes revision.
+https://huggingface.co/Xenova/slimsam-77-uniform/tree/boxes
+The two unmodified files are served here as sam-encoder.onnx and sam-decoder.onnx.
+See the included Apache License 2.0 text in U2-NET-LICENSE.txt.

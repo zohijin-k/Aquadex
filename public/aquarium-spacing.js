@@ -1,0 +1,122 @@
+const gap = 1;
+const lookAhead = 2.4;
+const verticalDetourSpeed = 4.2;
+
+export function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+
+function overlaps(a, b, ax, ay, bx, by) {
+  return Math.abs(ax - bx) < a.halfWidth + b.halfWidth + gap &&
+    Math.abs((ay + a.height / 2) - (by + b.height / 2)) < (a.height + b.height) / 2 + gap;
+}
+
+function isFree(actor, x, y, neighbors) {
+  return neighbors.every(other => !overlaps(actor, other, x, y, other.x, other.y));
+}
+
+export function placeActor(actor, neighbors) {
+  if (isFree(actor, actor.x, actor.y, neighbors)) return;
+  const preferredX = actor.x;
+  const preferredY = actor.y;
+  const levels = actor.swimmer
+    ? [preferredY, 36, 51, 66, actor.high, actor.low]
+    : [preferredY, actor.low, actor.high, actor.high + 3, actor.high + 7, actor.high + 11];
+  let best;
+  for (const level of levels) {
+    const y = actor.swimmer ? clamp(level, actor.low, actor.high) : level;
+    for (let x = actor.from; x <= actor.to; x += 1) {
+      if (!isFree(actor, x, y, neighbors)) continue;
+      const extraDepth = y > actor.high ? 120 : 0;
+      const distance = Math.abs(x - preferredX) + 2 * Math.abs(y - preferredY) + extraDepth;
+      if (!best || distance < best.distance) best = { x, y, distance };
+    }
+  }
+  if (!best) return;
+  actor.x = best.x;
+  actor.y = best.y;
+  if (!actor.swimmer && best.y > actor.high) {
+    actor.low = best.y - .7;
+    actor.high = best.y + .7;
+  }
+}
+
+function axisWindow(distance, speed, clearance) {
+  if (Math.abs(speed) < .01) {
+    return Math.abs(distance) < clearance ? [-Infinity, Infinity] : [Infinity, -Infinity];
+  }
+  const near = (-clearance - distance) / speed;
+  const far = (clearance - distance) / speed;
+  return [Math.min(near, far), Math.max(near, far)];
+}
+
+function timeToMeet(a, b, va, vb, delta) {
+  const [xIn, xOut] = axisWindow(a.x - b.x, (va.dx - vb.dx) / delta, a.halfWidth + b.halfWidth + gap + 1);
+  const centers = a.y + a.height / 2 - (b.y + b.height / 2);
+  const [yIn, yOut] = axisWindow(centers, (va.dy - vb.dy) / delta, (a.height + b.height) / 2 + gap + 1);
+  const enter = Math.max(0, xIn, yIn);
+  const leave = Math.min(lookAhead, xOut, yOut);
+  return enter < leave ? enter : Infinity;
+}
+
+function canMove(step) {
+  return Math.abs(step.dx) + Math.abs(step.dy) > .0001;
+}
+
+function noteAvoidance(a, b, intent, peerIntent, response, level, side) {
+  if (!canMove(intent) || level <= response.level) return;
+  response.level = level;
+  const moveUp = a.y + a.height / 2 > b.y + b.height / 2;
+  const roomAbove = a.high - a.y;
+  const roomBelow = a.y - a.low;
+  const bothSwim = a.swimmer && b.swimmer && canMove(peerIntent);
+  const direction = bothSwim ? side : (moveUp ? 1 : -1);
+  const hasRoom = direction > 0 ? roomAbove >= 4 : roomBelow >= 4;
+  response.detour = a.swimmer ? (hasRoom ? direction : -direction) : 0;
+  response.away = a.x < b.x ? -1 : 1;
+}
+
+function allowedMove(actor, dx, dy, positions, index) {
+  const x = clamp(actor.x + dx, actor.from, actor.to);
+  const y = clamp(actor.y + dy, actor.low, actor.high);
+  const fits = (tx, ty) => positions.every((other, i) =>
+    i === index || !overlaps(actor, other.actor, tx, ty, other.x, other.y));
+  if (fits(x, y)) return { x, y };
+  if (actor.swimmer && Math.abs(dy) > .001 && fits(actor.x, y)) return { x: actor.x, y };
+  if (Math.abs(dx) > .001 && fits(x, actor.y)) return { x, y: actor.y };
+  return { x: actor.x, y: actor.y };
+}
+
+export function steerActors(actors, intents, delta) {
+  if (!delta) return actors.map(actor => ({ x: actor.x, y: actor.y, avoid: 0 }));
+  const responses = actors.map(() => ({ level: 0, detour: 0, away: 0 }));
+  for (let i = 0; i < actors.length; i++) {
+    for (let j = i + 1; j < actors.length; j++) {
+      const a = actors[i];
+      const b = actors[j];
+      const time = timeToMeet(a, b, intents[i], intents[j], delta);
+      if (!Number.isFinite(time)) continue;
+      const level = 1 - time / lookAhead;
+      const side = a.y + a.height / 2 >= b.y + b.height / 2 ? 1 : -1;
+      noteAvoidance(a, b, intents[i], intents[j], responses[i], level, side);
+      noteAvoidance(b, a, intents[j], intents[i], responses[j], level, -side);
+    }
+  }
+
+  const positions = actors.map(actor => ({ x: actor.x, y: actor.y, actor }));
+  for (const [index, actor] of actors.entries()) {
+    const intent = intents[index];
+    const { level, detour, away } = responses[index];
+    const targetDetour = detour * level * verticalDetourSpeed;
+    actor.detourSpeed = (actor.detourSpeed ?? 0) + (targetDetour - (actor.detourSpeed ?? 0)) * (1 - Math.exp(-4 * delta));
+    if (!canMove(intent)) continue;
+    const dx = intent.dx * (1 - level * .78);
+    const dy = intent.dy * (1 - level * .45) + actor.detourSpeed * delta;
+    const move = allowedMove(actor, dx, dy, positions, index);
+    const stalled = Math.abs(move.x - actor.x) + Math.abs(move.y - actor.y) < .25 * (Math.abs(intent.dx) + Math.abs(intent.dy));
+    Object.assign(positions[index], move, {
+      avoid: stalled || (!actor.swimmer && level > .78) ? away || -actor.heading : 0,
+    });
+  }
+  return positions;
+}

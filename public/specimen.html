@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f5f4">
+  <title>개체 상세 · 아쿠아덱스 (Aquadex)</title>
+  <link rel="stylesheet" href="style.css?v=dcea37598917">
+  <link rel="stylesheet" href="lab.css?v=7d51f07113f6">
+  <link rel="stylesheet" href="specimen.css?v=75943c8f8b47">
+  <script type="module" src="specimen.js?v=5c1667bbd463"></script>
+</head>
+<body class="lab-page specimen-page">
+  <header class="specimen-bar">
+    <div class="lab-shell specimen-bar-inner">
+      <a id="specimen-home" class="pixel-outline pixel-icon-button" href="./" aria-label="수조 홈" title="수조 홈"><span class="home-icon" aria-hidden="true"></span></a>
+      <div id="edit-actions" hidden>
+        <button id="cancel-specimen-edit" type="button">취소</button>
+        <button id="save-specimen" class="solid" type="submit" form="specimen-editor">저장</button>
+      </div>
+      <nav aria-label="개체 메뉴">
+        <a id="specimen-lab" class="pixel-outline pixel-icon-button" href="lab.html" aria-label="표본 도감" title="표본 도감"><span class="pixel-icon icon-book" aria-hidden="true"></span></a>
+        <button id="remove-specimen" class="pixel-outline pixel-icon-button" aria-label="개체 삭제" title="개체 삭제" hidden><span class="pixel-icon icon-trash" aria-hidden="true"></span></button>
+      </nav>
+    </div>
+  </header>
+  <main class="lab-shell specimen-detail">
+    <p id="unknown-specimen" role="status" hidden>개체를 찾을 수 없어요. 수조나 표본 도감에서 도트 생물을 선택해 주세요.</p>
+    <p id="specimen-status" class="specimen-status" role="status"></p>
+    <article id="specimen-record" hidden>
+      <div class="specimen-columns" id="specimen-display">
+        <div id="detail-stage" class="specimen-stage">
+          <img id="specimen-dots" class="specimen-dot" alt="">
+        </div>
+        <div class="specimen-facts">
+          <header class="specimen-heading">
+            <div class="specimen-heading-toolbar">
+              <p id="specimen-water" class="water-label"></p>
+              <button id="edit-specimen" type="button" class="pixel-outline pixel-icon-button" aria-label="정보 수정" title="정보 수정" hidden><span class="pixel-icon icon-pencil" aria-hidden="true"></span></button>
+            </div>
+            <div class="specimen-names">
+              <h1 id="species-name"></h1>
+              <p id="scientific-name"></p>
+            </div>
+          </header>
+          <section id="identity-section" hidden>
+            <h2>동정 포인트</h2>
+            <ul id="identity-points"></ul>
+          </section>
+          <section id="photo-section" hidden>
+            <h2>표본 사진</h2>
+            <div id="registered-gallery" class="gallery"><p id="specimen-empty-photos" class="empty-photos" hidden>—</p></div>
+            <p id="specimen-photo-credit" class="photo-credit" hidden><a id="specimen-photo-source"></a></p>
+          </section>
+          <section id="taxonomy-section" hidden>
+            <div class="taxonomy-heading"><h2>분류</h2></div>
+            <ol id="species-taxonomy" class="taxonomy-grid"></ol>
+            <p id="specimen-empty-taxonomy" hidden>—</p>
+          </section>
+          <section id="habitat-section" hidden>
+            <h2>서식 환경</h2>
+            <p id="species-habitat"></p>
+          </section>
+          <details class="specimen-reference" id="reference-section" hidden>
+            <summary>참고 사진과 출처</summary>
+            <div class="specimen-sources">
+              <a id="reference-photo">참고 사진 보기</a>
+              <a id="reference-record"></a>
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <form id="specimen-editor" class="specimen-columns" aria-label="개체 정보 수정" hidden>
+        <div id="edit-stage" class="specimen-stage">
+          <div class="dot-editor" role="group" aria-label="도트 편집">
+            <label class="dot-editor-resolution" for="edit-dot-resolution">해상도
+              <span class="dot-resolution-picker">
+                <select id="edit-dot-resolution">
+                  <option value="96">96 px</option>
+                  <option value="128">128 px</option>
+                  <option value="160" selected>160 px</option>
+                </select>
+              </span>
+            </label>
+            <button type="button" id="rebuild-sprite" aria-label="도트 다시 뽑기" title="도트 다시 뽑기">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M3 4v5h5"/>
+                <path d="M3.5 13a8.5 8.5 0 1 0 2.2-6.9L3 9"/>
+              </svg>
+            </button>
+            <p id="dot-photo-needed" hidden>표본 사진을 추가하면 도트를 다시 뽑을 수 있어요.</p>
+          </div>
+          <img id="edit-sprite" class="specimen-dot" alt="편집 중인 도트">
+          <div id="editor-size" class="size-stepper" role="group" aria-label="이 개체의 수조 크기">
+            <button type="button" data-size-step="-5" aria-label="개체 크기 줄이기">−</button>
+            <output id="specimen-size-value" aria-live="polite">100%</output>
+            <button type="button" data-size-step="5" aria-label="개체 크기 키우기">+</button>
+          </div>
+        </div>
+        <div class="specimen-facts editor-facts">
+          <header class="specimen-heading">
+            <div class="specimen-heading-toolbar"><p id="edit-water" class="water-label"></p></div>
+            <div class="specimen-names">
+              <label class="visually-hidden" for="edit-name">국명</label>
+              <input id="edit-name" name="name" type="text" maxlength="80" placeholder="국명">
+              <label class="visually-hidden" for="edit-scientific">학명</label>
+              <input id="edit-scientific" name="scientific" type="text" maxlength="160" placeholder="학명" spellcheck="false">
+            </div>
+          </header>
+          <section>
+            <h2><label for="edit-traits">동정 포인트</label></h2>
+            <textarea id="edit-traits" name="traits" rows="2" maxlength="1500"></textarea>
+          </section>
+          <section>
+            <h2>표본 사진</h2>
+            <div class="gallery" id="editable-gallery"></div>
+            <input type="file" id="edit-photo-file" name="photo" accept="image/*" multiple hidden>
+          </section>
+          <section>
+            <div class="taxonomy-heading">
+              <h2>분류</h2>
+              <button id="refill-taxonomy" type="button">학명으로 다시 채우기</button>
+            </div>
+            <div id="edit-taxonomy" class="taxonomy-grid"></div>
+          </section>
+          <p id="edit-status" class="specimen-status" role="status"></p>
+        </div>
+      </form>
+    </article>
+  </main>
+  <dialog class="photo-dialog" id="photo-dialog" aria-label="표본 사진 크게 보기">
+    <form method="dialog"><button type="submit" aria-label="사진 닫기">×</button></form>
+    <img id="large-photo" alt="">
+  </dialog>
+</body>
+</html>

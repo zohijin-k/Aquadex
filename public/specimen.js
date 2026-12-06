@@ -1,0 +1,492 @@
+import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
+import { findPhotoCutout, readPhoto, renderPixelPhoto, renderSprite } from './sprite-renderer.js?v=e50bc5b7f995';
+import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=61c803f87555';
+import { encodePhoto, readStock, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
+
+const get = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const key = params.get('species');
+const from = params.get('from');
+const returnTank = params.get('tank');
+const fromMine = params.get('return') === 'mine' && Object.hasOwn(tankNames, from);
+const home = get('specimen-home');
+const catalogLink = get('specimen-lab');
+const feedback = get('specimen-status');
+const galleryLimit = 3;
+const ranks = ['계', '문', '강', '목', '하목', '과', '속', '종', '아종'];
+const commonTaxa = new Map([
+  ['동물계', 'Animalia'], ['절지동물문', 'Arthropoda'], ['연갑강', 'Malacostraca'],
+  ['십각목', 'Decapoda'], ['게하목', 'Brachyura'], ['생이하목', 'Caridea'],
+  ['새뱅이과', 'Atyidae'], ['새뱅이속', 'Neocaridina'],
+]);
+
+const homeTank = from === 'lab' ? returnTank : from;
+if (Object.hasOwn(tankNames, homeTank)) {
+  home.href = './?tank=' + homeTank;
+  catalogLink.href = 'lab.html?from=' + homeTank;
+}
+let afterRemoval = home.href;
+if (params.get('return') === 'overview') catalogLink.hash = 'compare';
+
+if (fromMine) {
+  const destination = new URLSearchParams();
+  const mineTank = params.get('mineTank');
+  const filter = params.get('filter');
+  if (Object.hasOwn(tankNames, mineTank)) destination.set('from', mineTank);
+  if (Object.hasOwn(tankNames, filter)) destination.set('filter', filter);
+  if (params.get('back') === 'lab') destination.set('back', 'lab');
+  afterRemoval = destination.size ? 'mine.html?' + destination : 'mine.html';
+}
+
+showSpecimen().catch(() => { get('unknown-specimen').hidden = false; });
+
+async function showSpecimen() {
+  const legacy = key === 'sanguineus' && from === 'marine' && params.get('variant') === 'registered';
+  const id = params.get('id') ?? (legacy ? 'legacy-marine' : null);
+  let stock;
+  let record;
+  if (id && Object.hasOwn(tankNames, from)) {
+    stock = await readStock();
+    record = stock[from].find(item => item.id === id);
+  }
+  const species = record?.species ?? key;
+  const entry = Object.hasOwn(speciesCatalog, species) ? speciesCatalog[species] : null;
+  const details = record?.details;
+  if ((id && !record) || (!entry && !details)) {
+    get('unknown-specimen').hidden = false;
+    return;
+  }
+
+  const scientific = details?.scientific ?? entry.scientific;
+  const localName = details?.name ?? entry.name;
+  const name = localName || scientific;
+  const water = record ? from : entry.water;
+  const traits = details?.traits ?? entry.traits;
+  const taxonomy = details?.taxonomy ?? speciesTaxonomy(entry);
+  const gallery = record?.gallery ?? [details?.detailPhoto, record?.photo].filter(Boolean);
+
+  document.title = name + ' 상세 · 아쿠아덱스 (Aquadex)';
+  get('species-name').textContent = name;
+  get('species-name').classList.toggle('scientific-title', !localName);
+  get('scientific-name').textContent = localName ? scientific : '';
+  get('scientific-name').hidden = !record && (!scientific || !localName);
+  get('specimen-display').toggleAttribute('data-registered', Boolean(record));
+  const sprite = get('specimen-dots');
+  sprite.src = record?.sprite ?? ('assets/specimens/' + species + '.png');
+  sprite.alt = name + ' 도트 표본';
+
+  for (const id of ['specimen-water', 'edit-water']) {
+    const label = get(id);
+    const dot = document.createElement('span');
+    dot.className = 'water-dot';
+    dot.setAttribute('aria-hidden', 'true');
+    label.dataset.water = water;
+    label.append(tankNames[water], dot);
+  }
+  get('detail-stage').dataset.water = water;
+  get('edit-stage').dataset.water = water;
+  get('identity-section').hidden = !record && !traits.length;
+  for (const trait of traits.length || !record ? traits : ['—']) {
+    const point = document.createElement('li');
+    point.textContent = trait;
+    get('identity-points').append(point);
+  }
+  get('taxonomy-section').hidden = !record && !taxonomy.length;
+  get('specimen-empty-taxonomy').hidden = taxonomy.length > 0;
+  renderTaxonomy(get('species-taxonomy'), taxonomy, false, { name: localName, scientific });
+  const referencePhoto = !record && entry?.specimenPhoto;
+  get('photo-section').hidden = !record && !gallery.length && !referencePhoto;
+  get('specimen-empty-photos').hidden = gallery.length > 0 || Boolean(referencePhoto);
+  const album = get('registered-gallery');
+  for (const [index, url] of gallery.entries()) {
+    album.append(photoButton(url, name, index));
+  }
+  if (referencePhoto) {
+    const thumbnail = photoButton(referencePhoto.url, name, 0, referencePhoto.alt);
+    thumbnail.classList.add('reference-thumb');
+    album.append(thumbnail);
+    const source = get('specimen-photo-source');
+    source.href = referencePhoto.source;
+    source.textContent = referencePhoto.credit;
+    get('specimen-photo-credit').hidden = false;
+  }
+
+  if (entry) {
+    get('species-habitat').textContent = entry.habitat;
+    get('reference-photo').href = entry.photo;
+    const source = get('reference-record');
+    source.href = entry.record;
+    source.textContent = entry.recordLabel ?? 'MBRIS 분류·형태 기록';
+    get('habitat-section').hidden = false;
+    get('reference-section').hidden = false;
+  }
+  if (record) {
+    setupRecord(record, { name: localName, scientific, taxonomy, traits }, gallery, stock);
+  }
+  get('specimen-record').hidden = false;
+  if (record && params.get('edit') === '1') {
+    const clean = new URL(location.href);
+    clean.searchParams.delete('edit');
+    history.replaceState(null, '', clean);
+    get('edit-specimen').click();
+  }
+}
+
+function parseTaxon(raw) {
+  const explicit = /^\s*(하목|아종|계|문|강|목|과|속|종)\s*[:：]\s*/.exec(raw);
+  const value = explicit ? raw.slice(explicit[0].length) : raw;
+  const match = /^([^A-Za-z]+?)\s*(?:\(\s*([A-Za-z].*)\)|\s+([A-Za-z].*))$/.exec(value);
+  const local = match ? match[1] : /^[A-Za-z]/.test(value) ? '' : value;
+  const scientific = match ? (match[2] || match[3]) : local ? commonTaxa.get(local) ?? '' : value;
+  const localForRank = local || [...commonTaxa].find(([, name]) => name.toLowerCase() === scientific.toLowerCase())?.[0] || '';
+  const scientificRank = /^[A-Z][a-z]+ [a-z-]+ [a-z-]+$/.test(scientific) ? '아종'
+    : /^[A-Z][a-z]+ [a-z-]+$/.test(scientific) ? '종' : undefined;
+  const suffixRank = [...ranks].sort((a, b) => b.length - a.length).find(item => localForRank.endsWith(item));
+  const rank = explicit?.[1] ?? suffixRank ?? scientificRank;
+  return { raw, rank, local, scientific };
+}
+
+function renderTaxonomy(container, values, editing, species) {
+  const slots = ranks.map(rank => ({ rank }));
+  const extras = [];
+  for (const raw of values) {
+    const taxon = parseTaxon(raw);
+    const index = slots.findIndex(slot => slot.rank === taxon.rank);
+    if (index >= 0 && !slots[index].raw) slots[index] = taxon;
+    else extras.push(taxon);
+  }
+  if (!editing && values.length) {
+    const primaryRank = parseTaxon(species.scientific).rank === '아종' ? '아종' : '종';
+    const primary = slots.find(taxon => taxon.rank === primaryRank);
+    primary.local ||= species.name;
+    primary.scientific ||= species.scientific;
+  }
+
+  const taxa = [...slots, ...extras];
+  container.replaceChildren();
+  for (const [index, taxon] of taxa.entries()) {
+    if (!editing && !taxon.local && !taxon.scientific) continue;
+    const row = document.createElement(editing ? 'div' : 'li');
+    row.className = 'taxonomy-row';
+    row.dataset.column = index < 4 ? 'a' : 'b';
+    const rank = document.createElement('span');
+    rank.textContent = taxon.rank ?? '분류';
+    row.append(rank);
+    if (editing) {
+      for (const [field, title] of [['local', '국명'], ['scientific', '학명']]) {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 120;
+        input.className = 'taxon-' + field;
+        input.spellcheck = field === 'local';
+        input.value = taxon[field] ?? '';
+        input.defaultValue = input.value;
+        input.setAttribute('aria-label', rank.textContent + ' ' + title);
+        row.append(input);
+      }
+      row.dataset.rank = taxon.rank ?? '';
+      row.dataset.original = taxon.raw ?? '';
+    } else {
+      const local = document.createElement('span');
+      const scientific = document.createElement('i');
+      local.textContent = taxon.local ?? '';
+      const latin = taxon.scientific ?? '';
+      const words = latin.split(' ');
+      scientific.textContent = ['종', '아종'].includes(taxon.rank) && words.length > 1 && words.every(word => /^[A-Za-z-]+$/.test(word))
+        ? words.map((word, index) => index < words.length - 1 ? word[0] + '.' : word).join(' ')
+        : latin;
+      if (scientific.textContent !== latin) scientific.title = latin;
+      row.append(local, scientific);
+    }
+    container.append(row);
+  }
+}
+
+function readTaxonomy() {
+  return Array.from(get('edit-taxonomy').children, row => {
+    const [local, scientific] = row.querySelectorAll('input');
+    if (local.value === local.defaultValue && scientific.value === scientific.defaultValue) return row.dataset.original;
+    const values = [local.value.trim(), scientific.value.trim()].filter(Boolean);
+    if (!values.length) return '';
+    return (row.dataset.rank ? row.dataset.rank + ': ' : '') + values.join(' ');
+  }).filter(Boolean);
+}
+
+function photoButton(url, name, index, description) {
+  const button = document.createElement('button');
+  const img = document.createElement('img');
+  button.type = 'button';
+  button.className = 'specimen-thumb';
+  button.setAttribute('aria-label', '표본 사진 ' + (index + 1) + ' 크게 보기');
+  img.src = url;
+  img.alt = description ?? (name + ' 표본 사진 ' + (index + 1));
+  button.append(img);
+  button.addEventListener('click', () => {
+    const enlarged = get('large-photo');
+    enlarged.src = url;
+    enlarged.alt = img.alt;
+    get('photo-dialog').showModal();
+  });
+  return button;
+}
+
+function setupRecord(record, details, gallery, stock) {
+  const form = get('specimen-editor');
+  const fields = form.elements;
+  const toggle = get('edit-specimen');
+  const remove = get('remove-specimen');
+  const save = get('save-specimen');
+  const cancel = get('cancel-specimen-edit');
+  const rebuild = get('rebuild-sprite');
+  const resolution = get('edit-dot-resolution');
+  const resolutionOptions = Array.from(resolution.options, option => Number(option.value));
+  const editorSprite = get('edit-sprite');
+  const editorSize = get('editor-size');
+  const stage = get('edit-stage');
+  const photoInput = get('edit-photo-file');
+  const photos = get('editable-gallery');
+  const editNotice = get('edit-status');
+  const specimenLabel = details.name || details.scientific;
+  const originalGallery = gallery.map((url, index) => ({ url, index }));
+  let replacement;
+  let draftGallery;
+  let draftSize;
+  let busy = false;
+
+  toggle.hidden = remove.hidden = false;
+  if (!details.name && details.scientific) {
+    form.dataset.scientificTitle = '';
+    fields.name.before(fields.scientific);
+  }
+
+  function announce(message = '', target = editNotice) {
+    target.textContent = message;
+  }
+
+  function setBusy(value) {
+    busy = save.disabled = remove.disabled = cancel.disabled = value;
+    form.toggleAttribute('inert', value);
+    syncDotControls();
+  }
+
+  function syncDotControls() {
+    const hasPhoto = Boolean(record.photo || draftGallery?.length);
+    resolution.disabled = rebuild.disabled = busy || !hasPhoto;
+    get('dot-photo-needed').hidden = hasPhoto;
+  }
+
+  function setSpriteExtent(stage, value) {
+    stage.style.setProperty('--sprite-extent', (39 + value * .39) + '%');
+  }
+
+  function renderEditorSize(value) {
+    editorSize.querySelector('output').value = value + '%';
+    setSpriteExtent(stage, value);
+    for (const button of editorSize.querySelectorAll('button')) {
+      button.disabled = value === normalizeDisplaySize(value + Number(button.dataset.sizeStep));
+    }
+  }
+  setSpriteExtent(get('detail-stage'), normalizeDisplaySize(record.displaySize));
+
+  function resetDraftPhotos() {
+    for (const photo of draftGallery ?? []) {
+      if (photo.file) URL.revokeObjectURL(photo.url);
+    }
+    draftGallery = [...originalGallery];
+  }
+
+  function renderEditorGallery() {
+    photos.replaceChildren();
+    for (const [index, photo] of draftGallery.entries()) {
+      const item = document.createElement('div');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'photo-remove';
+      button.textContent = '×';
+      button.setAttribute('aria-label', '표본 사진 ' + (index + 1) + ' 빼기');
+      button.addEventListener('click', () => {
+        const [removed] = draftGallery.splice(index, 1);
+        if (removed.file) URL.revokeObjectURL(removed.url);
+        renderEditorGallery();
+        (photos.children[Math.min(index, photos.children.length - 1)]?.querySelector('button') ?? photos.lastElementChild)?.focus();
+      });
+      item.className = 'editable-thumb';
+      item.append(photoButton(photo.url, specimenLabel, index), button);
+      photos.append(item);
+    }
+    if (draftGallery.length < galleryLimit) {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'photo-add';
+      add.textContent = '+';
+      add.setAttribute('aria-label', '표본 사진 추가');
+      add.addEventListener('click', () => photoInput.click());
+      photos.append(add);
+    }
+    syncDotControls();
+  }
+
+  function showEditor(editing) {
+    const display = get('specimen-display');
+    if (editing) {
+      const namesHeight = display.querySelector('.specimen-names').getBoundingClientRect().height;
+      form.querySelector('.specimen-names').style.minHeight = namesHeight + 'px';
+    }
+    form.hidden = !editing;
+    display.hidden = editing;
+    get('edit-actions').hidden = !editing;
+    home.hidden = editing;
+    catalogLink.hidden = editing;
+    announce('', feedback);
+    if (editing) {
+      fields.name.value = details.name;
+      fields.scientific.value = details.scientific;
+      fields.traits.value = details.traits.join('\n');
+      fields.name.setCustomValidity('');
+      draftSize = normalizeDisplaySize(record.displaySize);
+      replacement = undefined;
+      editorSprite.src = record.sprite;
+      const currentSprite = get('specimen-dots');
+      const edge = Math.max(currentSprite.naturalWidth, currentSprite.naturalHeight) || 160;
+      resolution.value = resolutionOptions.reduce((closest, size) =>
+        Math.abs(size - edge) < Math.abs(closest - edge) ? size : closest);
+      resetDraftPhotos();
+      renderEditorGallery();
+      renderEditorSize(draftSize);
+      renderTaxonomy(get('edit-taxonomy'), details.taxonomy, true);
+      announce();
+      form.querySelector('.specimen-facts').scrollTop = 0;
+      form.querySelector('.specimen-heading input').focus({ preventScroll: true });
+    } else {
+      resetDraftPhotos();
+      toggle.focus({ preventScroll: true });
+    }
+  }
+
+  toggle.addEventListener('click', () => showEditor(true));
+  cancel.addEventListener('click', () => { if (!busy) showEditor(false); });
+  form.addEventListener('input', ({ target }) => {
+    if (target === fields.name || target === fields.scientific) fields.name.setCustomValidity('');
+  });
+
+  photoInput.addEventListener('change', () => {
+    const files = [...photoInput.files];
+    photoInput.value = '';
+    const room = galleryLimit - draftGallery.length;
+    for (const file of files.slice(0, room)) {
+      draftGallery.push({ file, url: URL.createObjectURL(file) });
+    }
+    renderEditorGallery();
+    announce(files.length > room ? '표본 사진은 최대 3장까지 저장할 수 있어요.' : '');
+  });
+
+  get('refill-taxonomy').addEventListener('click', () => {
+    const normalize = value => value.trim().toLocaleLowerCase('en').replace(/\s+/g, ' ');
+    const scientific = normalize(fields.scientific.value);
+    if (!scientific) {
+      announce('학명을 먼저 입력해 주세요.');
+      fields.scientific.focus();
+      return;
+    }
+    const match = Object.values(stock).flat().find(item =>
+      item.details?.taxonomy.length && normalize(item.details.scientific) === scientific);
+    const catalog = Object.values(speciesCatalog).find(entry => normalize(entry.scientific) === scientific);
+    const matchingTaxonomy = match?.details.taxonomy ?? (catalog ? speciesTaxonomy(catalog) : []);
+    if (!matchingTaxonomy.length) {
+      announce('등록 기록과 표본 도감에 일치하는 학명이 없어요. 분류를 직접 입력할 수 있어요.');
+      return;
+    }
+    renderTaxonomy(get('edit-taxonomy'), matchingTaxonomy, true);
+    announce('일치하는 학명의 분류를 채웠어요.');
+  });
+
+  editorSize.addEventListener('click', event => {
+    const step = event.target.closest('[data-size-step]');
+    if (!step) return;
+    draftSize = normalizeDisplaySize(draftSize + Number(step.dataset.sizeStep));
+    renderEditorSize(draftSize);
+  });
+
+  remove.addEventListener('click', async () => {
+    if (!window.confirm('이 개체와 등록한 사진을 삭제할까요?')) return;
+    setBusy(true);
+    try {
+      await removeSpecimen(record);
+      location.assign(afterRemoval);
+    } catch (error) {
+      announce(error.message || '개체를 삭제하지 못했어요.', form.hidden ? feedback : editNotice);
+      setBusy(false);
+    }
+  });
+
+  async function rebuildSprite(event) {
+    const source = record.photo || draftGallery?.[0]?.url;
+    if (busy || !source) return;
+    const pixels = Number(resolution.value);
+    const control = event.currentTarget;
+    setBusy(true);
+    announce('사진에서 도트를 만드는 중입니다.');
+    try {
+      const response = await fetch(source);
+      if (!response.ok) throw new Error('사진을 불러올 수 없어요.');
+      const photo = await readPhoto(await response.blob());
+      const cutout = findPhotoCutout(photo);
+      let dots;
+      if (cutout) {
+        try {
+          dots = renderSprite(photo, cutout.confidence, { ...cutout, threshold: 97, pixels });
+        } catch {
+          // Keep full-photo conversion available if the mask has no connected subject.
+        }
+      }
+      const hasCutout = Boolean(dots);
+      dots ??= renderPixelPhoto(photo, pixels);
+      const canvas = document.createElement('canvas');
+      canvas.width = dots.width;
+      canvas.height = dots.height;
+      canvas.getContext('2d').putImageData(dots, 0, 0);
+      replacement = canvas.toDataURL('image/png');
+      editorSprite.src = replacement;
+      announce(hasCutout ? '새 도트를 확인한 뒤 저장해 주세요.' : '배경을 포함해 도트를 만들었어요. 미리보기를 확인해 주세요.');
+    } catch {
+      announce('사진에서 도트를 만들지 못했어요.');
+    } finally {
+      setBusy(false);
+      if (!control.disabled) control.focus({ preventScroll: true });
+    }
+  }
+
+  rebuild.addEventListener('click', rebuildSprite);
+  resolution.addEventListener('change', rebuildSprite);
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (busy) return;
+    const name = fields.name.value.trim();
+    const scientific = fields.scientific.value.trim();
+    if (!name && !scientific) {
+      fields.name.setCustomValidity('국명과 학명 중 하나를 입력해 주세요.');
+      fields.name.reportValidity();
+      return;
+    }
+    const taxonomy = readTaxonomy();
+    const traits = fields.traits.value.split('\n').map(value => value.trim()).filter(Boolean);
+    const headDirection = record.headDirection;
+    const displaySize = draftSize;
+    setBusy(true);
+    announce('변경 사항을 저장하는 중입니다.');
+    try {
+      const gallery = [];
+      for (const photo of draftGallery) {
+        gallery.push(photo.file ? await encodePhoto(await readPhoto(photo.file, 1600), .9) : photo.index);
+      }
+      await updatePhotoSpecimen(record, {
+        name, scientific, taxonomy, traits, headDirection, displaySize, gallery,
+      }, replacement);
+      location.reload();
+    } catch (error) {
+      announce(error.message || '변경 사항을 저장하지 못했어요.');
+      setBusy(false);
+    }
+  });
+}
