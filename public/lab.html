@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="십각목 도트 표본 도감과 사진 등록">
   <title>표본 도감 · 아쿠아덱스 (Aquadex)</title>
-  <link rel="stylesheet" href="style.css?v=d3c50c6f56aa">
-  <link rel="stylesheet" href="lab.css?v=09430c4f4723">
-  <script type="module" src="lab.js?v=9fdbbc5e16e7"></script>
+  <link rel="stylesheet" href="style.css?v=d1f0457ddee8">
+  <link rel="stylesheet" href="lab.css?v=9be8d159c3e7">
+  <script type="module" src="lab.js?v=82137ac10f15"></script>
 </head>
 <body class="lab-page catalog-page">
   <main class="lab-shell catalog">
@@ -32,35 +32,32 @@
     </header>
     <p id="catalog-status" class="overview-status" role="status">등록한 개체를 불러오는 중이에요.</p>
     <div class="catalog-tools" id="catalog-tools" hidden>
-      <p id="catalog-example" class="overview-status" hidden>예시 표본</p>
-      <label class="catalog-search">
-        <span class="visually-hidden">국명 또는 학명 검색</span>
+      <div class="catalog-search">
+        <label for="catalog-query" class="visually-hidden">국명 또는 학명 검색</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
         <input type="search" id="catalog-query" placeholder="국명 또는 학명 검색" autocomplete="off">
-      </label>
+        <button type="button" id="catalog-clear" aria-label="검색어 지우기" title="검색어 지우기" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg>
+        </button>
+      </div>
+      <p id="catalog-search-status" class="overview-status" role="status" hidden></p>
     </div>
-    <p id="catalog-search-status" class="overview-status visually-hidden" role="status"></p>
     <div class="catalog-groups">
-      <div class="catalog-water-group">
-        <section class="catalog-section" data-water="freshwater" aria-label="담수">
-          <h2><span class="water-dot" aria-hidden="true"></span>담수</h2>
-          <div class="catalog-grid"></div>
-          <p class="catalog-empty" hidden>등록한 개체가 없어요.</p>
-        </section>
-      </div>
-      <div class="catalog-water-group">
-        <section class="catalog-section" data-water="brackish" aria-label="기수">
-          <h2><span class="water-dot" aria-hidden="true"></span>기수</h2>
-          <div class="catalog-grid"></div>
-          <p class="catalog-empty" hidden>등록한 개체가 없어요.</p>
-        </section>
-      </div>
-      <div class="catalog-water-group">
-        <section class="catalog-section" data-water="marine" aria-label="해수">
-          <h2><span class="water-dot" aria-hidden="true"></span>해수</h2>
-          <div class="catalog-grid"></div>
-          <p class="catalog-empty" hidden>등록한 개체가 없어요.</p>
-        </section>
-      </div>
+      <section class="catalog-section" data-water="freshwater" aria-label="담수">
+        <h2><span class="water-dot" aria-hidden="true"></span>담수<span class="catalog-count"></span></h2>
+        <div class="catalog-grid"></div>
+        <p class="catalog-empty" hidden>등록한 개체가 없어요.</p>
+      </section>
+      <section class="catalog-section" data-water="brackish" aria-label="기수">
+        <h2><span class="water-dot" aria-hidden="true"></span>기수<span class="catalog-count"></span></h2>
+        <div class="catalog-grid"></div>
+        <p class="catalog-empty" hidden>등록한 개체가 없어요.</p>
+      </section>
+      <section class="catalog-section" data-water="marine" aria-label="해수">
+        <h2><span class="water-dot" aria-hidden="true"></span>해수<span class="catalog-count"></span></h2>
+        <div class="catalog-grid"></div>
+        <p class="catalog-empty" hidden>등록한 개체가 없어요.</p>
+      </section>
     </div>
     <template id="catalog-card">
       <article class="card">
@@ -71,11 +68,13 @@
       </article>
     </template>
     <template id="catalog-pagination">
-      <nav class="catalog-pagination" hidden>
-        <button type="button" data-page-step="-1" aria-label="이전" title="이전"><span class="catalog-page-arrow" aria-hidden="true"></span></button>
-        <span class="catalog-page-number" role="status"></span>
-        <button type="button" data-page-step="1" aria-label="다음" title="다음"><span class="catalog-page-arrow" aria-hidden="true"></span></button>
-      </nav>
+      <div class="catalog-pagination-slot">
+        <nav class="catalog-pagination" hidden>
+          <button type="button" data-page-step="-1" aria-label="이전" title="이전"><span class="catalog-page-arrow" aria-hidden="true"></span></button>
+          <span class="catalog-page-number" role="status"></span>
+          <button type="button" data-page-step="1" aria-label="다음" title="다음"><span class="catalog-page-arrow" aria-hidden="true"></span></button>
+        </nav>
+      </div>
     </template>
 
     <details class="catalog-reference" id="compare">

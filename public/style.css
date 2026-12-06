@@ -461,7 +461,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   box-shadow: -5px 6px #263d47;
   font-family: Galmuri11, 'Pixelify Sans', "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
 }
-.researcher-profile::backdrop { background: #395565; }
+.researcher-profile::backdrop { background: transparent; }
 .researcher-titlebar {
   display: flex;
   align-items: center;

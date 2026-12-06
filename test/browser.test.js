@@ -59,10 +59,10 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await secondDevice.getByRole('link', { name: '표본 도감' }).click();
   const search = secondDevice.getByRole('searchbox', { name: '국명 또는 학명 검색' });
   await search.fill('아무 결과도 없는 검색어');
-  await secondDevice.getByText('검색어와 일치하는 개체가 없어요.', { exact: true }).waitFor();
+  await secondDevice.getByText("'아무 결과도 없는 검색어' 검색 결과 0건", { exact: true }).waitFor();
   assert.equal(await secondDevice.getByRole('link', { name: /테스트 줄새우/ }).count(), 0);
   await search.fill('PALAEMON   PAUCIDENS');
-  await secondDevice.getByText('검색 결과 1마리', { exact: true }).waitFor({ state: 'attached' });
+  await secondDevice.getByText("'PALAEMON   PAUCIDENS' 검색 결과 1건", { exact: true }).waitFor();
   await search.fill('줄새우');
   await secondDevice.getByRole('link', { name: /테스트 줄새우/ }).click();
   await secondDevice.waitForFunction(() => Array.from(document.images).some(image =>
@@ -73,8 +73,8 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await otherAccount.waitForFunction(() => document.querySelector('#mine-tank-title').value === '기존 수조');
   await otherAccount.getByRole('link', { name: '표본 도감' }).click();
   await otherAccount.getByRole('searchbox', { name: '국명 또는 학명 검색' }).fill('테스트 줄새우');
-  await otherAccount.getByText('검색어와 일치하는 개체가 없어요.', { exact: true }).waitFor();
-  assert.equal(await otherAccount.getByText('테스트 줄새우').count(), 0);
+  await otherAccount.getByText("'테스트 줄새우' 검색 결과 0건", { exact: true }).waitFor();
+  assert.equal(await otherAccount.getByRole('link', { name: /테스트 줄새우/ }).count(), 0);
   await otherAccount.goto(secondDevice.url());
   await otherAccount.locator('#unknown-specimen').waitFor();
 
@@ -164,6 +164,7 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await trigger.click();
   const profile = page.getByRole('dialog', { name: '조성희' });
   await profile.getByText('EVOSYS LAB · JBNU', { exact: true }).waitFor();
+  assert.equal(await profile.evaluate(dialog => getComputedStyle(dialog, '::backdrop').backgroundColor), 'rgba(0, 0, 0, 0)');
   const profileBox = await profile.boundingBox();
   assert.ok(profileBox.x >= 0 && profileBox.x + profileBox.width <= 320);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
@@ -184,8 +185,42 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.goto(origin + '/mine.html?preview=account&back=lab&from=marine');
   await page.waitForURL(url => url.pathname === '/lab.html' && url.searchParams.get('preview') === 'catalog');
   assert.equal(new URL(page.url()).searchParams.get('from'), 'marine');
-  await page.getByRole('searchbox', { name: '국명 또는 학명 검색' }).fill('어린 개체');
-  await page.getByRole('link', { name: /두드럭징거미새우 \(어린 개체\)/ }).click();
+  await page.setViewportSize({ width: 1100, height: 800 });
+  const search = page.getByRole('searchbox', { name: '국명 또는 학명 검색' });
+  const freshwater = page.getByRole('region', { name: '담수' });
+  const juvenile = freshwater.getByRole('link', { name: /두드럭징거미새우 \(어린 개체\)/ });
+  const pagination = freshwater.getByRole('navigation', { name: '담수 도감 페이지' });
+  await page.getByText('예시 표본', { exact: true }).waitFor();
+  assert.equal(await juvenile.count(), 0);
+  await pagination.getByRole('button', { name: '다음', exact: true }).click();
+  await pagination.getByText('2 / 2', { exact: true }).waitFor();
+  await juvenile.waitFor();
+  await search.fill(' ');
+  await pagination.getByText('1 / 2', { exact: true }).waitFor();
+  assert.equal(await juvenile.count(), 0);
+
+  await search.fill('어린 개체');
+  await page.getByText("'어린 개체' 검색 결과 1건", { exact: true }).waitFor();
+  assert.equal(await juvenile.locator('mark').textContent(), '어린 개체');
+  assert.equal(await freshwater.locator('.catalog-count').textContent(), '1건');
+  assert.equal(await pagination.count(), 0);
+  const columns = await page.locator('.catalog-groups > section').evaluateAll(sections => sections.map(section => {
+    const { x, y, height } = section.getBoundingClientRect();
+    const slotHeight = section.querySelector('.catalog-pagination-slot').getBoundingClientRect().height;
+    return { x, y, height, slotHeight, opacity: getComputedStyle(section).opacity };
+  }));
+  assert.equal(columns.length, 3);
+  assert.ok(columns[0].x < columns[1].x && columns[1].x < columns[2].x);
+  assert.ok(columns.every(column => column.y === columns[0].y && column.height === columns[0].height && column.slotHeight > 0));
+  assert.deepEqual(columns.map(column => column.opacity), ['1', '0.55', '0.55']);
+  assert.deepEqual(await page.locator('.catalog-empty:visible').allTextContents(), ['결과 없음', '결과 없음']);
+
+  await page.getByRole('button', { name: '검색어 지우기' }).click();
+  assert.equal(await search.inputValue(), '');
+  await page.getByText('예시 표본', { exact: true }).waitFor();
+  await pagination.getByText('1 / 2', { exact: true }).waitFor();
+  await search.fill('어린 개체');
+  await juvenile.click();
   await page.getByRole('heading', { name: '두드럭징거미새우 (어린 개체)' }).waitFor();
   assert.deepEqual(apiRequests, []);
 

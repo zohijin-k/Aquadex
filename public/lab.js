@@ -13,12 +13,11 @@ researcherProfile.show(demoResearcher);
 const cardTemplate = document.getElementById('catalog-card');
 const paginationTemplate = document.getElementById('catalog-pagination');
 const catalogPageSize = 4;
-const catalogList = document.querySelector('.catalog-groups');
-const catalogGroups = [...catalogList.querySelectorAll('.catalog-section')].map(setupCatalogGroup);
+const catalogGroups = [...document.querySelectorAll('.catalog-groups .catalog-section')].map(setupCatalogGroup);
 const catalogStatus = document.getElementById('catalog-status');
-const catalogExample = document.getElementById('catalog-example');
 const catalogTools = document.getElementById('catalog-tools');
 const catalogQuery = document.getElementById('catalog-query');
+const catalogClear = document.getElementById('catalog-clear');
 const searchStatus = document.getElementById('catalog-search-status');
 const compare = document.getElementById('compare');
 const overviewStatus = document.getElementById('overview-status');
@@ -32,28 +31,32 @@ let stockRevision = 0;
 let catalogRecords;
 let catalogIsExample = false;
 
-function specimenNames(record) {
-  const reference = speciesCatalog[record.species];
-  const scientific = record.details?.scientific || reference?.scientific || '';
-  const name = record.details?.name || reference?.name || scientific || '등록 개체';
-  return { name, scientific };
+function searchText(value) {
+  return value.normalize('NFC').replace(/\s+/g, ' ').trim();
 }
 
-function searchForm(value) {
-  return value.normalize('NFC').toLocaleLowerCase('ko').replace(/\s+/g, ' ').trim();
+function appendHighlightedName(title, name, highlight) {
+  let end = 0;
+  for (const match of name.matchAll(highlight)) {
+    const mark = document.createElement('mark');
+    mark.textContent = match[0];
+    title.append(name.slice(end, match.index), mark);
+    end = match.index + match[0].length;
+  }
+  title.append(name.slice(end));
 }
 
-function specimenCard(tank, record, example) {
+function specimenCard({ tank, record, commonName, scientific }, highlight) {
   const card = cardTemplate.content.firstElementChild.cloneNode(true);
-  const { name, scientific } = specimenNames(record);
   const link = card.querySelector('a');
   const destination = new URLSearchParams({ from: tank, id: record.id, return: 'catalog' });
-  if (example) destination.set('preview', 'catalog');
+  if (catalogIsExample) destination.set('preview', 'catalog');
   link.href = 'specimen.html?' + destination;
   card.querySelector('img').src = record.sprite;
+  const name = commonName || scientific || '등록 개체';
   const title = card.querySelector('h3');
-  title.textContent = name;
-  title.classList.toggle('scientific-only', name === scientific);
+  if (commonName && highlight) appendHighlightedName(title, name, highlight);
+  else title.textContent = name;
   title.title = name;
   const subtitle = card.querySelector('.scientific');
   subtitle.textContent = scientific;
@@ -64,14 +67,16 @@ function specimenCard(tank, record, example) {
 
 function setupCatalogGroup(section) {
   const tank = section.dataset.water;
-  const pagination = paginationTemplate.content.firstElementChild.cloneNode(true);
+  const slot = paginationTemplate.content.firstElementChild.cloneNode(true);
+  const pagination = slot.querySelector('.catalog-pagination');
   pagination.setAttribute('aria-label', tankNames[tank] + ' 도감 페이지');
-  section.after(pagination);
+  section.append(slot);
   const group = {
     tank,
-    wrapper: section.parentElement,
+    section,
     grid: section.querySelector('.catalog-grid'),
     empty: section.querySelector('.catalog-empty'),
+    count: section.querySelector('.catalog-count'),
     pagination,
     pageNumber: pagination.querySelector('.catalog-page-number'),
     previous: pagination.querySelector('[data-page-step="-1"]'),
@@ -94,47 +99,69 @@ function renderCatalogPage(group) {
   const pageCount = Math.ceil(records.length / catalogPageSize);
   group.page = Math.max(0, Math.min(group.page, pageCount - 1));
   const start = group.page * catalogPageSize;
-  const cards = records.slice(start, start + catalogPageSize).map(record => specimenCard(group.tank, record, group.example));
+  const cards = records.slice(start, start + catalogPageSize).map(record => specimenCard(record, group.highlight));
   group.grid.replaceChildren(...cards);
   group.empty.hidden = !group.records || records.length > 0;
   group.pagination.hidden = pageCount <= 1;
   group.previous.disabled = group.page === 0;
   group.next.disabled = group.page >= pageCount - 1;
-  const label = (group.page + 1) + ' / ' + pageCount;
+  const label = pageCount ? (group.page + 1) + ' / ' + pageCount : '';
   if (group.pageNumber.textContent !== label) group.pageNumber.textContent = label;
 }
 
-function renderCatalog(recordsByTank, example = false) {
-  catalogRecords = recordsByTank;
-  catalogIsExample = example;
-  catalogTools.hidden = !recordsByTank;
-  catalogExample.hidden = !example;
-  const term = searchForm(catalogQuery.value);
-  catalogList.classList.toggle('is-filtered', Boolean(term));
-  let matches = 0;
+function renderCatalog() {
+  const query = catalogQuery.value.trim();
+  const term = searchText(query);
+  const pattern = term.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+  const matcher = term ? new RegExp(pattern, 'iu') : null;
+  const highlight = matcher ? new RegExp(pattern, 'giu') : null;
+  const matches = matcher
+    ? catalogRecords?.filter(({ commonName, scientific }) => matcher.test(commonName) || matcher.test(scientific))
+    : catalogRecords;
+  const recordsByTank = Object.groupBy(matches ?? [], record => record.tank);
+  const searching = Boolean(matcher && matches);
+  catalogTools.hidden = !catalogRecords;
+  catalogClear.hidden = !catalogQuery.value;
+
   for (const group of catalogGroups) {
-    if (group.example !== example) group.page = 0;
-    group.example = example;
-    const records = recordsByTank?.[group.tank]?.filter(record => {
-      if (!term) return true;
-      const { name, scientific } = specimenNames(record);
-      return searchForm(name + ' ' + scientific).includes(term);
-    });
-    if (!example) records?.reverse();
-    group.records = records;
-    group.wrapper.hidden = Boolean(term && !records?.length);
-    matches += records?.length ?? 0;
+    group.records = matches ? recordsByTank[group.tank] ?? [] : undefined;
+    group.highlight = highlight;
+    group.count.textContent = group.records ? group.records.length + '건' : '';
+    group.section.classList.toggle('catalog-no-results', searching && group.records.length === 0);
+    group.empty.textContent = searching ? '결과 없음' : '등록한 개체가 없어요.';
     renderCatalogPage(group);
   }
-  const searching = Boolean(term && recordsByTank);
-  const resultText = matches > 0 ? '검색 결과 ' + matches + '마리' : '검색어와 일치하는 개체가 없어요.';
-  searchStatus.classList.toggle('visually-hidden', !searching || matches > 0);
-  searchStatus.textContent = searching ? resultText : '';
+  searchStatus.hidden = !searching && !catalogIsExample;
+  searchStatus.textContent = searching ? "'" + query + "' 검색 결과 " + matches.length + '건' : '예시 표본';
 }
 
-catalogQuery.addEventListener('input', () => {
+function showCatalog(recordsByTank, example = false) {
+  if (catalogIsExample !== example) {
+    for (const group of catalogGroups) group.page = 0;
+  }
+  catalogIsExample = example;
+  catalogRecords = recordsByTank && Object.entries(recordsByTank).flatMap(([tank, records]) => {
+    const ordered = example ? records : [...records].reverse();
+    return ordered.map(record => {
+      const reference = speciesCatalog[record.species];
+      const commonName = searchText(record.details?.name ?? reference?.name ?? '');
+      const scientific = searchText(record.details?.scientific || reference?.scientific || '');
+      return { tank, record, commonName, scientific };
+    });
+  });
+  renderCatalog();
+}
+
+function resetCatalogSearch() {
   for (const group of catalogGroups) group.page = 0;
-  renderCatalog(catalogRecords, catalogIsExample);
+  renderCatalog();
+}
+
+catalogQuery.addEventListener('input', resetCatalogSearch);
+catalogClear.addEventListener('click', () => {
+  catalogQuery.value = '';
+  catalogQuery.focus();
+  resetCatalogSearch();
 });
 
 function renderOverview() {
@@ -150,7 +177,7 @@ async function syncCatalog() {
   const revision = ++stockRevision;
   if (isPreview) {
     stock = previewStock();
-    renderCatalog(catalogPreviewStock(), true);
+    showCatalog(catalogPreviewStock(), true);
     renderOverview();
     catalogStatus.hidden = true;
     return;
@@ -164,13 +191,13 @@ async function syncCatalog() {
     const result = await readStock();
     if (revision !== stockRevision) return;
     stock = result;
-    renderCatalog(stock);
+    showCatalog(stock);
     renderOverview();
     catalogStatus.hidden = true;
   } catch (error) {
     if (revision !== stockRevision) return;
     stock = undefined;
-    renderCatalog();
+    showCatalog();
     overview.renderStock(makeInitialStock());
     for (const tank of overview.tanks) tank.scene.querySelector('.overview-empty').hidden = true;
     for (const status of [catalogStatus, overviewStatus]) {
