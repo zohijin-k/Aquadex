@@ -374,9 +374,11 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .tank-page { background: #e1e5e4; padding: 22px 20px 15px; place-items: start center; }
 .tank-page .aquarium {
   --tank-aspect: 1.6;
+  --tank-frame-side: 7px;
   grid-template-areas: "viewer-status" "controls" "view" "plate" "arrival";
   gap: 0;
-  width: min(960px, 100%, max(30rem, calc((100svh - 126px) * 1.5)));
+  /* Reserve vertical space for page padding, controls, the frame and the nameplate. */
+  width: min(100%, max(30rem, calc((100svh - 145px) * var(--tank-aspect) + 2 * var(--tank-frame-side))));
   color: #1e292d;
 }
 @font-face {
@@ -621,7 +623,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .tank-actions .icon-person { width: 30px; height: 30px; }
 .tank-page .tank-view {
   isolation: isolate; overflow: visible; aspect-ratio: auto; border-radius: 0;
-  border-style: solid; border-width: 14px 7px 9px; border-color: #1c282b;
+  border-style: solid; border-width: 14px var(--tank-frame-side) 9px; border-color: #1c282b;
   background: #78c6e0; box-shadow: inset 0 0 0 2px #55777b;
 }
 .tank-page .tank-view::before, .tank-page .tank-view::after {
@@ -684,8 +686,9 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .tank-page .tank-arrival { margin-top: 13px; }
 @media (max-width: 540px) {
   .tank-page { padding: 14px 10px 12px; }
+  .tank-page .aquarium { --tank-frame-side: 4px; }
   .tank-page .controls { padding-bottom: 12px; gap: 4px; }
-  .tank-page .tank-view { border-width: 9px 4px 6px; }
+  .tank-page .tank-view { border-block-width: 9px 6px; }
   .tank-page .tank-view::after { inset: auto -8px -10px; height: 4px; }
   .tank-plate-frame::after { inset: auto -4px -4px; height: 4px; }
   .tank-selector button { gap: 4px; min-height: 32px; padding-inline: 7px; font-size: .81rem; }

@@ -286,6 +286,24 @@ test('logged-out demo animates distinct specimens across all three tanks without
   });
   await page.goto(origin + '/?preview=aquarium');
 
+  await page.setViewportSize({ width: 1840, height: 1000 });
+  const tankView = page.locator('#tank-view');
+  const normalTank = await tankView.boundingBox();
+  const normalScene = await page.locator('#tank-freshwater').boundingBox();
+  assert.ok(normalTank.width > 1300);
+  assert.ok(Math.abs(normalScene.width / normalScene.height - 1.6) < .01);
+  assert.ok(await page.locator('.tank-plate-frame').evaluate(plate => plate.getBoundingClientRect().bottom <= innerHeight));
+
+  await page.getByRole('button', { name: '수조 전체화면' }).click();
+  await page.waitForFunction(() => {
+    const tank = document.getElementById('tank-view');
+    const { width, height } = tank.getBoundingClientRect();
+    return tank.hasAttribute('data-expanded') && width >= innerWidth - 1 && height >= innerHeight - 1;
+  });
+  await page.getByRole('button', { name: '전체화면 닫기' }).click();
+  await page.waitForFunction(() => !document.getElementById('tank-view').hasAttribute('data-expanded'));
+  assert.equal((await tankView.boundingBox()).width, normalTank.width);
+
   for (const [tank, expectedCount] of Object.entries({ freshwater: 4, brackish: 2, marine: 3 })) {
     await page.locator(`button[data-tank="${tank}"]`).click();
     const selector = `#tank-${tank} .creature-link`;
@@ -329,6 +347,7 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.locator('#tank-menu summary').click();
   assert.equal(await page.getByRole('link', { name: '개체 추가' }).count(), 0);
   await page.getByRole('link', { name: '표본 도감' }).click();
+  await page.getByText('예시 표본', { exact: true }).waitFor();
   assert.equal(await page.locator('.catalog-nav .hamburger-icon').count(), 0);
   assert.equal(await page.locator('#catalog-mine').count(), 0);
   assert.equal(await page.getByRole('button', { name: '연구자', exact: true }).count(), 0);
