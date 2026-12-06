@@ -62,7 +62,20 @@
 }
 .mine-researcher-edit:hover { background: #d0e3ec; }
 .mine-researcher-edit:disabled { opacity: .55; cursor: default; }
-.mine-researcher-form { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.mine-researcher-card.is-editing :is(.researcher-identity, .researcher-contacts, .researcher-email-address) { display: none; }
+.mine-researcher-photo-actions { display: grid; justify-items: start; gap: 4px; }
+.mine-researcher-photo-actions .pixel-outline { min-height: 34px; font-size: .82rem; }
+.mine-researcher-photo-actions button:disabled { opacity: .55; }
+.mine-researcher-photo-reset {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: .82rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.mine-researcher-form { margin-top: 12px; padding-top: 12px; border-top: 2px dashed #c3cfd3; }
 .mine-researcher-form p { flex: 1 0 100%; margin: 2px 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
 .mine-researcher-actions { display: flex; gap: 8px; margin-left: auto; }
 .mine-aquarium-share { margin-top: 14px; }

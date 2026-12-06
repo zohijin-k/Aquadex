@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e1e5e4">
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
-  <link rel="stylesheet" href="style.css?v=dcea37598917">
-  <link rel="stylesheet" href="mine.css?v=f79b5e01cb5a">
-  <script type="module" src="mine.js?v=93224ec830a8"></script>
+  <link rel="stylesheet" href="style.css?v=69a1aff7dccc">
+  <link rel="stylesheet" href="mine.css?v=d691bdecb229">
+  <script type="module" src="mine.js?v=524f654e693c"></script>
 </head>
 <body class="atlas-page mine-body">
   <header class="atlas-shell atlas-bar mine-header">
@@ -40,34 +40,40 @@
         </form>
         <section class="researcher-profile mine-researcher-card" id="mine-researcher-card" hidden>
           <button class="mine-researcher-edit" id="mine-researcher-edit" type="button" aria-label="연구자 프로필 수정" aria-controls="mine-researcher-form" aria-expanded="false" disabled>수정</button>
-        </section>
-        <form id="mine-researcher-form" class="mine-aquarium-row mine-researcher-form" aria-label="공개 연구자 프로필 수정" hidden>
-          <label>
-            이름
-            <input id="mine-researcher-name" type="text" maxlength="60" autocomplete="name" dir="auto" disabled>
-          </label>
-          <label>
-            소속
-            <input id="mine-researcher-affiliation" type="text" maxlength="120" autocomplete="organization" dir="auto" disabled>
-          </label>
-          <label>
-            홈페이지
-            <input id="mine-researcher-website" type="url" maxlength="2048" placeholder="https://" autocomplete="url" disabled>
-          </label>
-          <label>
-            공개 이메일
-            <input id="mine-researcher-email" type="email" maxlength="254" disabled>
-          </label>
-          <label>
-            Instagram
-            <input id="mine-researcher-instagram" type="url" maxlength="2048" placeholder="https://www.instagram.com/" disabled>
-          </label>
-          <p>저장한 정보는 수조를 공유할 때 공개돼요. 공개하지 않을 항목은 비워 두세요.</p>
-          <div class="mine-researcher-actions">
-            <button class="pixel-outline" id="mine-researcher-cancel" type="button" disabled>취소</button>
-            <button class="pixel-primary" id="mine-researcher-save" type="submit" disabled>프로필 저장</button>
+          <div class="mine-researcher-photo-actions" id="mine-researcher-photo-actions" hidden>
+            <input id="mine-researcher-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="연구자 사진" hidden disabled>
+            <button class="pixel-outline" id="mine-researcher-photo-pick" type="button" disabled>사진 바꾸기</button>
+            <button class="mine-researcher-photo-reset" id="mine-researcher-photo-reset" type="button" hidden disabled>기본 이미지로</button>
           </div>
-        </form>
+          <form id="mine-researcher-form" class="mine-aquarium-row mine-researcher-form" aria-label="공개 연구자 프로필 수정" hidden>
+            <label>
+              이름
+              <input id="mine-researcher-name" type="text" maxlength="60" autocomplete="name" dir="auto" disabled>
+            </label>
+            <label>
+              소속
+              <input id="mine-researcher-affiliation" type="text" maxlength="120" autocomplete="organization" dir="auto" disabled>
+            </label>
+            <label>
+              홈페이지
+              <input id="mine-researcher-website" type="url" maxlength="2048" placeholder="https://" autocomplete="url" disabled>
+            </label>
+            <label>
+              공개 이메일
+              <input id="mine-researcher-email" type="email" maxlength="254" disabled>
+            </label>
+            <label>
+              Instagram
+              <input id="mine-researcher-instagram" type="url" maxlength="2048" placeholder="https://www.instagram.com/" disabled>
+            </label>
+            <p>사진과 저장한 정보는 수조를 공유할 때 공개돼요. 공개하지 않을 항목은 비워 두세요.</p>
+            <div class="mine-researcher-actions">
+              <button class="pixel-outline" id="mine-researcher-cancel" type="button" disabled>취소</button>
+              <button class="pixel-primary" id="mine-researcher-save" type="submit" disabled>프로필 저장</button>
+            </div>
+          </form>
+          <p class="mine-status mine-researcher-status" id="mine-researcher-status" role="status"></p>
+        </section>
         <details class="mine-aquarium-share" id="mine-share-settings">
           <summary>수조 공유</summary>
           <div class="mine-share-content">

@@ -129,13 +129,16 @@ test('viewer links allow only live shared galleries and never allow account oper
   const profile = {
     name: '테스트 연구자', affiliation: '테스트 연구실', website: 'https://example.test/',
     email: 'profile@example.test', instagram: 'https://www.instagram.com/example_profile/',
+    avatar: dataURL(alicePhoto),
   };
-  const emptyProfile = { name: '', affiliation: '', website: '', email: '', instagram: '' };
+  const emptyProfile = { name: '', affiliation: '', website: '', email: '', instagram: '', avatar: '' };
   const saveProfile = (data, options) => api('aquarium/researcher', { method: 'PUT', data, ...options });
   assert.equal((await saveProfile({ ...profile, affiliation: 'a'.repeat(121) }, { cookie: alice })).status, 400);
   assert.equal((await saveProfile({ ...profile, website: 'javascript:void(0)' }, { cookie: alice })).status, 400);
   assert.equal((await saveProfile({ ...profile, instagram: 'https://example.test/' }, { cookie: alice })).status, 400);
+  assert.equal((await saveProfile({ ...profile, avatar: 'data:image/svg+xml;base64,PHN2Zy8+' }, { cookie: alice })).status, 400);
   assert.equal((await saveProfile({ ...profile, owner: accounts.bob.id }, { cookie: alice })).status, 200);
+  assert.equal((await (await api('aquarium', { cookie: bob })).json()).researcherAvatar, '');
   const { viewerToken, viewerPhotos } = await (await enable(alice)).json();
   const shared = viewer(viewerToken);
   assert.match(viewerToken, /^[0-9a-f]{32}$/);
@@ -188,6 +191,8 @@ test('viewer links allow only live shared galleries and never allow account oper
   const newLink = viewer(replacement.viewerToken);
   assert.notEqual(replacement.viewerToken, viewerToken);
   assert.equal((await saveProfile({ name: '', affiliation: '' }, { cookie: alice })).status, 200);
+  assert.equal((await (await api('viewer', newLink)).json()).researcher.avatar, profile.avatar);
+  assert.equal((await saveProfile({ name: '', affiliation: '', avatar: '' }, { cookie: alice })).status, 200);
   assert.deepEqual((await (await api('viewer', newLink)).json()).researcher, emptyProfile);
   assert.equal((await api(updatedGallery + '0', newLink)).status, 200);
   assert.equal((await api('specimens/' + a.id, { cookie: alice, method: 'DELETE', headers: { 'If-Match': revision } })).status, 200);

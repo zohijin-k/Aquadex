@@ -1,5 +1,5 @@
-import { changeViewerLink, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=06eddd1ef256';
-import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=bf163a5dfc6d';
+import { changeViewerLink, encodeResearcherAvatar, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=86652b1e6a0a';
+import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=0ba0866a6bf1';
 
 export function setupAquariumSettings() {
   const panel = document.getElementById('mine-aquarium');
@@ -19,17 +19,30 @@ export function setupAquariumSettings() {
     [field, document.getElementById('mine-researcher-' + field)]));
   const researcherSave = document.getElementById('mine-researcher-save');
   const researcherCancel = document.getElementById('mine-researcher-cancel');
+  const researcherStatus = document.getElementById('mine-researcher-status');
+  const photoActions = document.getElementById('mine-researcher-photo-actions');
+  const photoInput = document.getElementById('mine-researcher-photo');
+  const photoPick = document.getElementById('mine-researcher-photo-pick');
+  const photoReset = document.getElementById('mine-researcher-photo-reset');
   const researcher = mountResearcherCard(researcherCard, researcherEdit);
+  researcherCard.querySelector('.researcher-summary').append(photoActions);
+  researcherCard.querySelector('.researcher-content').append(researcherForm, researcherStatus);
   const status = document.getElementById('mine-aquarium-status');
   let account = null;
   let current;
   let busy = false;
   let revision = 0;
+  let pendingAvatar;
+  let preparingAvatar = false;
+  let photoRevision = 0;
 
   function render() {
     title.disabled = save.disabled = toggle.disabled = busy || !current;
     researcherCard.hidden = !current;
-    researcherEdit.disabled = researcherSave.disabled = researcherCancel.disabled = title.disabled;
+    researcherEdit.disabled = researcherCancel.disabled = title.disabled;
+    researcherSave.disabled = title.disabled || preparingAvatar;
+    photoPick.disabled = photoInput.disabled = photoReset.disabled = title.disabled;
+    photoReset.hidden = !(pendingAvatar ?? current?.researcherAvatar);
     for (const input of Object.values(researcherFields)) input.disabled = title.disabled;
     copy.disabled = busy;
     copyRow.hidden = !current?.viewerToken;
@@ -41,6 +54,10 @@ export function setupAquariumSettings() {
   }
 
   function fillResearcher(settings = {}) {
+    ++photoRevision;
+    pendingAvatar = undefined;
+    preparingAvatar = false;
+    photoInput.value = '';
     const profile = researcherFromSettings(settings);
     for (const [field, input] of Object.entries(researcherFields)) {
       input.value = profile[field] ?? '';
@@ -50,23 +67,25 @@ export function setupAquariumSettings() {
 
   function setResearcherEditing(editing) {
     researcherForm.hidden = !editing;
+    photoActions.hidden = !editing;
+    researcherCard.classList.toggle('is-editing', editing);
     researcherEdit.setAttribute('aria-expanded', String(editing));
   }
 
-  async function run(action, message, fillFields) {
+  async function run(action, message, fillFields, feedback = status) {
     const active = ++revision;
     busy = true;
-    status.textContent = '';
+    feedback.textContent = '';
     render();
     try {
       const settings = await action();
       if (active !== revision) return;
       current = settings;
       fillFields?.(current);
-      status.textContent = message;
+      feedback.textContent = message;
       return true;
     } catch (error) {
-      if (active === revision) status.textContent = error.message;
+      if (active === revision) feedback.textContent = error.message;
     } finally {
       if (active === revision) {
         busy = false;
@@ -84,29 +103,69 @@ export function setupAquariumSettings() {
 
   function closeResearcherEditor() {
     setResearcherEditing(false);
+    render();
     researcherEdit.focus();
   }
 
+  function cancelResearcherEdit() {
+    fillResearcher(current);
+    researcherStatus.textContent = '';
+    closeResearcherEditor();
+  }
+
   researcherEdit.addEventListener('click', () => {
-    if (researcherForm.hidden) {
-      setResearcherEditing(true);
-      researcherFields.name.focus();
-    } else {
-      fillResearcher(current);
-      closeResearcherEditor();
+    if (!researcherForm.hidden) return cancelResearcherEdit();
+    researcherStatus.textContent = '';
+    researcher.resetEmailFeedback();
+    setResearcherEditing(true);
+    researcherFields.name.focus();
+  });
+
+  researcherCancel.addEventListener('click', cancelResearcherEdit);
+  photoPick.addEventListener('click', () => photoInput.click());
+  photoInput.addEventListener('change', async () => {
+    const [file] = photoInput.files;
+    if (!file) return;
+    const active = ++photoRevision;
+    preparingAvatar = true;
+    researcherStatus.textContent = '사진을 준비하고 있어요.';
+    render();
+    try {
+      const avatar = await encodeResearcherAvatar(file);
+      if (active !== photoRevision) return;
+      pendingAvatar = avatar;
+      researcher.setAvatar(avatar);
+      researcherStatus.textContent = '';
+    } catch (error) {
+      if (active === photoRevision) researcherStatus.textContent = error.message;
+    } finally {
+      if (active === photoRevision) {
+        preparingAvatar = false;
+        photoInput.value = '';
+        render();
+      }
     }
   });
 
-  researcherCancel.addEventListener('click', () => {
-    fillResearcher(current);
-    closeResearcherEditor();
+  photoReset.addEventListener('click', () => {
+    ++photoRevision;
+    pendingAvatar = '';
+    preparingAvatar = false;
+    photoInput.value = '';
+    researcherStatus.textContent = '';
+    researcher.setAvatar('');
+    render();
+    photoPick.focus();
   });
 
   researcherForm.addEventListener('submit', async event => {
     event.preventDefault();
-    if (!current || busy) return;
+    if (!current || busy || preparingAvatar) return;
     const profile = Object.fromEntries(Object.entries(researcherFields).map(([field, input]) => [field, input.value.trim()]));
-    if (await run(() => saveResearcherProfile(profile), '연구자 프로필을 저장했어요.', fillResearcher)) closeResearcherEditor();
+    profile.avatar = pendingAvatar;
+    if (await run(() => saveResearcherProfile(profile), '연구자 프로필을 저장했어요.', fillResearcher, researcherStatus)) {
+      closeResearcherEditor();
+    }
   });
 
   toggle.addEventListener('click', () => {
@@ -135,7 +194,7 @@ export function setupAquariumSettings() {
     ++revision;
     current = null;
     busy = false;
-    title.value = status.textContent = '';
+    title.value = status.textContent = researcherStatus.textContent = '';
     setResearcherEditing(false);
     fillResearcher();
     if (account) run(readAquariumSettings, '', settings => {

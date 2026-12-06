@@ -69,7 +69,7 @@ Vercel API는 Supabase Auth로 이메일과 비밀번호를 확인한 뒤 무작
 
 - **예시 화면** · 수조 화면의 사람 아이콘을 누르면 이름과 소속, 홈페이지, 이메일, Instagram이 표시됩니다.
 - **편집자** · 운영자가 미리 등록한 계정으로 수조와 표본을 관리합니다. **수조 메뉴 → 마이페이지 → 로그인**에서 이메일과 비밀번호를 입력합니다.
-- **수조 공유** · 편집자는 마이페이지의 연구자 카드에서 공개할 정보와 연락처를 수정하고, **수조 공유**에서 자기 수조의 공유 링크를 만들거나 끌 수 있습니다. 링크를 받은 사람은 계정 없이 공유 수조, 공개 표본 사진, 연구자 프로필을 열 수 있습니다.
+- **수조 공유** · 편집자는 마이페이지의 연구자 카드에서 공개할 사진, 정보, 연락처를 직접 수정할 수 있습니다. **수조 공유**에서 만든 링크를 받은 사람은 계정 없이 공유 수조, 공개 표본 사진, 연구자 프로필을 열 수 있습니다.
 
 ### 로컬 예시 수조
 
@@ -87,7 +87,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 공개 데모는 Vercel에 정적 화면을 배포하면 사용할 수 있습니다. 편집자 로그인과 실제 수조 공유를 열려면 아래 Supabase 설정을 완료합니다.
 
-1. Supabase SQL Editor에서 아직 적용하지 않은 마이그레이션을 순서대로 실행합니다. [초기 마이그레이션](supabase/migrations/20261206000000_aquadex.sql) · [관람 사진 및 버킷 접근](supabase/migrations/20261206000100_viewer_photos.sql) · [연구자 프로필](supabase/migrations/20261206000200_researcher_profile.sql) · [연구자 연락처](supabase/migrations/20261206000300_researcher_contacts.sql)
+1. Supabase SQL Editor에서 아직 적용하지 않은 마이그레이션을 순서대로 실행합니다. [초기 마이그레이션](supabase/migrations/20261206000000_aquadex.sql) · [관람 사진 및 버킷 접근](supabase/migrations/20261206000100_viewer_photos.sql) · [연구자 프로필](supabase/migrations/20261206000200_researcher_profile.sql) · [연구자 연락처](supabase/migrations/20261206000300_researcher_contacts.sql) · [연구자 사진](supabase/migrations/20261207000000_researcher_avatar.sql)
 2. Supabase **Authentication → Sign In / Providers**에서 이메일 로그인을 켜고 공개 가입을 끕니다. **Authentication → Users → Add user → Create new user**에서 편집 이메일과 초기 비밀번호를 입력하고 **Auto Confirm User**를 선택합니다. 기존 편집자라면 같은 계정에 비밀번호를 설정해 수조 데이터와 연결된 사용자 ID를 유지합니다. 운영자가 계정을 등록한 뒤에는 로그인에 이메일 발송 설정이 필요 없습니다.
 3. Vercel에서 이 GitHub 저장소를 가져옵니다. 루트의 `vercel.json`이 정적 화면과 API 경로를 설정합니다.
 4. Vercel의 **Settings → Environment Variables**에서 아래 값을 설정하고 배포합니다. 변수명은 [.env.example](.env.example)에서도 확인할 수 있습니다.

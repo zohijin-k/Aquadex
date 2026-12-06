@@ -13,6 +13,7 @@ export function researcherFromSettings(settings) {
     website: settings.researcherWebsite,
     email: settings.researcherEmail,
     instagram: settings.researcherInstagram,
+    avatar: settings.researcherAvatar,
   };
 }
 
@@ -60,6 +61,8 @@ export function mountResearcherCard(card, titleAction) {
   `;
   card.querySelector('.researcher-titlebar').append(titleAction);
   const nameHeading = card.querySelector('h2');
+  const avatarImage = card.querySelector('.researcher-avatar img');
+  const defaultAvatar = avatarImage.getAttribute('src');
   nameHeading.id = card.id + '-heading';
   card.setAttribute('aria-labelledby', nameHeading.id);
   const affiliationText = card.querySelector('[data-researcher-affiliation]');
@@ -76,6 +79,12 @@ export function mountResearcherCard(card, titleAction) {
     clearTimeout(emailTimer);
     emailAddress.hidden = true;
     emailStatus.textContent = '';
+  }
+
+  function setAvatar(avatar) {
+    const photo = typeof avatar === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(avatar);
+    avatarImage.src = photo ? avatar : defaultAvatar;
+    avatarImage.classList.toggle('researcher-avatar-photo', photo);
   }
 
   emailButton.addEventListener('click', async () => {
@@ -101,7 +110,7 @@ export function mountResearcherCard(card, titleAction) {
   });
 
   return {
-    show({ name, affiliation, website, email, instagram } = {}) {
+    show({ name, affiliation, website, email, instagram, avatar } = {}) {
       nameHeading.textContent = name || '연구자';
       affiliationText.textContent = affiliation || '';
       affiliationText.hidden = !affiliation;
@@ -112,7 +121,9 @@ export function mountResearcherCard(card, titleAction) {
       }
       emailButton.hidden = !email;
       setContact(instagramLink, webAddress(instagram));
+      setAvatar(avatar);
     },
+    setAvatar,
     resetEmailFeedback,
   };
 }

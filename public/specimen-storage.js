@@ -123,6 +123,27 @@ function encodeUpload(photo) {
   });
 }
 
+export async function encodeResearcherAvatar(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 12 * 1024 * 1024) {
+    throw new Error('12MB 이하의 JPG, PNG, WebP 사진을 선택해 주세요.');
+  }
+  const bitmap = await createImageBitmap(file).catch(() => {
+    throw new Error('사진을 열 수 없어요. 다른 사진을 선택해 주세요.');
+  });
+  const size = Math.min(bitmap.width, bitmap.height);
+  const output = Math.min(192, size);
+  const canvas = new OffscreenCanvas(output, output);
+  try {
+    canvas.getContext('2d').drawImage(bitmap,
+      (bitmap.width - size) / 2, (bitmap.height - size) / 2, size, size, 0, 0, output, output);
+  } finally {
+    bitmap.close();
+  }
+  const avatar = await canvas.convertToBlob({ type: 'image/webp', quality: .84 });
+  if (avatar.size > 96 * 1024) throw new Error('사진이 너무 커요. 더 작은 사진을 선택해 주세요.');
+  return encodeUpload(avatar);
+}
+
 function specimenFields(sprite, fields, legacy = false) {
   const { taxonomy, traits, headDirection, collectedOn, collector, collectionLocation } = fields;
   const name = fields.name.trim();
