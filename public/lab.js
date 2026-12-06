@@ -1,15 +1,29 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { mountAquarium } from './aquarium-live.js?v=f09a31d24482';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
-import { makeInitialStock, readAquariumSettings, readStock } from './specimen-storage.js?v=5fa9141986ec';
+import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=d9b16285ad50';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=51cef6750719';
+import { mountViewerPhotos } from './viewer-photos.js?v=8021caa2ae26';
 
 const params = new URLSearchParams(location.search);
-const isPreview = params.get('preview') === 'catalog';
-const researcherProfile = mountResearcherProfile(document.getElementById('catalog-researcher'), { demo: isPreview });
-researcherProfile.show(demoResearcher);
+const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
+const isViewer = viewerToken !== null;
+const isPreview = !isViewer && params.get('preview') === 'catalog';
+const viewerHash = isViewer ? '#' + new URLSearchParams({ view: viewerToken }) : '';
+const viewerPhotos = isViewer ? mountViewerPhotos(viewerToken) : null;
+const researcherButton = document.getElementById('catalog-researcher');
+const researcherProfile = mountResearcherProfile(researcherButton, { demo: isPreview });
+if (isViewer) {
+  researcherButton.hidden = true;
+  const robots = document.createElement('meta');
+  robots.name = 'robots';
+  robots.content = 'noindex';
+  document.head.append(robots);
+} else {
+  researcherProfile.show(demoResearcher);
+}
 const cardTemplate = document.getElementById('catalog-card');
 const paginationTemplate = document.getElementById('catalog-pagination');
 const catalogPageSize = 4;
@@ -24,7 +38,8 @@ const overviewStatus = document.getElementById('overview-status');
 const overview = mountAquarium(compare.querySelector('.tank-overview'), {
   isActive: () => compare.open,
   specimenReturn: 'overview',
-  readOnly: isPreview,
+  readOnly: isViewer || isPreview,
+  showPhotos: viewerPhotos?.show,
 });
 let stock;
 let stockRevision = 0;
@@ -49,11 +64,25 @@ function appendHighlightedName(title, name, highlight) {
 function specimenCard({ tank, record, commonName, scientific }, highlight) {
   const card = cardTemplate.content.firstElementChild.cloneNode(true);
   const link = card.querySelector('a');
-  const destination = new URLSearchParams({ from: tank, id: record.id, return: 'catalog' });
-  if (catalogIsExample) destination.set('preview', 'catalog');
-  link.href = 'specimen.html?' + destination;
-  card.querySelector('img').src = record.sprite;
   const name = commonName || scientific || '등록 개체';
+  if (isViewer) {
+    if (record.photoCount) {
+      const photoButton = document.createElement('button');
+      photoButton.type = 'button';
+      photoButton.className = 'catalog-photo-trigger';
+      photoButton.title = name + ' 사진 보기';
+      photoButton.setAttribute('aria-label', photoButton.title);
+      photoButton.setAttribute('aria-haspopup', 'dialog');
+      photoButton.addEventListener('click', () => viewerPhotos.show(record));
+      card.classList.add('catalog-photo-card');
+      card.append(photoButton);
+    }
+  } else {
+    const destination = new URLSearchParams({ from: tank, id: record.id, return: 'catalog' });
+    if (catalogIsExample) destination.set('preview', 'catalog');
+    link.href = 'specimen.html?' + destination;
+  }
+  card.querySelector('img').src = record.sprite;
   const title = card.querySelector('h3');
   if (commonName && highlight) appendHighlightedName(title, name, highlight);
   else title.textContent = name;
@@ -128,7 +157,7 @@ function renderCatalog() {
     group.highlight = highlight;
     group.count.textContent = group.records ? group.records.length + '건' : '';
     group.section.classList.toggle('catalog-no-results', searching && group.records.length === 0);
-    group.empty.textContent = searching ? '결과 없음' : '등록한 개체가 없어요.';
+    group.empty.textContent = searching ? '결과 없음' : isViewer ? '공유된 개체가 없어요.' : '등록한 개체가 없어요.';
     renderCatalogPage(group);
   }
   searchStatus.hidden = !searching && !catalogIsExample;
@@ -182,20 +211,33 @@ async function syncCatalog() {
     catalogStatus.hidden = true;
     return;
   }
-  readAquariumSettings().then(settings => {
-    if (revision === stockRevision) researcherProfile.show(researcherFromSettings(settings));
-  }).catch(() => {
-    if (revision === stockRevision) researcherProfile.show(demoResearcher);
-  });
+  if (!isViewer) {
+    readAquariumSettings().then(settings => {
+      if (revision === stockRevision) researcherProfile.show(researcherFromSettings(settings));
+    }).catch(() => {
+      if (revision === stockRevision) researcherProfile.show(demoResearcher);
+    });
+  }
   try {
-    const result = await readStock();
+    const shared = isViewer ? await readViewer(viewerToken) : null;
+    const result = shared ? shared.stock : await readStock();
     if (revision !== stockRevision) return;
     stock = result;
+    if (shared) {
+      viewerPhotos.sync(stock);
+      researcherProfile.show(shared.researcher);
+      researcherButton.hidden = false;
+    }
     showCatalog(stock);
     renderOverview();
     catalogStatus.hidden = true;
   } catch (error) {
     if (revision !== stockRevision) return;
+    if (isViewer) {
+      viewerPhotos.sync();
+      researcherProfile.close();
+      researcherButton.hidden = true;
+    }
     stock = undefined;
     showCatalog();
     overview.renderStock(makeInitialStock());
@@ -212,29 +254,36 @@ compare.addEventListener('toggle', () => {
   renderOverview();
 });
 window.addEventListener('pageshow', syncCatalog);
+window.addEventListener('hashchange', () => {
+  const token = new URLSearchParams(location.hash.slice(1)).get('view');
+  if (token !== viewerToken) location.reload();
+});
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) syncCatalog();
 });
 
 const previousTank = params.get('from');
-const mineParams = new URLSearchParams({ back: 'lab' });
+const back = document.getElementById('catalog-back');
+const backParams = new URLSearchParams();
+const addLink = document.getElementById('catalog-add');
 if (Object.hasOwn(tankNames, previousTank)) {
-  const back = document.getElementById('catalog-back');
-  const destination = new URLSearchParams({ tank: previousTank });
-  if (isPreview) destination.set('preview', 'aquarium');
-  back.href = './?' + destination;
+  backParams.set('tank', previousTank);
   back.setAttribute('aria-label', tankNames[previousTank] + ' 수조로 돌아가기');
-  mineParams.set('from', previousTank);
-  document.getElementById('catalog-add').href = 'convert.html?' + new URLSearchParams({ from: 'lab', tank: previousTank });
-} else if (isPreview) {
-  document.getElementById('catalog-back').href = './?preview=aquarium';
 }
+if (isPreview) backParams.set('preview', 'aquarium');
+back.href = './' + (backParams.size ? '?' + backParams : '') + viewerHash;
 const mineLink = document.getElementById('catalog-mine');
-if (isPreview) {
+if (isViewer || isPreview) {
+  addLink.remove();
   mineLink.remove();
-  document.getElementById('catalog-add').hidden = true;
 } else {
+  const mineParams = new URLSearchParams({ back: 'lab' });
+  if (Object.hasOwn(tankNames, previousTank)) {
+    mineParams.set('from', previousTank);
+    addLink.href = 'convert.html?' + new URLSearchParams({ from: 'lab', tank: previousTank });
+  }
   mineLink.href = 'mine.html?' + mineParams;
+  mineLink.hidden = addLink.hidden = false;
 }
 const menu = document.getElementById('catalog-menu');
 setupSiteMenu(menu);

@@ -175,6 +175,28 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await dialog.getByRole('button', { name: '사진 닫기' }).click();
   await dialog.waitFor({ state: 'hidden' });
   const viewerHash = new URL(sharedUrl).hash;
+  const catalogRequests = [];
+  visitor.on('request', request => catalogRequests.push(new URL(request.url()).pathname));
+  await visitor.getByLabel('수조 메뉴', { exact: true }).click();
+  await visitor.getByRole('link', { name: '표본 도감' }).click();
+  await visitor.waitForURL(url => url.pathname === '/lab.html' && url.hash === viewerHash);
+  const sharedCatalogUrl = visitor.url();
+  const viewerSearch = visitor.getByRole('searchbox', { name: '국명 또는 학명 검색' });
+  await viewerSearch.fill('Palaemon');
+  await visitor.getByText("'Palaemon' 검색 결과 1건", { exact: true }).waitFor();
+  assert.equal(await visitor.getByRole('link', { name: '개체 추가' }).count(), 0);
+  assert.equal(await visitor.locator('#catalog-mine').count(), 0);
+  assert.equal(await visitor.locator('.catalog-specimen[href]').count(), 0);
+  await visitor.getByRole('button', { name: '테스트 줄새우 사진 보기' }).click();
+  await dialog.getByRole('img', { name: '테스트 줄새우 표본 사진 1' }).waitFor();
+  assert.equal(await visitor.getByText('비공개 동정 기록').count(), 0);
+  assert.ok(catalogRequests.some(path => path.startsWith('/api/viewer/photos/')));
+  assert.ok(catalogRequests.filter(path => path.startsWith('/api/')).every(path =>
+    path === '/api/viewer' || path.startsWith('/api/viewer/photos/')));
+  await dialog.getByRole('button', { name: '사진 닫기' }).click();
+  await visitor.getByRole('link', { name: '담수 수조로 돌아가기' }).click();
+  await visitor.waitForURL(url => url.pathname === '/' && url.hash === viewerHash);
+  await visitor.getByRole('button', { name: '테스트 줄새우 사진 보기' }).waitFor();
   await visitor.goto(origin + '/mine.html?from=freshwater' + viewerHash);
   await visitor.waitForURL(url => url.pathname === '/' && url.hash === viewerHash);
   await visitor.getByRole('button', { name: '테스트 줄새우 사진 보기' }).waitFor();
@@ -203,6 +225,9 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.getByText('공유 꺼짐', { exact: true }).waitFor();
   await visitor.reload();
   await visitor.getByText('공유 링크를 사용할 수 없어요.').waitFor();
+  await visitor.goto(sharedCatalogUrl);
+  await visitor.locator('#catalog-status').getByText('공유 링크를 사용할 수 없어요.', { exact: true }).waitFor();
+  assert.equal(await visitor.locator('.catalog-specimen').count(), 0);
   await owner.getByRole('button', { name: '로그아웃' }).click();
   await owner.getByRole('button', { name: '로그인', exact: true }).waitFor();
   assert.equal(await owner.locator('#mine-aquarium').isVisible(), false);

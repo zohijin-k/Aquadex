@@ -1,0 +1,79 @@
+export function mountViewerPhotos(token, parent = document.body) {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'viewer-photo-dialog';
+  dialog.className = 'viewer-photo-dialog';
+  dialog.setAttribute('aria-labelledby', 'viewer-photo-name');
+  dialog.innerHTML = `
+    <header>
+      <div>
+        <h2 id="viewer-photo-name"></h2>
+        <i id="viewer-photo-scientific"></i>
+      </div>
+      <form method="dialog">
+        <button class="pixel-outline pixel-icon-button" type="submit" aria-label="사진 닫기" autofocus>×</button>
+      </form>
+    </header>
+    <p id="viewer-photo-status" role="status" hidden></p>
+    <div id="viewer-photo-gallery" class="viewer-photo-gallery"></div>
+  `;
+  const heading = dialog.querySelector('#viewer-photo-name');
+  const subtitle = dialog.querySelector('#viewer-photo-scientific');
+  const status = dialog.querySelector('#viewer-photo-status');
+  const gallery = dialog.querySelector('#viewer-photo-gallery');
+  let activeRequest;
+  let activeRevision;
+  parent.append(dialog);
+
+  function releasePhotos() {
+    activeRequest?.abort();
+    activeRequest = activeRevision = undefined;
+    for (const image of gallery.children) URL.revokeObjectURL(image.src);
+    gallery.replaceChildren();
+  }
+
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) releasePhotos();
+  });
+
+  async function show(record) {
+    if (dialog.open || !record.photoCount) return;
+    releasePhotos();
+    const { scientific = '', name = '' } = record.details;
+    const title = name || scientific || '등록 개체';
+    heading.textContent = title;
+    subtitle.textContent = scientific === title ? '' : scientific;
+    status.textContent = '표본 사진을 불러오는 중이에요.';
+    status.hidden = false;
+    activeRevision = record.revision;
+    dialog.showModal();
+
+    const request = new AbortController();
+    activeRequest = request;
+    const photos = await Promise.allSettled(Array.from({ length: record.photoCount }, async (_, index) => {
+      const response = await fetch(`/api/viewer/photos/${record.revision}/${index}`, {
+        cache: 'no-store', credentials: 'omit', signal: request.signal,
+        headers: { 'X-Aquadex-Viewer': token },
+      });
+      if (!response.ok) throw new Error('표본 사진을 불러오지 못했어요.');
+      return response.blob();
+    }));
+    if (request.signal.aborted || !dialog.open) return;
+
+    for (const [index, photo] of photos.entries()) {
+      if (photo.status !== 'fulfilled') continue;
+      const image = document.createElement('img');
+      image.src = URL.createObjectURL(photo.value);
+      image.alt = title + ' 표본 사진 ' + (index + 1);
+      gallery.append(image);
+    }
+    status.hidden = gallery.children.length === photos.length;
+    status.textContent = gallery.children.length ? '일부 표본 사진을 불러오지 못했어요.' : '표본 사진을 불러오지 못했어요.';
+  }
+
+  function sync(stock = {}) {
+    if (dialog.open && !Object.values(stock).some(records => records.some(record =>
+      record.revision === activeRevision && record.photoCount))) dialog.close();
+  }
+
+  return { dialog, show, sync };
+}

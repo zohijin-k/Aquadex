@@ -58,10 +58,11 @@ async function readBrowserStock() {
   });
 }
 
-async function api(path, { method = 'GET', data, headers } = {}) {
+async function api(path, { method = 'GET', data, headers, credentials } = {}) {
   const response = await fetch('/api/' + path, {
     method,
     cache: 'no-store',
+    credentials,
     headers: data ? { ...headers, 'Content-Type': 'application/json' } : headers,
     body: data ? JSON.stringify(data) : undefined,
   });
@@ -81,7 +82,10 @@ export const readAquariumSettings = () => api('aquarium');
 export const saveAquariumTitle = title => api('aquarium', { method: 'PUT', data: { title } });
 export const saveResearcherProfile = profile => api('aquarium/researcher', { method: 'PUT', data: profile });
 export const changeViewerLink = enabled => api('aquarium/share', { method: enabled ? 'POST' : 'DELETE' });
-export const readViewer = token => api('viewer', { headers: { 'X-Aquadex-Viewer': token } });
+export async function readViewer(token) {
+  if (!/^[0-9a-f]{32}$/.test(token)) throw new Error('공유 링크를 사용할 수 없어요.');
+  return api('viewer', { headers: { 'X-Aquadex-Viewer': token }, credentials: 'omit' });
+}
 
 export function removeSpecimen(record) {
   return api('specimens/' + record.id, {
