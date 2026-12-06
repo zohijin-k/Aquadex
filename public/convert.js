@@ -25,7 +25,7 @@ const registrationDot = document.getElementById('registration-dot');
 const previewControls = document.getElementById('registration-preview-controls');
 const sizeValue = document.getElementById('registration-size');
 const sizeButtons = [...previewControls.querySelectorAll('[data-size-step]')];
-const rotationButtons = [...previewControls.querySelectorAll('[data-rotate]')];
+const rotatePreview = document.getElementById('rotate-preview');
 const detailInput = document.getElementById('detail-photo');
 const fields = registration.elements;
 const nameFields = [fields.name, fields.scientific];
@@ -398,12 +398,10 @@ for (const button of sizeButtons) {
   });
 }
 
-for (const button of rotationButtons) {
-  button.addEventListener('click', () => {
-    rotation = (rotation + Number(button.dataset.rotate) + 360) % 360;
-    registrationDot.src = registrationSprite();
-  });
-}
+rotatePreview.addEventListener('click', () => {
+  rotation = (rotation + 270) % 360;
+  registrationDot.src = registrationSprite();
+});
 
 function showInformation(enabled) {
   photoStep.hidden = enabled;
