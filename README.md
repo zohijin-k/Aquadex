@@ -21,15 +21,19 @@ Aquadex는 표본 사진을 도트로 바꾸고, 개체를 담수·기수·해�
 
 ### 담수 수조
 
-![My Aquadex 담수 수조에서 움직이는 예시 개체](docs/screenshots/freshwater.jpg)
+![새우와 게가 있는 My Aquadex 담수 수조](docs/screenshots/freshwater.jpg)
 
-### 기수·해수 수조와 마이페이지
+### 기수·해수 수조
 
-| 기수 수조 | 해수 수조 | 마이페이지 |
-| :---: | :---: | :---: |
-| ![기수 수조](docs/screenshots/brackish.jpg) | ![해수 수조](docs/screenshots/marine.jpg) | ![마이페이지 표본 카드](docs/screenshots/collection.jpg) |
+| 기수 수조 | 해수 수조 |
+| :---: | :---: |
+| ![기수 수조](docs/screenshots/brackish.jpg) | ![해수 수조](docs/screenshots/marine.jpg) |
 
-> 예시 데이터를 사용해 촬영한 화면입니다. 아래 로컬 예시에서 같은 수조를 볼 수 있습니다.
+### 마이페이지
+
+![마이페이지에 담수·기수·해수별로 표시된 예시 표본 카드 9개](docs/screenshots/collection.jpg)
+
+> 예시 데이터를 사용해 촬영한 화면입니다.
 
 ## 시스템 아키텍처
 
