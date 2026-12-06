@@ -103,6 +103,23 @@
   border-top: 2px dashed #c3cfd3;
 }
 .mine-researcher-form p { margin: 2px 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
+.mine-avatar-picker { min-width: 0; margin: 0; padding: 0 0 4px; border: 0; }
+.mine-avatar-picker legend { margin-bottom: 6px; padding: 0; font-size: .88rem; font-weight: 720; }
+.mine-avatar-options { display: grid; grid-template-columns: repeat(2, minmax(0, 118px)); gap: 8px; }
+.mine-avatar-option {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 7px 4px;
+  border: 2px solid var(--field);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mine-avatar-option img { image-rendering: pixelated; }
+.mine-avatar-option:hover { background: #eef4f3; }
+.mine-avatar-option[aria-pressed='true'] { border-color: #267481; background: #dbeef4; }
 .mine-researcher-actions { display: flex; gap: 8px; margin-left: auto; }
 .mine-share-content { display: grid; gap: 9px; }
 #mine-share-scope { margin: 0 0 3px; color: var(--muted); font-size: .9rem; line-height: 1.55; word-break: keep-all; }

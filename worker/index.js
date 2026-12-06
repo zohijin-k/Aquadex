@@ -1,3 +1,5 @@
+import { researcherAvatars } from '../public/researcher-avatars.js';
+
 const tanks = ['freshwater', 'brackish', 'marine'];
 const specimenID = /^(?:legacy-marine|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
 const revisions = /^[0-9a-f-]{36}$/i;
@@ -243,7 +245,8 @@ async function saveResearcherProfile(request, db, owner) {
   }
   const homeUrl = researcherUrl(website, '홈페이지');
   const instagramUrl = researcherUrl(instagram, 'Instagram', ['instagram.com', 'www.instagram.com']);
-  if (avatar !== undefined && avatar !== '') image(avatar, maxAvatarBytes);
+  const preset = typeof avatar === 'string' && Object.hasOwn(researcherAvatars, avatar);
+  if (avatar !== undefined && avatar !== '' && !preset) image(avatar, maxAvatarBytes);
   const avatarUpdate = avatar ?? null;
   const settings = await db.prepare(
     'INSERT INTO aquarium_settings ' +

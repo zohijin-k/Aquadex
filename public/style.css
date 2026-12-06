@@ -500,7 +500,8 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   box-shadow: inset 0 -4px #74b4d9;
 }
 .researcher-avatar img { display: block; width: 54px; height: auto; image-rendering: pixelated; }
-.researcher-avatar .researcher-avatar-photo { width: 100%; height: 100%; object-fit: cover; image-rendering: auto; }
+.researcher-avatar :is(.researcher-avatar-photo, .researcher-avatar-preset) { width: 100%; height: 100%; object-fit: cover; }
+.researcher-avatar .researcher-avatar-photo { image-rendering: auto; }
 .researcher-identity { min-width: 0; overflow-wrap: anywhere; }
 .researcher-identity h2 { margin: 0; font-size: 22px; line-height: 1.17; font-weight: 400; }
 .researcher-identity p { margin: 5px 0 0; color: #55676d; font-size: 13px; line-height: 1.3; }

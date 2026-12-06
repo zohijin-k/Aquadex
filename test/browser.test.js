@@ -93,6 +93,20 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await editProfile.click();
   const researcherEditor = researcherCard.getByRole('form', { name: '공개 연구자 프로필 수정' });
   await researcherEditor.waitFor();
+  const presetAvatar = '.researcher-avatar img.researcher-avatar-preset';
+  const goggles = researcherEditor.getByRole('button', { name: '보안경 연구자' });
+  const diver = researcherEditor.getByRole('button', { name: '잠수 헬멧' });
+  await goggles.click();
+  assert.equal(await researcherCard.locator(presetAvatar).getAttribute('src'), 'assets/researcher-lab-goggles.png');
+  await diver.click();
+  assert.equal(await researcherCard.locator(presetAvatar).getAttribute('src'), 'assets/researcher-diver-helmet.png');
+  await researcherEditor.getByRole('button', { name: '프로필 저장' }).click();
+  await researcherEditor.waitFor({ state: 'hidden' });
+  await owner.reload();
+  await researcherCard.locator(presetAvatar).waitFor();
+  await editProfile.click();
+  assert.equal(await diver.getAttribute('aria-pressed'), 'true');
+  assert.equal(await goggles.getAttribute('aria-pressed'), 'false');
   await researcherCard.locator('#mine-researcher-photo').setInputFiles(fileURLToPath(
     new URL('../public/assets/photos/paucidens-wu-2019-fig3.jpg', import.meta.url)));
   const customAvatar = '.researcher-avatar img.researcher-avatar-photo';
@@ -167,6 +181,13 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await visitor.getByRole('button', { name: '연구자', exact: true }).click();
   await profile.getByText('테스트 연구실', { exact: true }).waitFor();
   assert.equal(await profile.locator('.researcher-avatar img').getAttribute('src'), defaultAvatar);
+  await editProfile.click();
+  await goggles.click();
+  await researcherEditor.getByRole('button', { name: '프로필 저장' }).click();
+  await researcherEditor.waitFor({ state: 'hidden' });
+  await visitor.reload();
+  await visitor.getByRole('button', { name: '연구자', exact: true }).click();
+  assert.equal(await profile.locator(presetAvatar).getAttribute('src'), 'assets/researcher-lab-goggles.png');
   await owner.getByRole('button', { name: '공유 링크 끄기' }).click();
   await owner.getByText('공유 꺼짐', { exact: true }).waitFor();
   await visitor.reload();

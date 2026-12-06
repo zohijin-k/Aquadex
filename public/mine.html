@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e1e5e4">
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
-  <link rel="stylesheet" href="style.css?v=69a1aff7dccc">
-  <link rel="stylesheet" href="mine.css?v=859abcda92f9">
-  <script type="module" src="mine.js?v=c104ed2077c8"></script>
+  <link rel="stylesheet" href="style.css?v=78cb04a0ef55">
+  <link rel="stylesheet" href="mine.css?v=8df02985b423">
+  <script type="module" src="mine.js?v=d8659ed61840"></script>
 </head>
 <body class="atlas-page mine-body">
   <header class="atlas-shell atlas-bar mine-header">
@@ -65,6 +65,10 @@
           <button class="mine-researcher-photo-reset" id="mine-researcher-photo-reset" type="button" hidden disabled>기본 이미지로</button>
         </div>
         <form id="mine-researcher-form" class="mine-aquarium-row mine-researcher-form" aria-label="공개 연구자 프로필 수정" hidden>
+          <fieldset class="mine-avatar-picker">
+            <legend>기본 프로필</legend>
+            <div id="mine-avatar-options" class="mine-avatar-options"></div>
+          </fieldset>
           <label>
             이름
             <input id="mine-researcher-name" type="text" maxlength="60" autocomplete="name" dir="auto" disabled>

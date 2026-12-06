@@ -1,5 +1,6 @@
 import { changeViewerLink, encodeResearcherAvatar, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=86652b1e6a0a';
-import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=8d9ca7d59769';
+import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=b1bd6de8a948';
+import { researcherAvatars } from './researcher-avatars.js?v=2a3f9e31c08a';
 
 export function setupAquariumSettings() {
   const panel = document.getElementById('mine-aquarium');
@@ -26,6 +27,19 @@ export function setupAquariumSettings() {
   const photoInput = document.getElementById('mine-researcher-photo');
   const photoPick = document.getElementById('mine-researcher-photo-pick');
   const photoReset = document.getElementById('mine-researcher-photo-reset');
+  const avatarOptions = document.getElementById('mine-avatar-options');
+  const avatarButtons = Object.entries(researcherAvatars).map(([avatar, { label, src }]) => {
+    const button = document.createElement('button');
+    const icon = new Image(44, 44);
+    icon.src = src;
+    icon.alt = '';
+    button.type = 'button';
+    button.className = 'mine-avatar-option';
+    button.append(icon, label);
+    button.addEventListener('click', () => selectAvatar(avatar));
+    avatarOptions.append(button);
+    return { avatar, button };
+  });
   const researcher = mountResearcherCard(researcherCard, researcherEdit);
   researcherCard.querySelector('.researcher-summary').append(photoActions);
   researcherCard.querySelector('.researcher-content').append(researcherForm, researcherStatus);
@@ -44,7 +58,12 @@ export function setupAquariumSettings() {
     researcherEdit.disabled = researcherCancel.disabled = title.disabled;
     researcherSave.disabled = title.disabled || preparingAvatar;
     photoPick.disabled = photoInput.disabled = photoReset.disabled = title.disabled;
-    photoReset.hidden = !(pendingAvatar ?? current?.researcherAvatar);
+    const selectedAvatar = pendingAvatar ?? current?.researcherAvatar;
+    photoReset.hidden = !selectedAvatar;
+    for (const { avatar, button } of avatarButtons) {
+      button.disabled = title.disabled;
+      button.setAttribute('aria-pressed', String(avatar === selectedAvatar));
+    }
     for (const input of Object.values(researcherFields)) input.disabled = title.disabled;
     copy.disabled = busy;
     const token = current?.viewerToken;
@@ -130,6 +149,17 @@ export function setupAquariumSettings() {
 
   researcherCancel.addEventListener('click', cancelResearcherEdit);
   photoPick.addEventListener('click', () => photoInput.click());
+
+  function selectAvatar(avatar) {
+    ++photoRevision;
+    pendingAvatar = avatar;
+    preparingAvatar = false;
+    photoInput.value = '';
+    researcherStatus.textContent = '';
+    researcher.setAvatar(avatar);
+    render();
+  }
+
   photoInput.addEventListener('change', async () => {
     const [file] = photoInput.files;
     if (!file) return;
@@ -140,9 +170,7 @@ export function setupAquariumSettings() {
     try {
       const avatar = await encodeResearcherAvatar(file);
       if (active !== photoRevision) return;
-      pendingAvatar = avatar;
-      researcher.setAvatar(avatar);
-      researcherStatus.textContent = '';
+      selectAvatar(avatar);
     } catch (error) {
       if (active === photoRevision) researcherStatus.textContent = error.message;
     } finally {
@@ -155,13 +183,7 @@ export function setupAquariumSettings() {
   });
 
   photoReset.addEventListener('click', () => {
-    ++photoRevision;
-    pendingAvatar = '';
-    preparingAvatar = false;
-    photoInput.value = '';
-    researcherStatus.textContent = '';
-    researcher.setAvatar('');
-    render();
+    selectAvatar('');
     photoPick.focus();
   });
 
