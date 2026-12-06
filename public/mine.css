@@ -75,18 +75,13 @@
 .mine-researcher-card { width: 100%; max-height: none; box-shadow: none; font-family: inherit; }
 .mine-researcher-card .researcher-identity h2 { font-size: clamp(1.2rem, 4vw, 1.45rem); font-weight: 720; }
 .mine-researcher-card .researcher-identity p { font-size: .92rem; }
-.mine-researcher-edit {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 5px;
-  color: var(--pixel-ink);
-  background: #9fc5d8;
-  font: inherit;
-  font-size: 13px;
+.mine-page .mine-researcher-edit {
+  min-height: 34px;
+  box-shadow: 0 3px #68808a;
+  font-size: .86rem;
   cursor: pointer;
 }
-.mine-researcher-edit:hover { background: #d0e3ec; }
+.mine-researcher-edit:focus-visible { outline: 2px solid #9fc5d8; outline-offset: 2px; }
 .mine-researcher-edit:disabled { opacity: .55; cursor: default; }
 .mine-researcher-card.is-editing :is(.researcher-identity, .researcher-contacts, .researcher-email-address) { display: none; }
 .mine-researcher-photo-actions { display: grid; justify-items: start; gap: 4px; }
