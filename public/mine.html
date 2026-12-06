@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#e1e5e4">
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=dcea37598917">
-  <link rel="stylesheet" href="mine.css?v=6e332e9c373a">
-  <script type="module" src="mine.js?v=b44253015383"></script>
+  <link rel="stylesheet" href="mine.css?v=e49a340c74e7">
+  <script type="module" src="mine.js?v=444919d9d4bd"></script>
 </head>
 <body class="atlas-page mine-body">
   <header class="atlas-shell atlas-bar mine-header">
@@ -50,6 +50,18 @@
               </label>
               <button class="pixel-outline" id="mine-share-copy" type="button">링크 복사</button>
             </div>
+            <form id="mine-researcher-form" class="mine-aquarium-row" aria-label="공개 연구자 프로필">
+              <label>
+                이름
+                <input id="mine-researcher-name" type="text" maxlength="60" autocomplete="name" dir="auto" disabled>
+              </label>
+              <label>
+                소속
+                <input id="mine-researcher-affiliation" type="text" maxlength="120" autocomplete="organization" dir="auto" disabled>
+              </label>
+              <button class="pixel-outline" id="mine-researcher-save" type="submit" disabled>프로필 저장</button>
+            </form>
+            <p>저장한 이름과 소속은 관람 링크의 연구자 프로필에 표시돼요. 공개를 중단하려면 두 칸을 비우고 저장해 주세요.</p>
           </div>
         </details>
         <p class="mine-status" id="mine-aquarium-status" role="status"></p>

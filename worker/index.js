@@ -191,13 +191,16 @@ async function list(env, owner) {
   return json(stock);
 }
 
-const settingsColumns = 'title, viewer_token AS "viewerToken", viewer_photos AS "viewerPhotos"';
+const settingsColumns = 'title, viewer_token AS "viewerToken", viewer_photos AS "viewerPhotos", ' +
+  'researcher_name AS "researcherName", researcher_affiliation AS "researcherAffiliation"';
 
 async function aquariumSettings(db, owner) {
   const settings = await db.prepare(
     'SELECT ' + settingsColumns + ' FROM aquarium_settings WHERE owner = ?'
   ).bind(owner).first();
-  return json(settings ?? { title: '', viewerToken: null, viewerPhotos: false });
+  return json(settings ?? {
+    title: '', viewerToken: null, viewerPhotos: false, researcherName: '', researcherAffiliation: '',
+  });
 }
 
 async function saveAquariumTitle(request, db, owner) {
@@ -210,6 +213,20 @@ async function saveAquariumTitle(request, db, owner) {
     'ON CONFLICT(owner) DO UPDATE SET title = excluded.title ' +
     'RETURNING ' + settingsColumns
   ).bind(owner, title.trim()).first();
+  return json(settings);
+}
+
+async function saveResearcherProfile(request, db, owner) {
+  const { name, affiliation } = await readBody(request);
+  if (typeof name !== 'string' || name.length > 60 || /[\r\n\0]/.test(name) ||
+    typeof affiliation !== 'string' || affiliation.length > 120 || /[\r\n\0]/.test(affiliation)) {
+    throw new RequestError(400, '이름은 60자, 소속은 120자 이내로 한 줄씩 입력해 주세요.');
+  }
+  const settings = await db.prepare(
+    'INSERT INTO aquarium_settings (owner, researcher_name, researcher_affiliation) VALUES (?, ?, ?) ' +
+    'ON CONFLICT(owner) DO UPDATE SET researcher_name = excluded.researcher_name, ' +
+    'researcher_affiliation = excluded.researcher_affiliation RETURNING ' + settingsColumns
+  ).bind(owner, name.trim(), affiliation.trim()).first();
   return json(settings);
 }
 
@@ -241,7 +258,7 @@ function readViewerToken(request) {
 
 async function readViewer(db, token) {
   const { results } = await db.prepare(
-    'SELECT a.title, a.viewer_photos, s.tank, s.sprite, s.metadata, s.revision, ' +
+    'SELECT a.title, a.viewer_photos, a.researcher_name, a.researcher_affiliation, s.tank, s.sprite, s.metadata, s.revision, ' +
     's.gallery_keys, s.detail_key, s.original_key FROM aquarium_settings a ' +
     'LEFT JOIN specimens s ON s.owner = a.owner AND s.deleted = 0 ' +
     'WHERE a.viewer_token = ? ORDER BY s.created_at, s.id'
@@ -262,7 +279,8 @@ async function readViewer(db, token) {
       details: { name: details.name, scientific: details.scientific },
     });
   }
-  return json({ title: results[0].title, stock });
+  const { title, researcher_name, researcher_affiliation } = results[0];
+  return json({ title, researcher: { name: researcher_name, affiliation: researcher_affiliation }, stock });
 }
 
 async function readViewerPhoto(env, token, revision, index) {
@@ -438,6 +456,7 @@ async function api(request, env, url) {
     if (method === 'GET') return aquariumSettings(env.DB, owner);
     if (method === 'PUT') return saveAquariumTitle(request, env.DB, owner);
   }
+  if (pathname === '/api/aquarium/researcher' && method === 'PUT') return saveResearcherProfile(request, env.DB, owner);
   if (pathname === '/api/aquarium/share') {
     if (method === 'POST') return enableViewer(env.DB, owner);
     if (method === 'DELETE') return disableViewer(env.DB, owner);

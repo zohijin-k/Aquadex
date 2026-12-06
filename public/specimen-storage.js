@@ -80,6 +80,8 @@ export const signOut = () => api('auth/logout', { method: 'POST' });
 export const readStock = () => api('specimens');
 export const readAquariumSettings = () => api('aquarium');
 export const saveAquariumTitle = title => api('aquarium', { method: 'PUT', data: { title } });
+export const saveResearcherProfile = (name, affiliation) =>
+  api('aquarium/researcher', { method: 'PUT', data: { name, affiliation } });
 export const changeViewerLink = enabled => api('aquarium/share', { method: enabled ? 'POST' : 'DELETE' });
 export const readViewer = token => api('viewer', { headers: { 'X-Aquadex-Viewer': token } });
 

@@ -1,9 +1,10 @@
 import { tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { browserSpecimens, importBrowserSpecimens, readSession, requestLoginCode, signOut, verifyLoginCode } from './specimen-storage.js?v=5fa9141986ec';
-import { setupAquariumSettings } from './aquarium-settings.js?v=3e1429c6e1e2';
+import { setupAquariumSettings } from './aquarium-settings.js?v=6bc22c36fdfc';
 
 const params = new URLSearchParams(location.search);
 const isPreview = ['account', 'cards', 'collection'].includes(params.get('preview'));
+const isViewer = new URLSearchParams(location.hash.slice(1)).has('view');
 const originTank = params.get('from');
 const get = id => document.getElementById(id);
 const loginDialog = get('mine-login-dialog');
@@ -33,10 +34,6 @@ const catalogParams = new URLSearchParams();
 if (Object.hasOwn(tankNames, originTank)) {
   homeParams.set('tank', originTank);
   catalogParams.set('from', originTank);
-}
-if (isPreview) {
-  homeParams.set('preview', 'aquarium');
-  catalogParams.set('preview', 'catalog');
 }
 if (homeParams.size) get('mine-home').href = './?' + homeParams;
 if (catalogParams.size) get('mine-catalog').href = 'lab.html?' + catalogParams;
@@ -170,12 +167,15 @@ migrationButton.addEventListener('click', async () => {
   }
 });
 
-if (isPreview) {
-  accountName.textContent = '예시 계정';
-  get('mine-aquarium').hidden = false;
-  get('mine-tank-title').value = 'My Aquadex';
-  get('mine-title-save').hidden = true;
-  get('mine-share-settings').hidden = true;
+if (isViewer) {
+  document.body.hidden = true;
+  location.replace('./?' + homeParams + location.hash);
+} else if (isPreview) {
+  document.body.hidden = true;
+  const fromCatalog = params.get('back') === 'lab';
+  const destination = fromCatalog ? catalogParams : homeParams;
+  destination.set('preview', fromCatalog ? 'catalog' : 'aquarium');
+  location.replace((fromCatalog ? 'lab.html?' : './?') + destination);
 } else {
   window.addEventListener('pageshow', syncAccount);
   document.addEventListener('visibilitychange', () => {

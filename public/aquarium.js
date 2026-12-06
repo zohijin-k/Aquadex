@@ -1,7 +1,8 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
-import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=5fa9141986ec';
+import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=783645af11aa';
 import { mountAquarium } from './aquarium-live.js?v=51d6e65c1067';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
+import { demoResearcher, mountResearcherProfile } from './researcher-profile.js?v=073d788c5774';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');
@@ -33,6 +34,8 @@ const initialParams = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
 const isViewer = viewerToken !== null;
 const isPreview = !isViewer && initialParams.get('preview') === 'aquarium';
+const researcherProfile = isViewer || isPreview ? mountResearcherProfile(mineLink) : null;
+if (isPreview) researcherProfile.show(demoResearcher);
 const defaultTitle = 'My Aquadex';
 let pendingArrival = isViewer || isPreview ? null : initialParams.get('added');
 let highlighted;
@@ -40,6 +43,11 @@ const { tanks, renderStock, refresh, specimenName } = mountAquarium(aquarium, {
   readOnly: isViewer || isPreview,
   showPhotos: isViewer ? showViewerPhotos : undefined,
 });
+if (isViewer || isPreview) {
+  photoAdd.remove();
+} else {
+  mineLink.hidden = false;
+}
 if (isViewer) {
   controls.hidden = tankView.hidden = plate.hidden = true;
   viewerStatus.textContent = '수조를 불러오는 중이에요.';
@@ -49,7 +57,7 @@ if (isViewer) {
   robots.content = 'noindex';
   document.head.append(robots);
 } else {
-  mineLink.hidden = menu.hidden = false;
+  menu.hidden = false;
 }
 let selected = 0;
 let stockRevision = 0;
@@ -61,15 +69,15 @@ function selectTank(index, updateLocation = false) {
   if (updateLocation && selected !== index) dismissArrival();
   selected = index;
   const tank = tanks[selected];
-  photoAdd.href = 'convert.html?' + new URLSearchParams({ water: tank.key, from: tank.key });
-  const catalogParams = new URLSearchParams({ from: tank.key });
-  const mineParams = new URLSearchParams({ from: tank.key });
-  if (isPreview) {
-    catalogParams.set('preview', 'catalog');
-    mineParams.set('preview', 'account');
+  if (!isViewer) {
+    const catalogParams = new URLSearchParams({ from: tank.key });
+    if (isPreview) catalogParams.set('preview', 'catalog');
+    catalogLink.href = 'lab.html?' + catalogParams;
+    if (!isPreview) {
+      mineLink.href = 'mine.html?' + catalogParams;
+      photoAdd.href = 'convert.html?' + new URLSearchParams({ water: tank.key, from: tank.key });
+    }
   }
-  catalogLink.href = 'lab.html?' + catalogParams;
-  mineLink.href = 'mine.html?' + mineParams;
   if (updateLocation) {
     const url = new URL(location.href);
     url.searchParams.set('tank', tank.key);
@@ -251,12 +259,13 @@ async function showViewerPhotos(record) {
 async function syncViewer(revision) {
   try {
     if (!/^[0-9a-f]{32}$/.test(viewerToken)) throw new Error('관람 링크를 사용할 수 없어요.');
-    const { title, stock } = await readViewer(viewerToken);
+    const { title, stock, researcher } = await readViewer(viewerToken);
     if (revision !== stockRevision) return;
     if (photoDialog.open && !Object.values(stock).flat().some(record => record.revision === photoRevision && record.photoCount)) {
       photoDialog.close();
     }
     showTitle(title);
+    researcherProfile.show(researcher);
     viewerStatus.hidden = true;
     controls.hidden = tankView.hidden = plate.hidden = false;
     renderStock(stock);
@@ -264,6 +273,7 @@ async function syncViewer(revision) {
   } catch (error) {
     if (revision !== stockRevision) return;
     if (photoDialog.open) photoDialog.close();
+    researcherProfile.close();
     showTitle('');
     renderStock(makeInitialStock());
     controls.hidden = tankView.hidden = plate.hidden = true;

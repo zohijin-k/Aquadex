@@ -1,4 +1,4 @@
-import { changeViewerLink, readAquariumSettings, saveAquariumTitle } from './specimen-storage.js?v=5fa9141986ec';
+import { changeViewerLink, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=783645af11aa';
 
 export function setupAquariumSettings() {
   const panel = document.getElementById('mine-aquarium');
@@ -11,6 +11,10 @@ export function setupAquariumSettings() {
   const copyRow = document.getElementById('mine-share-copy-row');
   const copy = document.getElementById('mine-share-copy');
   const link = document.getElementById('mine-share-url');
+  const researcherForm = document.getElementById('mine-researcher-form');
+  const researcherName = document.getElementById('mine-researcher-name');
+  const researcherAffiliation = document.getElementById('mine-researcher-affiliation');
+  const researcherSave = document.getElementById('mine-researcher-save');
   const status = document.getElementById('mine-aquarium-status');
   let account = null;
   let current;
@@ -19,6 +23,7 @@ export function setupAquariumSettings() {
 
   function render() {
     title.disabled = save.disabled = toggle.disabled = busy || !current;
+    researcherName.disabled = researcherAffiliation.disabled = researcherSave.disabled = title.disabled;
     copy.disabled = busy;
     copyRow.hidden = !current?.viewerToken;
     scope.textContent = current?.viewerToken && !current.viewerPhotos
@@ -28,7 +33,12 @@ export function setupAquariumSettings() {
     link.value = current?.viewerToken ? new URL('/#view=' + current.viewerToken, location.origin).href : '';
   }
 
-  async function run(action, message, setTitle = false) {
+  function fillResearcher({ researcherName: name, researcherAffiliation: affiliation }) {
+    researcherName.value = name;
+    researcherAffiliation.value = affiliation;
+  }
+
+  async function run(action, message, fillFields) {
     const active = ++revision;
     busy = true;
     status.textContent = '';
@@ -37,7 +47,7 @@ export function setupAquariumSettings() {
       const settings = await action();
       if (active !== revision) return;
       current = settings;
-      if (setTitle) title.value = current.title;
+      fillFields?.(current);
       status.textContent = message;
     } catch (error) {
       if (active === revision) status.textContent = error.message;
@@ -54,6 +64,14 @@ export function setupAquariumSettings() {
     if (!current || busy) return;
     const value = title.value.trim();
     run(() => saveAquariumTitle(value), '', true);
+  });
+
+  researcherForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (!current || busy) return;
+    const name = researcherName.value.trim();
+    const affiliation = researcherAffiliation.value.trim();
+    run(() => saveResearcherProfile(name, affiliation), '연구자 프로필을 저장했어요.', fillResearcher);
   });
 
   toggle.addEventListener('click', () => {
@@ -82,8 +100,11 @@ export function setupAquariumSettings() {
     ++revision;
     current = null;
     busy = false;
-    title.value = status.textContent = '';
-    if (account) run(readAquariumSettings, '', true);
+    title.value = researcherName.value = researcherAffiliation.value = status.textContent = '';
+    if (account) run(readAquariumSettings, '', settings => {
+      title.value = settings.title;
+      fillResearcher(settings);
+    });
     else render();
   };
 }

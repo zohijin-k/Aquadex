@@ -46,6 +46,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.locator('#place-specimen').click();
   await owner.waitForURL('**/?tank=freshwater**');
   await owner.locator('#tank-freshwater a.creature-link').waitFor();
+  await owner.getByRole('link', { name: '마이페이지' }).waitFor();
 
   await signIn(secondDevice, origin, accounts.alice);
   assert.notEqual(
@@ -78,19 +79,32 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.goto(origin + '/mine');
   await owner.locator('#mine-share-settings summary').click();
   assert.match(await owner.locator('#mine-share-scope').textContent(), /사진/);
+  await owner.getByLabel('이름', { exact: true }).fill('테스트 연구자');
+  await owner.getByLabel('소속', { exact: true }).fill('테스트 연구실');
+  await owner.getByRole('button', { name: '프로필 저장' }).click();
+  await owner.getByText('연구자 프로필을 저장했어요.').waitFor();
   await owner.locator('#mine-share-toggle').click();
   await owner.locator('#mine-share-url').waitFor({ state: 'visible' });
   const sharedUrl = await owner.locator('#mine-share-url').inputValue();
   await visitor.goto(sharedUrl);
+  await visitor.getByRole('button', { name: '연구자 프로필' }).click();
+  const profile = visitor.getByRole('dialog', { name: '연구자 프로필' });
+  assert.deepEqual(await profile.locator('dd').allTextContents(), ['테스트 연구자', '테스트 연구실']);
+  assert.equal(await visitor.getByText(accounts.alice.email).count(), 0);
+  await profile.getByRole('button', { name: '프로필 닫기' }).click();
   await visitor.getByRole('button', { name: '테스트 줄새우 사진 보기' }).click();
   const dialog = visitor.getByRole('dialog', { name: '테스트 줄새우' });
   await dialog.getByRole('img', { name: '테스트 줄새우 표본 사진 1' }).waitFor();
   await visitor.waitForFunction(() => document.querySelector('#viewer-photo-gallery img')?.naturalWidth > 0);
   assert.equal(await visitor.getByText('비공개 동정 기록').count(), 0);
-  assert.equal(await visitor.locator('#mine-link').isVisible(), false);
+  assert.equal(await visitor.locator('#mine-link').count(), 0);
   assert.equal(await visitor.context().cookies().then(cookies => cookies.length), 0);
   await dialog.getByRole('button', { name: '사진 닫기' }).click();
   await dialog.waitFor({ state: 'hidden' });
+  const viewerHash = new URL(sharedUrl).hash;
+  await visitor.goto(origin + '/mine.html?from=freshwater' + viewerHash);
+  await visitor.waitForURL(url => url.pathname === '/' && url.hash === viewerHash);
+  await visitor.getByRole('button', { name: '테스트 줄새우 사진 보기' }).waitFor();
   await owner.getByRole('button', { name: '관람 링크 끄기' }).click();
   await owner.getByText('관람 링크를 껐어요.').waitFor();
   await visitor.reload();
@@ -123,14 +137,23 @@ test('logged-out demo animates distinct specimens across all three tanks without
       Math.abs(parseFloat(actor.style.getPropertyValue('--actor-x')) - parseFloat(positions[index])) > .1), { selector, positions });
   }
 
-  await page.getByRole('link', { name: '마이페이지' }).click();
-  await page.getByRole('heading', { name: '예시 계정' }).waitFor();
-  assert.equal(await page.locator('#mine-email-logout').isVisible(), false);
-  assert.equal(await page.getByRole('searchbox').count(), 0);
-  await page.getByRole('link', { name: '수조 홈' }).click();
-  assert.equal(new URL(page.url()).searchParams.get('preview'), 'aquarium');
+  assert.equal(await page.locator('#mine-link').count(), 0);
+  await page.getByRole('button', { name: '연구자 프로필' }).click();
+  const profile = page.getByRole('dialog', { name: '연구자 프로필' });
+  assert.deepEqual(await profile.locator('dd').allTextContents(), ['조성희', 'EVOSYS LAB * JBNU']);
+  await profile.getByRole('button', { name: '프로필 닫기' }).click();
   await page.locator('#tank-menu summary').click();
+  assert.equal(await page.getByRole('link', { name: '개체 추가' }).count(), 0);
   await page.getByRole('link', { name: '표본 도감' }).click();
+  await page.locator('#catalog-menu summary').click();
+  assert.equal(await page.locator('#catalog-mine').count(), 0);
+  await page.getByRole('button', { name: '연구자 프로필' }).click();
+  assert.deepEqual(await profile.locator('dd').allTextContents(), ['조성희', 'EVOSYS LAB * JBNU']);
+  await profile.getByRole('button', { name: '프로필 닫기' }).click();
+  await page.locator('#catalog-menu summary').click();
+  await page.goto(origin + '/mine.html?preview=account&back=lab&from=marine');
+  await page.waitForURL(url => url.pathname === '/lab.html' && url.searchParams.get('preview') === 'catalog');
+  assert.equal(new URL(page.url()).searchParams.get('from'), 'marine');
   await page.getByRole('searchbox', { name: '국명 또는 학명 검색' }).fill('어린 개체');
   await page.getByRole('link', { name: /두드럭징거미새우 \(어린 개체\)/ }).click();
   await page.getByRole('heading', { name: '두드럭징거미새우 (어린 개체)' }).waitFor();

@@ -4,6 +4,7 @@ import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555'
 import { makeInitialStock, readStock } from './specimen-storage.js?v=5fa9141986ec';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
+import { demoResearcher, mountResearcherProfile } from './researcher-profile.js?v=073d788c5774';
 
 const params = new URLSearchParams(location.search);
 const isPreview = params.get('preview') === 'catalog';
@@ -195,11 +196,15 @@ if (Object.hasOwn(tankNames, previousTank)) {
 } else if (isPreview) {
   document.getElementById('catalog-back').href = './?preview=aquarium';
 }
+const mineLink = document.getElementById('catalog-mine');
+document.getElementById('catalog-mine-divider').hidden = false;
 if (isPreview) {
-  mineParams.set('preview', 'account');
+  mountResearcherProfile(mineLink).show(demoResearcher);
   document.getElementById('catalog-add').hidden = true;
+} else {
+  mineLink.href = 'mine.html?' + mineParams;
+  mineLink.hidden = false;
 }
-document.getElementById('catalog-mine').href = 'mine.html?' + mineParams;
 const menu = document.getElementById('catalog-menu');
 setupSiteMenu(menu);
 

@@ -440,6 +440,10 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .viewer-photo-dialog::backdrop { background: #102225b8; }
 .viewer-photo-dialog header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
 .viewer-photo-dialog h2 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+.researcher-profile { width: min(380px, calc(100% - 32px)); }
+.researcher-profile dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; margin: 14px 0 0; }
+.researcher-profile dt { color: var(--muted); }
+.researcher-profile dd { margin: 0; overflow-wrap: anywhere; }
 .viewer-photo-gallery { display: grid; gap: 12px; }
 .viewer-photo-gallery:not(:empty) { margin-top: 12px; }
 .viewer-photo-gallery img { max-height: 58vh; object-fit: contain; image-rendering: auto; }
