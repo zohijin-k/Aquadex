@@ -2,7 +2,7 @@
 
 **표본 사진을 움직이는 도트 개체로 바꾸는 나만의 수조 도감**
 
-![Aquadex 메인 화면](docs/screenshots/freshwater.jpg)
+![Aquadex 메인 화면](docs/screenshots/main.png)
 
 ## 서비스 소개
 
