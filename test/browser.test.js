@@ -324,11 +324,21 @@ test('logged-out demo animates distinct specimens across all three tanks without
   const freshwater = page.getByRole('region', { name: '담수' });
   const juvenile = freshwater.getByRole('link', { name: /두드럭징거미새우 \(어린 개체\)/ });
   const pagination = freshwater.getByRole('navigation', { name: '담수 도감 페이지' });
+  const cardSizes = () => page.locator('.catalog-grid .card').evaluateAll(cards => cards.map(card => {
+    const { width, height } = card.getBoundingClientRect();
+    return { width, height };
+  }));
   await page.getByText('예시 표본', { exact: true }).waitFor();
   assert.equal(await juvenile.count(), 0);
+  const firstPageSizes = await cardSizes();
   await pagination.getByRole('button', { name: '다음', exact: true }).click();
   await pagination.getByText('2 / 2', { exact: true }).waitFor();
   await juvenile.waitFor();
+  const expectedSize = firstPageSizes[0];
+  for (const size of [...firstPageSizes, ...await cardSizes()]) {
+    assert.ok(Math.abs(size.width - expectedSize.width) < .05);
+    assert.ok(Math.abs(size.height - expectedSize.height) < .05);
+  }
   await search.fill(' ');
   await pagination.getByText('1 / 2', { exact: true }).waitFor();
   assert.equal(await juvenile.count(), 0);
@@ -336,6 +346,9 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await search.fill('어린 개체');
   await page.getByText("'어린 개체' 검색 결과 1건", { exact: true }).waitFor();
   assert.equal(await juvenile.locator('mark').textContent(), '어린 개체');
+  const [searchResultSize] = await cardSizes();
+  assert.ok(Math.abs(searchResultSize.width - expectedSize.width) < .05);
+  assert.ok(Math.abs(searchResultSize.height - expectedSize.height) < .05);
   assert.equal(await freshwater.locator('.catalog-count').textContent(), '1건');
   assert.equal(await pagination.count(), 0);
   const columns = await page.locator('.catalog-groups > section').evaluateAll(sections => sections.map(section => {
