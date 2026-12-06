@@ -1,6 +1,6 @@
 export const demoResearcher = {
   name: '조성희',
-  affiliation: 'EVOSYS LAB * JBNU',
+  affiliation: 'EVOSYS LAB · JBNU',
   website: 'https://josunghee04.github.io/',
   email: 'sunghea0618@naver.com',
   instagram: 'https://www.instagram.com/skittles_shrimp',
@@ -21,30 +21,28 @@ export function mountResearcherProfile(link) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = link.className;
-  button.title = '연구자 프로필';
-  button.setAttribute('aria-label', button.title);
+  button.classList.remove('pixel-icon-button');
+  button.classList.add('researcher-trigger');
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-controls', 'researcher-profile-dialog');
-  button.append(...link.childNodes);
+  button.append(...link.childNodes, '연구자');
   link.replaceWith(button);
 
   const dialog = document.createElement('dialog');
   dialog.id = 'researcher-profile-dialog';
-  dialog.className = 'viewer-photo-dialog researcher-profile';
+  dialog.className = 'researcher-profile';
   dialog.setAttribute('aria-labelledby', 'researcher-profile-heading');
   dialog.innerHTML = `
-    <header>
-      <h2 id="researcher-profile-heading">연구자 프로필</h2>
+    <header class="researcher-header">
+      <span class="researcher-avatar" aria-hidden="true"><span class="pixel-icon icon-person"></span></span>
+      <div class="researcher-identity">
+        <h2 id="researcher-profile-heading" dir="auto"></h2>
+        <p data-researcher-affiliation dir="auto" hidden></p>
+      </div>
       <form method="dialog">
-        <button type="submit" class="pixel-outline pixel-icon-button" aria-label="프로필 닫기" autofocus>×</button>
+        <button type="submit" class="researcher-close" aria-label="연구자 정보 닫기" autofocus>×</button>
       </form>
     </header>
-    <dl>
-      <dt>이름</dt>
-      <dd data-researcher-name dir="auto"></dd>
-      <dt>소속</dt>
-      <dd data-researcher-affiliation dir="auto"></dd>
-    </dl>
     <div class="researcher-contacts">
       <a class="pixel-outline pixel-icon-button" data-website aria-label="연구자 홈페이지" title="연구자 홈페이지" target="_blank" rel="noopener noreferrer" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
@@ -59,14 +57,17 @@ export function mountResearcherProfile(link) {
   `;
   document.body.append(dialog);
   button.addEventListener('click', () => dialog.showModal());
+  const nameHeading = dialog.querySelector('h2');
+  const affiliationText = dialog.querySelector('[data-researcher-affiliation]');
   const websiteLink = dialog.querySelector('[data-website]');
   const emailLink = dialog.querySelector('[data-email]');
   const instagramLink = dialog.querySelector('[data-instagram]');
 
   return {
     show({ name, affiliation, website, email, instagram } = {}) {
-      dialog.querySelector('[data-researcher-name]').textContent = name || '미등록';
-      dialog.querySelector('[data-researcher-affiliation]').textContent = affiliation || '미등록';
+      nameHeading.textContent = name || '연구자';
+      affiliationText.textContent = affiliation || '';
+      affiliationText.hidden = !affiliation;
       setContact(websiteLink, webAddress(website));
       setContact(emailLink, email ? 'mailto:' + encodeURIComponent(email).replace('%40', '@') : '');
       setContact(instagramLink, webAddress(instagram));

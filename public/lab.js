@@ -4,7 +4,7 @@ import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555'
 import { makeInitialStock, readStock } from './specimen-storage.js?v=5fa9141986ec';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { demoResearcher, mountResearcherProfile } from './researcher-profile.js?v=dd439c49193f';
+import { demoResearcher, mountResearcherProfile } from './researcher-profile.js?v=8525f62c3ec2';
 
 const params = new URLSearchParams(location.search);
 const isPreview = params.get('preview') === 'catalog';
@@ -157,8 +157,7 @@ async function syncCatalog() {
     const result = await readStock();
     if (revision !== stockRevision) return;
     stock = result;
-    const isEmpty = Object.values(stock).every(records => records.length === 0);
-    renderCatalog(isEmpty ? catalogPreviewStock() : stock, isEmpty);
+    renderCatalog(stock);
     renderOverview();
     catalogStatus.hidden = true;
   } catch (error) {
