@@ -30,7 +30,7 @@ export function createDispatch(loadEnvironment = () => supabaseEnvironment(proce
 
         return await aquarium.fetch(request, {
           ...environment,
-          authenticate: req => emailIdentity(req, environment.pool),
+          authenticate: req => emailIdentity(req, environment),
         });
       } catch (error) {
         console.error('Aquadex request failed', error.code ?? error.message);

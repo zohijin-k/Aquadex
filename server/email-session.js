@@ -6,6 +6,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ownerPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 const digest = token => createHash('sha256').update(token).digest('hex');
+const normalizeEmail = email => typeof email === 'string' ? email.trim().toLowerCase() : '';
 const json = (data, status = 200, headers = {}) => Response.json(data, {
   status,
   headers: { 'Cache-Control': 'private, no-store', ...headers },
@@ -22,14 +23,16 @@ function sessionCookie(token, age) {
   return cookie + '=' + token + '; Path=/; Max-Age=' + age + '; HttpOnly; Secure; SameSite=Lax';
 }
 
-export async function emailIdentity(request, pool) {
+export async function emailIdentity(request, { pool, auth }) {
   const token = sessionToken(request);
   if (!token) return null;
   const { rows } = await pool.query(
     'SELECT owner, email FROM aquadex_sessions WHERE token_hash = $1 AND expires_at > CURRENT_TIMESTAMP',
     [digest(token)]
   );
-  return rows.length ? { ...rows[0], name: rows[0].email } : null;
+  const [user] = rows;
+  if (!user || !auth.editorEmails.has(normalizeEmail(user.email))) return null;
+  return { ...user, name: user.email };
 }
 
 async function supabaseAuth(env, route, body) {
@@ -56,9 +59,12 @@ export async function emailAuth(request, url, env) {
   }
 
   const data = await request.json().catch(() => null);
-  const email = typeof data?.email === 'string' ? data.email.trim() : '';
+  const email = normalizeEmail(data?.email);
   if (email.length > 254 || !emailPattern.test(email)) {
     return json({ error: '이메일 주소를 확인해 주세요.' }, 400);
+  }
+  if (!env.auth.editorEmails.has(email)) {
+    return json({ error: '편집이 허용된 이메일로 로그인해 주세요.' }, 403);
   }
 
   if (url.pathname.endsWith('/code')) {
@@ -76,7 +82,7 @@ export async function emailAuth(request, url, env) {
   if (response.status === 429) return json({ error: '잠시 뒤 다시 로그인해 주세요.' }, 429);
   if (!response.ok) return json({ error: '코드가 틀렸거나 만료됐어요. 새 코드를 받을 수 있어요.' }, 401);
   const { user } = await response.json();
-  if (!user?.email_confirmed_at || !ownerPattern.test(user.id ?? '') || typeof user.email !== 'string') {
+  if (!user?.email_confirmed_at || !ownerPattern.test(user.id ?? '') || normalizeEmail(user.email) !== email) {
     return json({ error: '이메일 주소를 확인하지 못했어요.' }, 401);
   }
 
@@ -88,7 +94,7 @@ export async function emailAuth(request, url, env) {
     ') ' +
     'INSERT INTO aquadex_sessions (token_hash, owner, email, expires_at) ' +
     'VALUES ($2, $3, $4, CURRENT_TIMESTAMP + ($5 * INTERVAL \'1 second\'))',
-    [previous ? digest(previous) : null, digest(activeToken), user.id, user.email, sessionSeconds]
+    [previous ? digest(previous) : null, digest(activeToken), user.id, email, sessionSeconds]
   );
   return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(activeToken, sessionSeconds) });
 }

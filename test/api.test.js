@@ -85,6 +85,34 @@ test('verified email sessions isolate titles, specimens and photos between accou
   assert.deepEqual((await details(bob)).map(item => item.id), [b.id]);
 });
 
+test('a single permitted editor can share photos, and other emails and old sessions cannot edit', async t => {
+  const { api, db, login } = await startFixture(t, { editorEmails: ' ' + accounts.alice.email.toUpperCase() + ' ' });
+  const alice = await login({ email: ' ' + accounts.alice.email.toUpperCase() + ' ' });
+  assert.equal((await api('auth/code', { method: 'POST', data: { email: accounts.bob.email } })).status, 403);
+  assert.equal((await api('auth/verify', { method: 'POST', data: { email: accounts.bob.email, token: otp } })).status, 403);
+
+  const formerToken = 'b'.repeat(64);
+  const formerCookie = '__Host-aquadex=' + formerToken;
+  await db.query(
+    "INSERT INTO aquadex_sessions (token_hash, owner, email, expires_at) VALUES ($1, $2, $3, CURRENT_TIMESTAMP + INTERVAL '1 day')",
+    [createHash('sha256').update(formerToken).digest('hex'), accounts.bob.id, accounts.bob.email],
+  );
+  assert.equal((await (await api('session', { cookie: formerCookie })).json()).authenticated, false);
+  assert.equal((await api('specimens', { cookie: formerCookie })).status, 401);
+
+  assert.equal((await api('specimens', { cookie: alice, method: 'POST', data: specimen('공유 표본') })).status, 201);
+  const enabled = await api('aquarium/share', { cookie: alice, method: 'POST' });
+  assert.equal(enabled.status, 200);
+  const shared = viewer((await enabled.json()).viewerToken);
+  const view = await api('viewer', shared);
+  assert.equal(view.status, 200);
+  const [record] = (await view.json()).stock.freshwater;
+  assert.equal(record.details.name, '공유 표본');
+  assert.equal((await api('viewer/photos/' + record.revision + '/0', shared)).status, 200);
+  assert.equal((await api('aquarium/share', { ...shared, cookie: formerCookie, method: 'DELETE' })).status, 401);
+  assert.equal((await api('specimens', { ...shared, method: 'POST', data: specimen('관람객 수정') })).status, 401);
+});
+
 test('viewer links allow only live shared galleries and never allow account operations', async t => {
   const { api, login, legacyToken } = await startFixture(t);
   const alice = await login(accounts.alice);

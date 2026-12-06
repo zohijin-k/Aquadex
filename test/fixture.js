@@ -23,7 +23,7 @@ export const accounts = {
   bob: { id: 'bb000000-0000-4000-a000-000000000002', email: 'bob@example.test' },
 };
 
-export async function startFixture(t) {
+export async function startFixture(t, { editorEmails = Object.values(accounts).map(account => account.email).join(',') } = {}) {
   const db = new PGlite();
   t.after(() => db.close());
   await db.exec(`
@@ -133,6 +133,7 @@ export async function startFixture(t) {
   const environment = supabaseEnvironment({
     DATABASE_URL: 'postgres://fixture@127.0.0.1:1/fixture', SUPABASE_URL: origin,
     SUPABASE_SECRET_KEY: 'sb_secret_fixture', SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fixture',
+    AQUADEX_EDITOR_EMAILS: editorEmails,
   });
   t.after(() => environment.pool.end());
   dispatch = createDispatch(() => ({ ...environment, pool: db, DB: postgresBinding(db) }));

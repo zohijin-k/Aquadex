@@ -2,13 +2,13 @@
 
 **표본 사진을 움직이는 도트 개체로 바꾸는 나만의 수조 도감**
 
-**공개 데모** · Vercel 배포 후 운영 주소의 `/?preview=aquarium` 링크가 들어갈 자리입니다. [로컬 예시 실행](#로컬-예시-수조)
+**공개 데모** · 로그인 없이 담수·기수·해수 예시 수조를 둘러볼 수 있습니다. [Vercel에서 예시 수조 열기](https://aquadex-three.vercel.app/?preview=aquarium)
 
 ![담수·기수·해수 수조를 전환하며 도트 개체가 헤엄치는 Aquadex 화면](docs/screenshots/aquadex-motion.gif)
 
 ## 서비스 소개
 
-Aquadex는 표본 사진을 도트로 바꾸고, 개체를 담수·기수·해수 수조에 넣어 관찰하는 웹앱입니다. 수조에서 헤엄치는 개체를 누르면 사진, 학명, 분류, 동정 포인트를 기록한 표본 카드가 열립니다. 같은 사이트에서 여러 사용자가 이메일로 로그인해 각자의 수조를 관리하고, 꾸민 수조는 관람 링크로 공유할 수 있습니다.
+Aquadex는 표본 사진을 도트로 바꾸고, 개체를 담수·기수·해수 수조에 넣어 관찰하는 웹앱입니다. 수조에서 헤엄치는 개체를 누르면 사진, 학명, 분류, 동정 포인트를 기록한 표본 카드가 열립니다. 편집 권한을 받은 사용자는 이메일로 로그인해 자신의 수조를 관리하고, 꾸민 수조는 읽기 전용 관람 링크로 공유할 수 있습니다.
 
 ## 개발 배경
 
@@ -79,7 +79,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 2. Supabase Authentication에서 이메일 인증과 새 사용자 가입을 허용하고 **Confirm signup**과 **Magic link or OTP** 메일 템플릿에 `{{ .Token }}`을 넣습니다. 외부 사용자에게 코드를 발송하려면 [발송용 SMTP](https://supabase.com/docs/guides/auth/auth-smtp)를 연결합니다.
 3. Vercel에서 이 GitHub 저장소를 가져옵니다. 루트의 `vercel.json`이 정적 화면과 API 경로를 설정합니다.
 4. Vercel의 **Settings → Environment Variables**에서 아래 값을 설정하고 배포합니다. 변수명은 [.env.example](.env.example)에서도 확인할 수 있습니다.
-5. 배포가 끝나면 운영 주소에 `/?preview=aquarium`을 붙여 README 상단의 공개 데모 링크로 연결합니다.
+5. 배포 주소에 `/?preview=aquarium`을 붙이면 공개 예시 수조를 열 수 있습니다.
 
 | 환경 변수 | 값 |
 | --- | --- |
@@ -87,6 +87,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 | `SUPABASE_URL` | Supabase 프로젝트 URL |
 | `SUPABASE_PUBLISHABLE_KEY` | Supabase Publishable key |
 | `SUPABASE_SECRET_KEY` | Supabase Secret key |
+| `AQUADEX_EDITOR_EMAILS` | 편집을 허용할 이메일. 여러 개를 허용할 때는 쉼표로 구분합니다. 값을 비워두면 편집 로그인은 닫힙니다. |
 
 키와 DB 비밀번호는 Vercel 환경 변수에 저장합니다. 실제 값이 든 `.env` 파일은 Git에서 제외됩니다.
 

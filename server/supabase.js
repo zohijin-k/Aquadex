@@ -54,7 +54,7 @@ function privateBucket(origin, key) {
 }
 
 export function supabaseEnvironment(processEnv) {
-  const { DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY } = processEnv;
+  const { DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY, AQUADEX_EDITOR_EMAILS = '' } = processEnv;
   if (![DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY].every(Boolean)) {
     throw new Error('Missing Aquadex server configuration');
   }
@@ -65,10 +65,11 @@ export function supabaseEnvironment(processEnv) {
     idleTimeoutMillis: 10000,
   });
   pool.on('error', error => console.error('Idle database connection failed', error.code));
+  const editorEmails = new Set(AQUADEX_EDITOR_EMAILS.split(',').map(email => email.trim().toLowerCase()).filter(Boolean));
   return {
     pool,
     DB: postgresBinding(pool),
     BUCKET: privateBucket(SUPABASE_URL, SUPABASE_SECRET_KEY),
-    auth: { origin: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY },
+    auth: { origin: SUPABASE_URL, key: SUPABASE_PUBLISHABLE_KEY, editorEmails },
   };
 }
