@@ -209,7 +209,8 @@
 }
 .preview-buttons > * + * { border-inline-start: 1px solid var(--line); }
 .preview-buttons button:disabled { opacity: .45; cursor: default; }
-.preview-buttons button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+.preview-buttons button:hover:not(:disabled) { background: #e4ebe8; }
+.preview-buttons button:focus-visible { outline-offset: -3px; }
 .preview-size output { min-width: 48px; padding: 0 3px; text-align: center; font-size: .82rem; font-weight: 760; font-variant-numeric: tabular-nums; }
 .preview-direction button span {
   width: 15px;
@@ -217,9 +218,8 @@
   background: currentColor;
   clip-path: polygon(0 33%, 53% 33%, 53% 0, 100% 50%, 53% 100%, 53% 67%, 0 67%);
 }
-.preview-direction [data-head='left'] span { rotate: 180deg; }
-.preview-direction [data-head='top'] span { rotate: -90deg; }
-.preview-direction [data-head='bottom'] span { rotate: 90deg; }
+.preview-direction [data-rotate='-90'] span { rotate: 180deg; }
+.preview-direction [data-rotate='180'] span { rotate: -90deg; }
 .registration-body { min-width: 0; }
 .registration-summary { padding-bottom: 11px; border-bottom: 1px solid var(--ink); }
 .registration-summary p { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; color: var(--muted); font-size: .87rem; font-weight: 750; }

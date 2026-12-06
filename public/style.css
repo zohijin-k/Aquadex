@@ -338,6 +338,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   image-rendering: auto;
 }
 .icon-person { --line-icon: url("assets/ui-person.svg"); }
+.icon-settings { background: currentColor; mask: url("assets/ui-settings.svg") center / contain no-repeat; }
 .fullscreen-icon { --line-icon: url("assets/ui-expand.svg"); width: 24px; height: 24px; }
 .fullscreen-icon-exit { --line-icon: url("assets/ui-collapse.svg"); }
 .icon-trash { background-image: url("assets/ui-trash.png"); }
@@ -772,7 +773,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   font-weight: 700;
 }
 .site-menu-panel :is(button, a):hover { background: #e0e8e5; }
-.site-menu-panel .icon-person { width: 26px; height: 26px; }
+.site-menu-panel .icon-settings { width: 26px; height: 26px; }
 .site-menu-panel hr { align-self: center; width: auto; margin: 3px 9px; border: 0; border-top: 1px solid #b7c5c3; }
 @media (max-width: 460px) {
   .site-menu .hamburger-icon { width: 16px; box-shadow: 0 -5px currentColor, 0 5px currentColor; }

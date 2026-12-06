@@ -7,8 +7,8 @@
   <title>개체 추가 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=dcea37598917">
   <link rel="stylesheet" href="lab.css?v=09430c4f4723">
-  <link rel="stylesheet" href="convert.css?v=5bcbce99dbe5">
-  <script type="module" src="convert.js?v=f218ffe91182"></script>
+  <link rel="stylesheet" href="convert.css?v=e8a48ef56c04">
+  <script type="module" src="convert.js?v=019e357c7d78"></script>
 </head>
 <body class="lab-page atlas-page">
   <header class="atlas-shell atlas-bar workshop-bar">
@@ -103,13 +103,11 @@
             <output id="registration-size" aria-live="polite">100%</output>
             <button type="button" data-size-step="5" aria-label="개체 크기 키우기" title="개체 크기 키우기">+</button>
           </div>
-          <div class="preview-buttons preview-direction" role="group" aria-label="사진 속 머리 방향" aria-describedby="head-direction-hint">
-            <button type="button" data-head="left" aria-label="머리가 왼쪽" title="머리가 왼쪽" aria-pressed="false"><span aria-hidden="true"></span></button>
-            <button type="button" data-head="top" aria-label="머리가 위쪽" title="머리가 위쪽" aria-pressed="false"><span aria-hidden="true"></span></button>
-            <button type="button" data-head="bottom" aria-label="머리가 아래쪽" title="머리가 아래쪽" aria-pressed="false"><span aria-hidden="true"></span></button>
-            <button type="button" data-head="right" aria-label="머리가 오른쪽" title="머리가 오른쪽" aria-pressed="false"><span aria-hidden="true"></span></button>
+          <div class="preview-buttons preview-direction" role="group" aria-label="도트 이미지 회전">
+            <button type="button" data-rotate="-90" aria-label="왼쪽으로 90도 회전" title="왼쪽으로 90도 회전"><span aria-hidden="true"></span></button>
+            <button type="button" data-rotate="180" aria-label="180도 회전" title="180도 회전"><span aria-hidden="true"></span></button>
+            <button type="button" data-rotate="90" aria-label="오른쪽으로 90도 회전" title="오른쪽으로 90도 회전"><span aria-hidden="true"></span></button>
           </div>
-          <span id="head-direction-hint" class="visually-hidden">원본 사진에서 머리가 향하는 쪽을 선택하세요. 같은 방향을 한 번 더 누르면 선택이 해제됩니다.</span>
         </fieldset>
       </div>
       <div class="registration-body">

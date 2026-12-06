@@ -1,9 +1,8 @@
 import { mountAquarium } from './aquarium-live.js?v=f09a31d24482';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
-import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=d9b16285ad50';
+import { makeInitialStock, readStock, readViewer } from './specimen-storage.js?v=d9b16285ad50';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=51cef6750719';
 import { mountViewerPhotos } from './viewer-photos.js?v=8021caa2ae26';
 
 const params = new URLSearchParams(location.search);
@@ -12,16 +11,11 @@ const isViewer = viewerToken !== null;
 const isPreview = !isViewer && params.get('preview') === 'catalog';
 const viewerHash = isViewer ? '#' + new URLSearchParams({ view: viewerToken }) : '';
 const viewerPhotos = isViewer ? mountViewerPhotos(viewerToken) : null;
-const researcherButton = document.getElementById('catalog-researcher');
-const researcherProfile = mountResearcherProfile(researcherButton, { demo: isPreview });
 if (isViewer) {
-  researcherButton.hidden = true;
   const robots = document.createElement('meta');
   robots.name = 'robots';
   robots.content = 'noindex';
   document.head.append(robots);
-} else {
-  researcherProfile.show(demoResearcher);
 }
 const cardTemplate = document.getElementById('catalog-card');
 const paginationTemplate = document.getElementById('catalog-pagination');
@@ -33,11 +27,12 @@ const catalogQuery = document.getElementById('catalog-query');
 const catalogClear = document.getElementById('catalog-clear');
 const searchStatus = document.getElementById('catalog-search-status');
 const compare = document.getElementById('compare');
+compare.open = location.hash === '#compare';
 const overviewStatus = document.getElementById('overview-status');
 const overviewScene = compare.querySelector('.tank-overview');
 let overviewInView = false;
 const overview = mountAquarium(overviewScene, {
-  isActive: () => overviewInView,
+  isActive: () => compare.open && overviewInView,
   specimenReturn: 'overview',
   readOnly: isViewer || isPreview,
   showPhotos: viewerPhotos?.show,
@@ -46,6 +41,7 @@ new IntersectionObserver(([entry]) => {
   overviewInView = entry.isIntersecting;
   overview.refresh();
 }).observe(overviewScene);
+compare.addEventListener('toggle', () => overview.refresh());
 let stockRevision = 0;
 let catalogRecords;
 let catalogIsExample = false;
@@ -133,6 +129,15 @@ function renderCatalogPage(group) {
   group.page = Math.max(0, Math.min(group.page, pageCount - 1));
   const start = group.page * catalogPageSize;
   const cards = records.slice(start, start + catalogPageSize).map(record => specimenCard(record, group.highlight));
+  if (cards.length) {
+    // Keep every row of the page in place when the last page has fewer specimens.
+    while (cards.length < catalogPageSize) {
+      const placeholder = cardTemplate.content.firstElementChild.cloneNode(true);
+      placeholder.classList.add('catalog-placeholder');
+      placeholder.setAttribute('aria-hidden', 'true');
+      cards.push(placeholder);
+    }
+  }
   group.grid.replaceChildren(...cards);
   group.empty.hidden = !group.records || records.length > 0;
   group.pagination.hidden = pageCount <= 1;
@@ -214,32 +219,17 @@ async function syncCatalog() {
     catalogStatus.hidden = true;
     return;
   }
-  if (!isViewer) {
-    readAquariumSettings().then(settings => {
-      if (revision === stockRevision) researcherProfile.show(researcherFromSettings(settings));
-    }).catch(() => {
-      if (revision === stockRevision) researcherProfile.show(demoResearcher);
-    });
-  }
   try {
     const shared = isViewer ? await readViewer(viewerToken) : null;
     const stock = shared ? shared.stock : await readStock();
     if (revision !== stockRevision) return;
-    if (shared) {
-      viewerPhotos.sync(stock);
-      researcherProfile.show(shared.researcher);
-      researcherButton.hidden = false;
-    }
+    if (shared) viewerPhotos.sync(stock);
     showCatalog(stock);
     renderOverview(stock);
     catalogStatus.hidden = true;
   } catch (error) {
     if (revision !== stockRevision) return;
-    if (isViewer) {
-      viewerPhotos.sync();
-      researcherProfile.close();
-      researcherButton.hidden = true;
-    }
+    viewerPhotos?.sync();
     showCatalog();
     compare.hidden = true;
     overview.renderStock(makeInitialStock());

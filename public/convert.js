@@ -1,4 +1,4 @@
-import { faceLeft, findPhotoCutout, subjectPixels, renderSprite, renderPixelPhoto, readPhoto } from './sprite-renderer.js?v=e50bc5b7f995';
+import { findPhotoCutout, subjectPixels, renderSprite, renderPixelPhoto, readPhoto } from './sprite-renderer.js?v=e50bc5b7f995';
 import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
@@ -25,7 +25,7 @@ const registrationDot = document.getElementById('registration-dot');
 const previewControls = document.getElementById('registration-preview-controls');
 const sizeValue = document.getElementById('registration-size');
 const sizeButtons = [...previewControls.querySelectorAll('[data-size-step]')];
-const directionButtons = [...previewControls.querySelectorAll('[data-head]')];
+const rotationButtons = [...previewControls.querySelectorAll('[data-rotate]')];
 const detailInput = document.getElementById('detail-photo');
 const fields = registration.elements;
 const nameFields = [fields.name, fields.scientific];
@@ -39,10 +39,8 @@ const originalContext = original.getContext('2d', { willReadFrequently: true });
 const resultContext = sprite.getContext('2d');
 let serial = 0;
 let active = null;
-let headDirection = 'none';
+let rotation = 0;
 let displaySize = normalizeDisplaySize();
-let previewSource = '';
-let previewRevision = 0;
 let pendingPhoto = null;
 let frame = 0;
 let brush = 0;
@@ -198,7 +196,7 @@ async function convert(file) {
   const id = ++serial;
   active = null;
   pendingPhoto = null;
-  headDirection = 'none';
+  rotation = 0;
   displaySize = normalizeDisplaySize();
   setBrush(0);
   syncCutoutControls();
@@ -378,14 +376,19 @@ function showRegistrationSize() {
   }
 }
 
-async function showRegistrationDirection() {
-  const revision = ++previewRevision;
-  const source = previewSource;
-  for (const button of directionButtons) {
-    button.setAttribute('aria-pressed', String(button.dataset.head === headDirection));
-  }
-  const image = await faceLeft(source, headDirection).catch(() => source);
-  if (revision === previewRevision && !registration.hidden) registrationDot.src = image;
+function registrationSprite() {
+  if (rotation === 0) return sprite.toDataURL('image/png');
+
+  const canvas = document.createElement('canvas');
+  const sideways = rotation === 90 || rotation === 270;
+  canvas.width = sideways ? sprite.height : sprite.width;
+  canvas.height = sideways ? sprite.width : sprite.height;
+  const context = canvas.getContext('2d');
+  context.imageSmoothingEnabled = false;
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.rotate(rotation * Math.PI / 180);
+  context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
+  return canvas.toDataURL('image/png');
 }
 
 for (const button of sizeButtons) {
@@ -395,11 +398,10 @@ for (const button of sizeButtons) {
   });
 }
 
-for (const button of directionButtons) {
+for (const button of rotationButtons) {
   button.addEventListener('click', () => {
-    const direction = button.dataset.head;
-    headDirection = headDirection === direction ? 'none' : direction;
-    showRegistrationDirection();
+    rotation = (rotation + Number(button.dataset.rotate) + 360) % 360;
+    registrationDot.src = registrationSprite();
   });
 }
 
@@ -407,10 +409,8 @@ function showInformation(enabled) {
   photoStep.hidden = enabled;
   registration.hidden = !enabled;
   if (enabled) {
-    previewSource = sprite.toDataURL('image/png');
-    registrationDot.src = previewSource;
+    registrationDot.src = registrationSprite();
     showRegistrationSize();
-    showRegistrationDirection();
     stepPhoto.removeAttribute('aria-current');
     stepInformation.setAttribute('aria-current', 'step');
     document.getElementById('registration-title').focus();
@@ -456,7 +456,7 @@ registration.addEventListener('submit', async event => {
   const useOriginal = fields.detailMode.value === 'original';
   const detailFile = detailInput.files[0];
   const selected = tankPicker.value;
-  const dots = sprite.toDataURL('image/png');
+  const dots = registrationSprite();
   const originalPhoto = active.photo;
   saving = true;
   place.disabled = previous.disabled = tankPicker.disabled = uploader.disabled = registrationFields.disabled = previewControls.disabled = true;
@@ -472,7 +472,7 @@ registration.addEventListener('submit', async event => {
       }
     }
     const { tank, id } = await savePhotoSpecimen(selected, dots, originalPhoto, {
-      ...details, detailPhoto, useOriginal, headDirection, displaySize,
+      ...details, detailPhoto, useOriginal, displaySize,
     });
     window.location.replace('./?' + new URLSearchParams({ tank, added: id }));
     return;

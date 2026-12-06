@@ -55,10 +55,29 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.locator('#continue-registration').click();
   const registrationDot = owner.locator('#registration-dot');
   const originalDot = await registrationDot.getAttribute('src');
-  const direction = owner.getByRole('button', { name: '머리가 위쪽' });
-  await direction.click();
-  await owner.waitForFunction(source => document.getElementById('registration-dot').getAttribute('src') !== source, originalDot);
-  assert.equal(await direction.getAttribute('aria-pressed'), 'true');
+  const dimensions = () => registrationDot.evaluate(async image => {
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  });
+  const [originalWidth, originalHeight] = await dimensions();
+  assert.notEqual(originalWidth, originalHeight);
+  const rotateLeft = owner.getByRole('button', { name: '왼쪽으로 90도 회전' });
+  const rotateRight = owner.getByRole('button', { name: '오른쪽으로 90도 회전' });
+  const turnAround = owner.getByRole('button', { name: '180도 회전' });
+  await rotateLeft.click();
+  const leftDot = await registrationDot.getAttribute('src');
+  assert.deepEqual(await dimensions(), [originalHeight, originalWidth]);
+  await rotateRight.click();
+  assert.equal(await registrationDot.getAttribute('src'), originalDot);
+  await turnAround.click();
+  assert.notEqual(await registrationDot.getAttribute('src'), originalDot);
+  assert.deepEqual(await dimensions(), [originalWidth, originalHeight]);
+  await turnAround.click();
+  assert.equal(await registrationDot.getAttribute('src'), originalDot);
+  await rotateRight.click();
+  const rightDot = await registrationDot.getAttribute('src');
+  assert.notEqual(rightDot, leftDot);
+  assert.deepEqual(await dimensions(), [originalHeight, originalWidth]);
   const width = (await registrationDot.boundingBox()).width;
   await owner.getByRole('button', { name: '개체 크기 키우기' }).click();
   assert.equal(await owner.locator('#registration-size').textContent(), '105%');
@@ -70,9 +89,9 @@ test('two independent browsers can sign in, register a photo and reopen the same
     new URL(request.url()).pathname === '/api/specimens' && request.method() === 'POST');
   await owner.locator('#place-specimen').click();
   const savedFields = (await registrationRequest).postDataJSON();
-  assert.equal(savedFields.headDirection, 'top');
+  assert.equal(savedFields.headDirection, 'none');
   assert.equal(savedFields.displaySize, 105);
-  assert.equal(savedFields.sprite, originalDot);
+  assert.equal(savedFields.sprite, rightDot);
   await owner.waitForURL('**/?tank=freshwater**');
   await owner.locator('#tank-freshwater a.creature-link').waitFor();
   await owner.getByRole('button', { name: '연구자', exact: true }).waitFor();
@@ -107,6 +126,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await otherAccount.locator('#unknown-specimen').waitFor();
 
   await owner.locator('#tank-menu summary').click();
+  await owner.locator('#mine-link .icon-settings').waitFor();
   await owner.getByRole('link', { name: '마이페이지' }).click();
   const researcherCard = owner.locator('#mine-researcher-card');
   await researcherCard.getByRole('heading', { name: '연구자', exact: true }).waitFor();
@@ -150,12 +170,8 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.match(savedAvatar, /^data:image\/webp;base64,/);
   assert.equal(await researcherCard.getByRole('link', { name: '웹사이트' }).getAttribute('href'), 'https://example.test/');
   await owner.getByRole('link', { name: '표본 도감' }).click();
-  const catalogUrl = owner.url();
-  await owner.getByRole('button', { name: '연구자', exact: true }).click();
-  const ownProfile = owner.getByRole('dialog', { name: '테스트 연구자' });
-  await ownProfile.waitFor();
-  assert.equal(owner.url(), catalogUrl);
-  await ownProfile.getByRole('button', { name: '연구자 정보 닫기' }).click();
+  assert.equal(await owner.getByRole('button', { name: '연구자', exact: true }).count(), 0);
+  await owner.locator('#catalog-mine .icon-settings').waitFor();
   await owner.getByRole('link', { name: '마이페이지' }).click();
   await owner.locator('#mine-share-toggle').click();
   await owner.locator('#mine-share-url').waitFor({ state: 'visible' });
@@ -204,7 +220,9 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.equal(await visitor.getByRole('link', { name: '개체 추가' }).count(), 0);
   assert.equal(await visitor.locator('#catalog-mine').count(), 0);
   assert.equal(await visitor.locator('.catalog-specimen[href]').count(), 0);
-  const sharedOverview = visitor.getByRole('region', { name: '수조 한 번에 보기' });
+  const sharedOverview = visitor.locator('#compare');
+  assert.equal(await sharedOverview.locator('.tank-overview').isVisible(), false);
+  await sharedOverview.locator('summary').click();
   await sharedOverview.getByRole('button', { name: '테스트 줄새우 사진 보기' }).click();
   await dialog.getByRole('img', { name: '테스트 줄새우 표본 사진 1' }).waitFor();
   assert.equal(await visitor.getByText('비공개 동정 기록').count(), 0);
@@ -313,15 +331,20 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.getByRole('link', { name: '표본 도감' }).click();
   assert.equal(await page.locator('.catalog-nav .hamburger-icon').count(), 0);
   assert.equal(await page.locator('#catalog-mine').count(), 0);
-  const overview = page.getByRole('region', { name: '수조 한 번에 보기' });
+  assert.equal(await page.getByRole('button', { name: '연구자', exact: true }).count(), 0);
+  const overview = page.locator('#compare');
+  const conversion = page.locator('#engine');
+  assert.equal(await overview.locator('.tank-overview').isVisible(), false);
+  assert.equal(await conversion.locator('.section-copy').isVisible(), false);
+  await overview.locator('summary').click();
   for (const name of ['담수 수조', '기수 수조', '해수 수조']) {
     await overview.getByRole('region', { name, exact: true }).locator('.creature-link').first().waitFor();
   }
-  await page.getByRole('heading', { name: '사진 변환 방식' }).waitFor();
+  await overview.locator('summary').click();
+  assert.equal(await overview.locator('.tank-overview').isVisible(), false);
+  await conversion.locator('summary').click();
+  await conversion.locator('.section-copy').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
-  await page.getByRole('button', { name: '연구자', exact: true }).click();
-  await profile.getByText('EVOSYS LAB · JBNU', { exact: true }).waitFor();
-  await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();
   await page.goto(origin + '/mine.html?preview=account&back=lab&from=marine');
   await page.waitForURL(url => url.pathname === '/lab.html' && url.searchParams.get('preview') === 'catalog');
   assert.equal(new URL(page.url()).searchParams.get('from'), 'marine');
@@ -330,21 +353,32 @@ test('logged-out demo animates distinct specimens across all three tanks without
   const freshwater = page.getByRole('region', { name: '담수', exact: true });
   const juvenile = freshwater.getByRole('link', { name: /두드럭징거미새우 \(어린 개체\)/ });
   const pagination = freshwater.getByRole('navigation', { name: '담수 도감 페이지' });
-  const cardSizes = () => page.locator('.catalog-grid .card').evaluateAll(cards => cards.map(card => {
-    const { width, height } = card.getBoundingClientRect();
+  const sizes = selector => page.locator(selector).evaluateAll(elements => elements.map(element => {
+    const { width, height } = element.getBoundingClientRect();
     return { width, height };
   }));
+  const cardSizes = () => sizes('.catalog-grid .card:not(.catalog-placeholder)');
   await page.getByText('예시 표본', { exact: true }).waitFor();
   assert.equal(await juvenile.count(), 0);
-  const firstPageSizes = await cardSizes();
+  for (const width of [390, 1100]) {
+    await page.setViewportSize({ width, height: 800 });
+    const firstPageCards = await cardSizes();
+    const firstPageColumns = await sizes('.catalog-section');
+    const paginationY = await pagination.evaluate(element => element.offsetTop);
+    await pagination.getByRole('button', { name: '다음', exact: true }).click();
+    await pagination.getByText('2 / 2', { exact: true }).waitFor();
+    await juvenile.waitFor();
+    assert.deepEqual(await sizes('.catalog-section'), firstPageColumns);
+    assert.equal(await pagination.evaluate(element => element.offsetTop), paginationY);
+    for (const size of [...firstPageCards, ...await cardSizes()]) {
+      assert.ok(Math.abs(size.width - firstPageCards[0].width) < .05);
+      assert.ok(Math.abs(size.height - firstPageCards[0].height) < .05);
+    }
+    await pagination.getByRole('button', { name: '이전', exact: true }).click();
+  }
+  const [expectedSize] = await cardSizes();
   await pagination.getByRole('button', { name: '다음', exact: true }).click();
   await pagination.getByText('2 / 2', { exact: true }).waitFor();
-  await juvenile.waitFor();
-  const expectedSize = firstPageSizes[0];
-  for (const size of [...firstPageSizes, ...await cardSizes()]) {
-    assert.ok(Math.abs(size.width - expectedSize.width) < .05);
-    assert.ok(Math.abs(size.height - expectedSize.height) < .05);
-  }
   await search.fill(' ');
   await pagination.getByText('1 / 2', { exact: true }).waitFor();
   assert.equal(await juvenile.count(), 0);

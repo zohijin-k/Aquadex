@@ -236,6 +236,7 @@ html:has(.catalog-page) { scrollbar-gutter: stable; }
 .catalog-page .catalog-grid .card {
   padding: 0; border: 2px solid #1e292d; border-radius: 8px; background: #fff;
 }
+.catalog-placeholder { visibility: hidden; }
 .catalog-page .catalog-specimen { display: block; padding: 0; border-radius: 0; }
 .catalog-page .catalog-specimen[href]:hover, .catalog-page .catalog-photo-card:hover { background: #f9fbfa; }
 .catalog-page .catalog-grid .sprite-preview {
@@ -277,8 +278,7 @@ html:has(.catalog-page) { scrollbar-gutter: stable; }
   .catalog-pagination { gap: 3px; }
   .catalog-pagination button { width: 25px; min-height: 30px; }
   .catalog-page-number { min-width: 0; font-size: .68rem; }
-  .catalog-nav :is(button, a) { font-size: .8rem; }
-  .catalog-nav a { min-height: 36px; padding-inline: 6px; }
+  .catalog-nav .action-link { min-height: 36px; padding-inline: 6px; font-size: .8rem; }
 }
 
 .catalog-page .catalog-reference {
@@ -288,7 +288,8 @@ html:has(.catalog-page) { scrollbar-gutter: stable; }
   border-radius: 10px;
   background: var(--surface);
 }
-.catalog-reference h2 { margin: 0 0 9px; color: var(--ink); font-size: 1.08rem; }
+.catalog-reference summary { color: var(--ink); cursor: pointer; font-size: 1.08rem; font-weight: 750; }
+.catalog-reference[open] summary { margin-bottom: 9px; }
 .catalog-reference .section-copy { margin-bottom: 0; }
 
 @media (max-width: 460px) {
