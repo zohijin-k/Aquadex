@@ -279,6 +279,74 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.equal(await researcherCard.isVisible(), false);
 });
 
+test('shared catalog photos fit the dialog across photo shapes and viewport sizes', { timeout: 30_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const page = await browser.newPage();
+  const specimen = {
+    id: 'photo-layout-specimen',
+    revision: 'photo-layout-test',
+    sprite: '/assets/specimens/paucidens.png',
+    photoCount: 2,
+    details: { name: '테스트 줄새우', scientific: 'Palaemon'.repeat(8) },
+  };
+  const photos = [
+    new URL('../public/assets/freshwater.webp', import.meta.url),
+    new URL('../public/assets/photos/paucidens-wu-2019-fig3.jpg', import.meta.url),
+  ];
+  await page.route(origin + '/api/viewer', route => route.fulfill({
+    json: { stock: { freshwater: [specimen], brackish: [], marine: [] } },
+  }));
+  await page.route(origin + '/api/viewer/photos/**', route => {
+    const index = Number(new URL(route.request().url()).pathname.split('/').at(-1));
+    return route.fulfill({ path: fileURLToPath(photos[index]) });
+  });
+
+  await page.goto(origin + '/lab.html#view=' + 'a'.repeat(32));
+  const openPhotos = page.getByRole('button', { name: '테스트 줄새우 사진 보기' });
+  const dialog = page.getByRole('dialog', { name: '테스트 줄새우' });
+  const closePhotos = dialog.getByRole('button', { name: '사진 닫기' });
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 640, height: 360 }]) {
+    await page.setViewportSize(viewport);
+    await openPhotos.click();
+    const images = dialog.getByRole('img');
+    await images.nth(1).waitFor();
+    const layout = await dialog.evaluate(async modal => {
+      const gallery = modal.querySelector('.viewer-photo-gallery');
+      const images = [...gallery.querySelectorAll('img')];
+      await Promise.all(images.map(image => image.decode()));
+      return {
+        modal: modal.getBoundingClientRect().toJSON(),
+        hasHorizontalScroll: modal.scrollWidth > modal.clientWidth || gallery.scrollWidth > gallery.clientWidth,
+        galleryScrolls: gallery.scrollHeight > gallery.clientHeight,
+        photos: images.map(image => ({
+          ratio: image.width / image.height,
+          originalRatio: image.naturalWidth / image.naturalHeight,
+          fitsWidth: image.width <= gallery.clientWidth,
+        })),
+      };
+    });
+    const { x, y, width, height } = layout.modal;
+    assert.ok(Math.abs(x + width / 2 - viewport.width / 2) < 1);
+    assert.ok(Math.abs(y + height / 2 - viewport.height / 2) < 1);
+    assert.ok(x >= 0 && y >= 0 && x + width <= viewport.width && y + height <= viewport.height);
+    assert.equal(layout.hasHorizontalScroll, false);
+    assert.ok(layout.photos[0].originalRatio > 1 && layout.photos[1].originalRatio < 1);
+    for (const photo of layout.photos) {
+      assert.ok(photo.fitsWidth);
+      assert.ok(Math.abs(photo.ratio - photo.originalRatio) < .02);
+    }
+    if (viewport.height === 360) {
+      assert.equal(layout.galleryScrolls, true);
+      const closeTop = (await closePhotos.boundingBox()).y;
+      await dialog.locator('.viewer-photo-gallery').evaluate(gallery => { gallery.scrollTop = gallery.scrollHeight; });
+      assert.equal((await closePhotos.boundingBox()).y, closeTop);
+    }
+    await closePhotos.click();
+    await dialog.waitFor({ state: 'hidden' });
+  }
+});
+
 test('logged-out demo animates distinct specimens across all three tanks without API requests', { timeout: 45_000 }, async t => {
   const { origin, apiRequests } = await startFixture(t);
   const browser = await openBrowser(t);

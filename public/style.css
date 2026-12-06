@@ -433,17 +433,23 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   background: transparent;
 }
 .viewer-photo-dialog {
-  width: min(40rem, calc(100% - 24px));
-  max-height: calc(100% - 24px);
-  padding: 16px;
+  position: fixed;
+  inset: 0;
+  width: 36rem;
+  max-width: calc(100% - 24px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: clamp(10px, 2vw, 16px);
   border: 2px solid var(--ink);
-  border-radius: var(--radius);
+  border-radius: 8px;
   color: var(--ink);
   background: var(--surface);
 }
+.viewer-photo-dialog[open] { display: flex; flex-direction: column; }
 .viewer-photo-dialog::backdrop { background: #102225b8; }
-.viewer-photo-dialog header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
-.viewer-photo-dialog h2 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+.viewer-photo-dialog header { display: flex; flex: none; justify-content: space-between; align-items: start; gap: 12px; }
+.viewer-photo-dialog header > div { min-width: 0; overflow-wrap: anywhere; }
+.viewer-photo-dialog h2 { margin: 0; font-size: 1.2rem; }
 .researcher-trigger { gap: 7px; min-height: 46px; padding-inline: 10px; cursor: pointer; }
 .researcher-trigger .icon-person { width: 24px; height: 24px; }
 @font-face {
@@ -581,9 +587,25 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   color: inherit;
   font: 13px/1.4 "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
 }
-.viewer-photo-gallery { display: grid; gap: 12px; }
+.viewer-photo-gallery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  justify-items: center;
+  gap: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .viewer-photo-gallery:not(:empty) { margin-top: 12px; }
-.viewer-photo-gallery img { max-height: 58vh; object-fit: contain; image-rendering: auto; }
+.viewer-photo-gallery img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(55dvh, 30rem);
+  object-fit: contain;
+  image-rendering: auto;
+}
 .tank-page .controls {
   display: flex;
   flex-wrap: nowrap;
