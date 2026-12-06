@@ -2,6 +2,8 @@
 
 **표본 사진을 움직이는 도트 개체로 바꾸는 나만의 수조 도감**
 
+![Aquadex 메인 화면](docs/screenshots/freshwater.jpg)
+
 ## 서비스 소개
 
 Aquadex는 표본 사진을 도트로 바꾸고, 개체를 담수·기수·해수 수조에 넣어 관찰하는 웹앱입니다. 수조에서 헤엄치는 개체를 누르면 사진, 학명, 분류, 동정 포인트를 기록한 표본 카드가 열립니다. 꾸민 수조는 관람 링크로 공유할 수 있습니다.
@@ -19,15 +21,9 @@ Aquadex는 표본 사진을 도트로 바꾸고, 개체를 담수·기수·해�
 
 ## 실행 화면
 
-### 담수 수조
-
-![새우와 게가 있는 My Aquadex 담수 수조](docs/screenshots/freshwater.jpg)
-
-### 기수·해수 수조
-
-| 기수 수조 | 해수 수조 |
-| :---: | :---: |
-| ![기수 수조](docs/screenshots/brackish.jpg) | ![해수 수조](docs/screenshots/marine.jpg) |
+| 담수 수조 | 기수 수조 | 해수 수조 |
+| :---: | :---: | :---: |
+| ![담수 수조](docs/screenshots/freshwater.jpg) | ![기수 수조](docs/screenshots/brackish.jpg) | ![해수 수조](docs/screenshots/marine.jpg) |
 
 ### 마이페이지
 
