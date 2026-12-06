@@ -1,9 +1,9 @@
 import { clamp, placeActor, steerActors } from './aquarium-spacing.js?v=9f36b8d0b834';
 import { normalizeDisplaySize, populationScale } from './display-size.js?v=3b5f6a53fcea';
-import { faceLeft } from './sprite-renderer.js?v=e50bc5b7f995';
+import { faceLeft } from './sprite-renderer.js?v=32f9984f34f5';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
 
-export function mountAquarium(aquarium, { isActive = () => true, specimenReturn, readOnly = false, showPhotos } = {}) {
+export function mountAquarium(aquarium, { isActive = () => true, specimenReturn, readOnly = false, showPhotos, specimenHref } = {}) {
   const initialAspect = parseFloat(getComputedStyle(aquarium).getPropertyValue('--tank-aspect')) || 1.5;
   const tanks = Object.entries(tankNames).map(([key, name]) => ({
     key,
@@ -120,7 +120,8 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       const y = swimmer ? clamp(baseHeight + row * rowHeight + randomBetween(0, 4), low, high) : randomBetween(low, high);
       const heading = x < 50 ? 1 : -1;
       const opensPhotos = readOnly && showPhotos && record.photoCount > 0;
-      const link = document.createElement(opensPhotos ? 'button' : readOnly ? 'span' : 'a');
+      const passive = readOnly && !specimenHref;
+      const link = document.createElement(opensPhotos ? 'button' : passive ? 'span' : 'a');
       link.style.visibility = 'hidden';
       link.className = 'creature-link';
       if (opensPhotos) {
@@ -129,14 +130,18 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
         link.title = specimenName(record) + ' 사진 보기';
         link.setAttribute('aria-label', link.title);
         link.addEventListener('click', () => showPhotos(record));
-      } else if (readOnly) {
+      } else if (passive) {
         link.setAttribute('role', 'img');
         link.setAttribute('aria-label', specimenName(record));
       } else {
         link.setAttribute('aria-label', specimenName(record) + ' 상세 보기');
-        const params = new URLSearchParams({ from: key, id: record.id });
-        if (specimenReturn) params.set('return', specimenReturn);
-        link.href = 'specimen.html?' + params;
+        if (specimenHref) {
+          link.href = specimenHref(record, key);
+        } else {
+          const params = new URLSearchParams({ from: key, id: record.id });
+          if (specimenReturn) params.set('return', specimenReturn);
+          link.href = 'specimen.html?' + params;
+        }
       }
       link.style.setProperty('--actor-x', x + '%');
       if (swimmer) link.style.setProperty('--actor-turn', heading > 0 ? '180deg' : '0deg');

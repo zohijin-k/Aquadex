@@ -1,4 +1,4 @@
-import { findPhotoCutout, subjectPixels, renderSprite, renderPixelPhoto, readPhoto } from './sprite-renderer.js?v=e50bc5b7f995';
+import { findPhotoCutout, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=32f9984f34f5';
 import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
@@ -377,18 +377,7 @@ function showRegistrationSize() {
 }
 
 function registrationSprite() {
-  if (rotation === 0) return sprite.toDataURL('image/png');
-
-  const canvas = document.createElement('canvas');
-  const sideways = rotation === 90 || rotation === 270;
-  canvas.width = sideways ? sprite.height : sprite.width;
-  canvas.height = sideways ? sprite.width : sprite.height;
-  const context = canvas.getContext('2d');
-  context.imageSmoothingEnabled = false;
-  context.translate(canvas.width / 2, canvas.height / 2);
-  context.rotate(rotation * Math.PI / 180);
-  context.drawImage(sprite, -sprite.width / 2, -sprite.height / 2);
-  return canvas.toDataURL('image/png');
+  return rotation ? rotateSprite(sprite, rotation) : sprite.toDataURL('image/png');
 }
 
 for (const button of sizeButtons) {

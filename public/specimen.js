@@ -1,16 +1,19 @@
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
-import { findPhotoCutout, readPhoto, renderPixelPhoto, renderSprite } from './sprite-renderer.js?v=e50bc5b7f995';
+import { findPhotoCutout, readPhoto, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=32f9984f34f5';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=61c803f87555';
-import { encodePhoto, readStock, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
+import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
+import { readViewerPhoto } from './viewer-photos.js?v=b1f0f12e4bd6';
 
 const get = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
+const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
+const isViewer = viewerToken !== null;
 const key = params.get('species');
 const from = params.get('from');
 const returnTank = params.get('tank');
-const isCatalogPreview = params.get('preview') === 'catalog';
-const fromMine = params.get('return') === 'mine' && Object.hasOwn(tankNames, from);
+const isCatalogPreview = !isViewer && params.get('preview') === 'catalog';
+const fromMine = !isViewer && params.get('return') === 'mine' && Object.hasOwn(tankNames, from);
 const home = get('specimen-home');
 const catalogLink = get('specimen-lab');
 const feedback = get('specimen-status');
@@ -37,6 +40,18 @@ let afterRemoval = home.href;
 if (params.get('return') === 'overview') catalogLink.hash = 'compare';
 if (params.get('return') === 'catalog') afterRemoval = catalogLink.href;
 
+if (isViewer) {
+  const hash = new URLSearchParams({ view: viewerToken });
+  home.hash = catalogLink.hash = hash;
+  const robots = document.createElement('meta');
+  robots.name = 'robots';
+  robots.content = 'noindex';
+  document.head.append(robots);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+  });
+}
+
 if (fromMine) {
   const destination = new URLSearchParams();
   const mineTank = params.get('mineTank');
@@ -54,12 +69,15 @@ async function showSpecimen() {
   const id = params.get('id') ?? (legacy ? 'legacy-marine' : null);
   let stock;
   let record;
-  if (id && Object.hasOwn(tankNames, from)) {
+  if (isViewer) {
+    const shared = await readViewer(viewerToken);
+    if (id && Object.hasOwn(tankNames, from)) record = shared.stock[from].find(item => item.revision === id);
+  } else if (id && Object.hasOwn(tankNames, from)) {
     stock = isCatalogPreview ? catalogPreviewStock() : await readStock();
     record = stock[from].find(item => item.id === id);
   }
   const species = record?.species ?? key;
-  const entry = Object.hasOwn(speciesCatalog, species) ? speciesCatalog[species] : null;
+  const entry = !isViewer && Object.hasOwn(speciesCatalog, species) ? speciesCatalog[species] : null;
   const details = record?.details;
   if ((id && !record) || (!entry && !details)) {
     get('unknown-specimen').hidden = false;
@@ -94,7 +112,7 @@ async function showSpecimen() {
   }
   get('detail-stage').dataset.water = water;
   get('edit-stage').dataset.water = water;
-  const editable = Boolean(record) && !isCatalogPreview;
+  const editable = Boolean(record) && !isViewer && !isCatalogPreview;
   get('identity-section').hidden = !editable && !traits.length;
   for (const trait of traits.length || !editable ? traits : ['—']) {
     const point = document.createElement('li');
@@ -134,6 +152,16 @@ async function showSpecimen() {
     setupRecord(record, { name: localName, scientific, taxonomy, traits }, gallery, stock);
   }
   get('specimen-record').hidden = false;
+  if (isViewer && record.photoCount) {
+    get('photo-section').hidden = false;
+    feedback.textContent = '표본 사진을 불러오는 중이에요.';
+    const photos = await Promise.allSettled(Array.from({ length: record.photoCount }, (_, index) =>
+      readViewerPhoto(viewerToken, record.revision, index)));
+    for (const [index, photo] of photos.entries()) {
+      if (photo.status === 'fulfilled') album.append(photoButton(URL.createObjectURL(photo.value), name, index));
+    }
+    feedback.textContent = photos.some(photo => photo.status === 'rejected') ? '일부 표본 사진을 불러오지 못했어요.' : '';
+  }
   if (editable && params.get('edit') === '1') {
     const clean = new URL(location.href);
     clean.searchParams.delete('edit');
@@ -259,6 +287,7 @@ function setupRecord(record, details, gallery, stock) {
   const specimenLabel = details.name || details.scientific;
   const originalGallery = gallery.map((url, index) => ({ url, index }));
   let replacement;
+  let rotation;
   let draftGallery;
   let draftSize;
   let busy = false;
@@ -344,7 +373,6 @@ function setupRecord(record, details, gallery, stock) {
     }
     form.hidden = !editing;
     display.hidden = editing;
-    get('edit-actions').hidden = !editing;
     home.hidden = editing;
     catalogLink.hidden = editing;
     announce('', feedback);
@@ -355,6 +383,7 @@ function setupRecord(record, details, gallery, stock) {
       fields.name.setCustomValidity('');
       draftSize = normalizeDisplaySize(record.displaySize);
       replacement = undefined;
+      rotation = 0;
       editorSprite.src = record.sprite;
       const currentSprite = get('specimen-dots');
       const edge = Math.max(currentSprite.naturalWidth, currentSprite.naturalHeight) || 160;
@@ -417,6 +446,26 @@ function setupRecord(record, details, gallery, stock) {
     renderEditorSize(draftSize);
   });
 
+  get('editor-rotation').addEventListener('click', async event => {
+    const button = event.target.closest('[data-rotate]');
+    if (busy || !button) return;
+    const nextRotation = (rotation + Number(button.dataset.rotate) + 360) % 360;
+    const source = replacement ?? record.sprite;
+    const image = new Image();
+    image.src = source;
+    setBusy(true);
+    try {
+      await image.decode();
+      editorSprite.src = nextRotation ? rotateSprite(image, nextRotation) : source;
+      rotation = nextRotation;
+    } catch {
+      announce('도트 이미지를 회전하지 못했어요.');
+    } finally {
+      setBusy(false);
+      button.focus({ preventScroll: true });
+    }
+  });
+
   remove.addEventListener('click', async () => {
     if (!window.confirm('이 개체와 등록한 사진을 삭제할까요?')) return;
     setBusy(true);
@@ -456,6 +505,7 @@ function setupRecord(record, details, gallery, stock) {
       canvas.height = dots.height;
       canvas.getContext('2d').putImageData(dots, 0, 0);
       replacement = canvas.toDataURL('image/png');
+      rotation = 0;
       editorSprite.src = replacement;
       announce(hasCutout ? '새 도트를 확인한 뒤 저장해 주세요.' : '배경을 포함해 도트를 만들었어요. 미리보기를 확인해 주세요.');
     } catch {
@@ -481,7 +531,8 @@ function setupRecord(record, details, gallery, stock) {
     }
     const taxonomy = readTaxonomy();
     const traits = fields.traits.value.split('\n').map(value => value.trim()).filter(Boolean);
-    const headDirection = record.headDirection;
+    const headDirection = rotation ? 'none' : record.headDirection;
+    const sprite = rotation ? editorSprite.getAttribute('src') : replacement;
     const displaySize = draftSize;
     setBusy(true);
     announce('변경 사항을 저장하는 중입니다.');
@@ -492,7 +543,7 @@ function setupRecord(record, details, gallery, stock) {
       }
       await updatePhotoSpecimen(record, {
         name, scientific, taxonomy, traits, headDirection, displaySize, gallery,
-      }, replacement);
+      }, sprite);
       location.reload();
     } catch (error) {
       announce(error.message || '변경 사항을 저장하지 못했어요.');

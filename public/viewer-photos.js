@@ -1,3 +1,12 @@
+export async function readViewerPhoto(token, revision, index, signal) {
+  const response = await fetch(`/api/viewer/photos/${revision}/${index}`, {
+    cache: 'no-store', credentials: 'omit', signal,
+    headers: { 'X-Aquadex-Viewer': token },
+  });
+  if (!response.ok) throw new Error('표본 사진을 불러오지 못했어요.');
+  return response.blob();
+}
+
 export function mountViewerPhotos(token, parent = document.body) {
   const dialog = document.createElement('dialog');
   dialog.id = 'viewer-photo-dialog';
@@ -10,7 +19,7 @@ export function mountViewerPhotos(token, parent = document.body) {
         <i id="viewer-photo-scientific"></i>
       </div>
       <form method="dialog">
-        <button class="pixel-outline pixel-icon-button" type="submit" aria-label="사진 닫기" autofocus>×</button>
+        <button class="photo-dialog-close" type="submit" aria-label="사진 닫기" autofocus>×</button>
       </form>
     </header>
     <p id="viewer-photo-status" role="status" hidden></p>
@@ -49,14 +58,8 @@ export function mountViewerPhotos(token, parent = document.body) {
 
     const request = new AbortController();
     activeRequest = request;
-    const photos = await Promise.allSettled(Array.from({ length: record.photoCount }, async (_, index) => {
-      const response = await fetch(`/api/viewer/photos/${record.revision}/${index}`, {
-        cache: 'no-store', credentials: 'omit', signal: request.signal,
-        headers: { 'X-Aquadex-Viewer': token },
-      });
-      if (!response.ok) throw new Error('표본 사진을 불러오지 못했어요.');
-      return response.blob();
-    }));
+    const photos = await Promise.allSettled(Array.from({ length: record.photoCount }, (_, index) =>
+      readViewerPhoto(token, record.revision, index, request.signal)));
     if (request.signal.aborted || !dialog.open) return;
 
     for (const [index, photo] of photos.entries()) {

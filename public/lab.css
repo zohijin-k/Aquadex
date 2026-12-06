@@ -131,10 +131,8 @@
 .catalog-grid .sprite-preview { aspect-ratio: 1.48; border-radius: 3px; }
 .catalog-grid .card-copy { padding: 0; }
 .catalog-specimen h3 { color: var(--ink); font-size: 1.05rem; }
-.catalog-specimen[href]:hover h3, .catalog-photo-card:hover h3 { text-decoration: underline; text-underline-offset: .2em; }
-.catalog-grid :is(a, .catalog-photo-trigger):focus-visible { outline-offset: -2px; }
-.catalog-photo-card { position: relative; }
-.catalog-photo-trigger { position: absolute; inset: 0; width: 100%; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+.catalog-specimen[href]:hover h3 { text-decoration: underline; text-underline-offset: .2em; }
+.catalog-grid a:focus-visible { outline-offset: -2px; }
 @media (max-width: 690px) {
   .catalog-groups { grid-template-columns: 1fr; gap: 4px; }
 }
@@ -238,7 +236,7 @@ html:has(.catalog-page) { scrollbar-gutter: stable; }
 }
 .catalog-placeholder { visibility: hidden; }
 .catalog-page .catalog-specimen { display: block; padding: 0; border-radius: 0; }
-.catalog-page .catalog-specimen[href]:hover, .catalog-page .catalog-photo-card:hover { background: #f9fbfa; }
+.catalog-page .catalog-specimen[href]:hover { background: #f9fbfa; }
 .catalog-page .catalog-grid .sprite-preview {
   position: relative; overflow: hidden; aspect-ratio: 1.63; border-radius: 0; border-bottom: 2px solid #1e292d;
   background: linear-gradient(to top, #d9caba 0 12%, var(--preview-water) 12% 100%);

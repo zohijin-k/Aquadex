@@ -45,6 +45,21 @@ export function faceLeft(source, head) {
   });
 }
 
+export function rotateSprite(image, degrees) {
+  const width = image.naturalWidth ?? image.width;
+  const height = image.naturalHeight ?? image.height;
+  const sideways = degrees % 180 !== 0;
+  const canvas = document.createElement('canvas');
+  canvas.width = sideways ? height : width;
+  canvas.height = sideways ? width : height;
+  const context = canvas.getContext('2d');
+  context.imageSmoothingEnabled = false;
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.rotate(degrees * Math.PI / 180);
+  context.drawImage(image, -width / 2, -height / 2);
+  return canvas.toDataURL('image/png');
+}
+
 export function renderPixelPhoto(photo, pixels) {
   const scale = Math.min(1, pixels / Math.max(photo.width, photo.height));
   const width = Math.max(1, Math.round(photo.width * scale));

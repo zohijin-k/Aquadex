@@ -1,16 +1,14 @@
-import { mountAquarium } from './aquarium-live.js?v=f09a31d24482';
+import { mountAquarium } from './aquarium-live.js?v=a6b57c7164b5';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { makeInitialStock, readStock, readViewer } from './specimen-storage.js?v=d9b16285ad50';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { mountViewerPhotos } from './viewer-photos.js?v=8021caa2ae26';
 
 const params = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
 const isViewer = viewerToken !== null;
 const isPreview = !isViewer && params.get('preview') === 'catalog';
 const viewerHash = isViewer ? '#' + new URLSearchParams({ view: viewerToken }) : '';
-const viewerPhotos = isViewer ? mountViewerPhotos(viewerToken) : null;
 if (isViewer) {
   const robots = document.createElement('meta');
   robots.name = 'robots';
@@ -35,7 +33,7 @@ const overview = mountAquarium(overviewScene, {
   isActive: () => compare.open && overviewInView,
   specimenReturn: 'overview',
   readOnly: isViewer || isPreview,
-  showPhotos: viewerPhotos?.show,
+  specimenHref: isViewer ? catalogSpecimenHref : undefined,
 });
 new IntersectionObserver(([entry]) => {
   overviewInView = entry.isIntersecting;
@@ -61,27 +59,16 @@ function appendHighlightedName(title, name, highlight) {
   title.append(name.slice(end));
 }
 
+function catalogSpecimenHref(record, tank) {
+  const destination = new URLSearchParams({ from: tank, id: isViewer ? record.revision : record.id, return: 'catalog' });
+  if (catalogIsExample) destination.set('preview', 'catalog');
+  return 'specimen.html?' + destination + viewerHash;
+}
+
 function specimenCard({ tank, record, commonName, scientific }, highlight) {
   const card = cardTemplate.content.firstElementChild.cloneNode(true);
-  const link = card.querySelector('a');
   const name = commonName || scientific || '등록 개체';
-  if (isViewer) {
-    if (record.photoCount) {
-      const photoButton = document.createElement('button');
-      photoButton.type = 'button';
-      photoButton.className = 'catalog-photo-trigger';
-      photoButton.title = name + ' 사진 보기';
-      photoButton.setAttribute('aria-label', photoButton.title);
-      photoButton.setAttribute('aria-haspopup', 'dialog');
-      photoButton.addEventListener('click', () => viewerPhotos.show(record));
-      card.classList.add('catalog-photo-card');
-      card.append(photoButton);
-    }
-  } else {
-    const destination = new URLSearchParams({ from: tank, id: record.id, return: 'catalog' });
-    if (catalogIsExample) destination.set('preview', 'catalog');
-    link.href = 'specimen.html?' + destination;
-  }
+  card.querySelector('a').href = catalogSpecimenHref(record, tank);
   card.querySelector('img').src = record.sprite;
   const title = card.querySelector('h3');
   if (commonName && highlight) appendHighlightedName(title, name, highlight);
@@ -223,13 +210,11 @@ async function syncCatalog() {
     const shared = isViewer ? await readViewer(viewerToken) : null;
     const stock = shared ? shared.stock : await readStock();
     if (revision !== stockRevision) return;
-    if (shared) viewerPhotos.sync(stock);
     showCatalog(stock);
     renderOverview(stock);
     catalogStatus.hidden = true;
   } catch (error) {
     if (revision !== stockRevision) return;
-    viewerPhotos?.sync();
     showCatalog();
     compare.hidden = true;
     overview.renderStock(makeInitialStock());

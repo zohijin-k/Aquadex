@@ -123,6 +123,26 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await secondDevice.waitForFunction(() => Array.from(document.images).some(image =>
     image.getAttribute('src')?.includes('/api/specimens/') && image.complete && image.naturalWidth > 0));
   assert.match(await secondDevice.locator('#identity-points').textContent(), /비공개 동정 기록/);
+  const editSpecimen = secondDevice.getByRole('button', { name: '정보 수정' });
+  await editSpecimen.click();
+  const stage = secondDevice.locator('#edit-stage');
+  const cancelEdit = stage.getByRole('button', { name: '취소' });
+  const saveEdit = stage.getByRole('button', { name: '저장' });
+  for (const width of [390, 1280]) {
+    await secondDevice.setViewportSize({ width, height: 800 });
+    const card = await stage.boundingBox();
+    const save = await saveEdit.boundingBox();
+    const controls = await stage.locator('.preview-controls').boundingBox();
+    assert.ok(save.x > card.x + card.width / 2 && save.y - card.y < 20);
+    assert.ok(Math.abs(controls.x + controls.width / 2 - card.x - card.width / 2) < 1);
+  }
+  await cancelEdit.click();
+  await editSpecimen.click();
+  await stage.getByRole('button', { name: '오른쪽으로 90도 회전' }).click();
+  await secondDevice.waitForFunction(src => document.querySelector('#edit-sprite').getAttribute('src') !== src, leftDot);
+  const editedSprite = await stage.locator('#edit-sprite').getAttribute('src');
+  await saveEdit.click();
+  await secondDevice.waitForFunction(src => document.querySelector('#specimen-dots').getAttribute('src') === src, editedSprite);
 
   await signIn(otherAccount, origin, accounts.bob);
   await otherAccount.waitForFunction(() => document.querySelector('#mine-tank-title').value === '기존 수조');
@@ -191,6 +211,10 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.getByText('공유 링크를 복사했어요.', { exact: true }).waitFor();
   assert.equal(await owner.evaluate(() => window.copiedShareUrl), sharedUrl);
   await visitor.goto(sharedUrl);
+  await visitor.getByRole('button', { name: '연구자', exact: true }).waitFor();
+  const tabSizes = await visitor.locator('.tank-actions .pixel-icon-button:visible').evaluateAll(tabs =>
+    tabs.map(tab => [tab.offsetWidth, tab.offsetHeight]));
+  assert.deepEqual(tabSizes, [[54, 34], [54, 34], [54, 34]]);
   await visitor.getByRole('button', { name: '연구자', exact: true }).click();
   const profile = visitor.getByRole('dialog', { name: '테스트 연구자' });
   assert.equal(await profile.locator(customAvatar).getAttribute('src'), savedAvatar);
@@ -227,17 +251,30 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await visitor.getByText("'Palaemon' 검색 결과 1건", { exact: true }).waitFor();
   assert.equal(await visitor.getByRole('link', { name: '개체 추가' }).count(), 0);
   assert.equal(await visitor.locator('#catalog-mine').count(), 0);
-  assert.equal(await visitor.locator('.catalog-specimen[href]').count(), 0);
+  const viewerCard = visitor.locator('.catalog-grid').getByRole('link', { name: /테스트 줄새우/ });
   const sharedOverview = visitor.locator('#compare');
   assert.equal(await sharedOverview.locator('.tank-overview').isVisible(), false);
   await sharedOverview.locator('summary').click();
-  await sharedOverview.getByRole('button', { name: '테스트 줄새우 사진 보기' }).click();
-  await dialog.getByRole('img', { name: '테스트 줄새우 표본 사진 1' }).waitFor();
+  assert.equal(await sharedOverview.getByRole('link', { name: '테스트 줄새우 상세 보기' }).getAttribute('href'),
+    await viewerCard.getAttribute('href'));
+  await viewerCard.click();
+  await visitor.waitForURL(url => url.pathname === '/specimen.html' && url.hash === viewerHash);
+  const sharedSpecimenUrl = visitor.url();
+  await visitor.getByRole('heading', { name: '테스트 줄새우' }).waitFor();
+  await visitor.waitForFunction(() => document.querySelector('#registered-gallery img')?.naturalWidth > 0);
+  assert.equal(await visitor.getByRole('dialog').count(), 0);
+  assert.equal(await visitor.getByRole('button', { name: '정보 수정' }).count(), 0);
+  assert.equal(await visitor.getByRole('button', { name: '개체 삭제' }).count(), 0);
   assert.equal(await visitor.getByText('비공개 동정 기록').count(), 0);
   assert.ok(catalogRequests.some(path => path.startsWith('/api/viewer/photos/')));
   assert.ok(catalogRequests.filter(path => path.startsWith('/api/')).every(path =>
     path === '/api/viewer' || path.startsWith('/api/viewer/photos/')));
-  await dialog.getByRole('button', { name: '사진 닫기' }).click();
+  await visitor.getByRole('button', { name: '표본 사진 1 크게 보기' }).click();
+  const detailPhoto = visitor.getByRole('dialog', { name: '표본 사진 크게 보기' });
+  const detailClose = detailPhoto.getByRole('button', { name: '사진 닫기' });
+  assert.equal(await detailClose.evaluate(button => getComputedStyle(button).borderTopWidth), '0px');
+  await detailClose.click();
+  await visitor.getByRole('link', { name: '표본 도감' }).click();
   await visitor.getByRole('link', { name: '담수 수조로 돌아가기' }).click();
   await visitor.waitForURL(url => url.pathname === '/' && url.hash === viewerHash);
   await visitor.getByRole('button', { name: '테스트 줄새우 사진 보기' }).waitFor();
@@ -273,13 +310,16 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await visitor.locator('#catalog-status').getByText('공유 링크를 사용할 수 없어요.', { exact: true }).waitFor();
   assert.equal(await visitor.locator('.catalog-specimen').count(), 0);
   assert.equal(await sharedOverview.isVisible(), false);
+  await visitor.goto(sharedSpecimenUrl);
+  await visitor.locator('#unknown-specimen').waitFor();
+  assert.equal(await visitor.locator('#registered-gallery img').count(), 0);
   await owner.getByRole('button', { name: '로그아웃' }).click();
   await owner.getByRole('button', { name: '로그인', exact: true }).waitFor();
   assert.equal(await owner.locator('#mine-aquarium').isVisible(), false);
   assert.equal(await researcherCard.isVisible(), false);
 });
 
-test('shared catalog photos fit the dialog across photo shapes and viewport sizes', { timeout: 30_000 }, async t => {
+test('shared aquarium photos fit the dialog across photo shapes and viewport sizes', { timeout: 30_000 }, async t => {
   const { origin } = await startFixture(t);
   const browser = await openBrowser(t);
   const page = await browser.newPage();
@@ -295,20 +335,21 @@ test('shared catalog photos fit the dialog across photo shapes and viewport size
     new URL('../public/assets/photos/paucidens-wu-2019-fig3.jpg', import.meta.url),
   ];
   await page.route(origin + '/api/viewer', route => route.fulfill({
-    json: { stock: { freshwater: [specimen], brackish: [], marine: [] } },
+    json: { stock: { freshwater: [specimen], brackish: [], marine: [] }, researcher: {} },
   }));
   await page.route(origin + '/api/viewer/photos/**', route => {
     const index = Number(new URL(route.request().url()).pathname.split('/').at(-1));
     return route.fulfill({ path: fileURLToPath(photos[index]) });
   });
 
-  await page.goto(origin + '/lab.html#view=' + 'a'.repeat(32));
+  await page.goto(origin + '/#view=' + 'a'.repeat(32));
   const openPhotos = page.getByRole('button', { name: '테스트 줄새우 사진 보기' });
   const dialog = page.getByRole('dialog', { name: '테스트 줄새우' });
   const closePhotos = dialog.getByRole('button', { name: '사진 닫기' });
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 640, height: 360 }]) {
     await page.setViewportSize(viewport);
     await openPhotos.click();
+    assert.equal(await closePhotos.evaluate(button => getComputedStyle(button).borderTopWidth), '0px');
     const images = dialog.getByRole('img');
     await images.nth(1).waitFor();
     const layout = await dialog.evaluate(async modal => {

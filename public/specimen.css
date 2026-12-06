@@ -11,10 +11,9 @@
 .specimen-bar-inner { display: flex; justify-content: space-between; align-items: center; min-height: 66px; gap: 12px; }
 .specimen-bar nav, #edit-actions { display: flex; gap: 8px; align-items: center; }
 #specimen-home { color: var(--ink); }
-#edit-actions button { min-height: 46px; min-width: 67px; border-radius: 0; border-color: var(--ink); }
-#edit-actions .solid { background: var(--ink); color: #fff; }
-#edit-actions .solid:hover { background: #3b4b4d; }
-#edit-actions .solid:disabled { background: var(--muted); }
+#edit-actions { grid-area: actions; justify-self: end; }
+#edit-actions button { min-height: 36px; }
+#edit-actions button:disabled { opacity: .55; }
 .specimen-detail { padding: 23px 0 16px; }
 .specimen-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: clamp(22px, 3.4vw, 44px); }
 .specimen-stage, .specimen-facts { min-width: 0; border: 1px solid var(--line); border-radius: 8px; }
@@ -36,22 +35,24 @@
 .specimen-stage[data-water="brackish"] { background: #cbdcd1; }
 .specimen-stage[data-water="marine"] { background: #c5d7e5; }
 .specimen-dot { display: block; position: absolute; inset: 0; margin: auto; width: min(86%, var(--sprite-extent, 68%)); height: min(84%, var(--sprite-extent, 68%)); object-fit: contain; image-rendering: pixelated; }
-.size-stepper { position: absolute; left: 20px; bottom: 20px; display: flex; align-items: center; border: 1px solid var(--ink); background: var(--paper); }
-.size-stepper button { display: grid; place-items: center; min-width: 42px; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 1.15rem; }
-.size-stepper button:hover:enabled { background: #dce7e6; }
-.size-stepper button:disabled { opacity: .45; }
-.size-stepper output { min-width: 80px; text-align: center; font-weight: 820; font-variant-numeric: tabular-nums; }
+#edit-stage { grid-template-rows: auto minmax(0, 1fr) auto; place-items: stretch; }
+.edit-stage-top {
+  display: grid;
+  grid-template-areas: "tools actions";
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: clamp(9px, 2vw, 15px);
+}
+.edit-stage-image { position: relative; min-height: 0; overflow: hidden; }
+#edit-stage .preview-controls { margin-block-end: clamp(9px, 2vw, 15px); }
 .dot-editor {
-  position: absolute;
-  z-index: 1;
-  top: 20px;
-  right: 20px;
+  grid-area: tools;
+  justify-self: start;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: end;
   gap: 6px 10px;
-  max-width: calc(100% - 40px);
   padding: 5px 6px 5px 10px;
   border: 1px solid var(--ink);
   border-radius: 6px;
@@ -95,7 +96,7 @@
 .dot-editor :is(select, button):disabled { opacity: .6; }
 #rebuild-sprite { display: grid; place-items: center; width: 36px; padding: 0; border: 0; background: #e1e9e7; }
 #rebuild-sprite:hover:enabled { background: #d4e3df; }
-.dot-editor p { flex-basis: 100%; margin: 0; text-align: end; }
+.dot-editor p { flex-basis: 100%; margin: 0; }
 
 .specimen-heading { position: relative; min-height: 0; padding-bottom: 18px; border-bottom: 1px solid var(--ink); }
 .specimen-heading-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; margin-bottom: 4px; }
@@ -165,7 +166,8 @@
 .photo-dialog { max-width: min(92vw, 920px); max-height: 90svh; padding: 0; border: 2px solid #1e292d; background: #1e292d; color: #fff; }
 .photo-dialog::backdrop { background: #112022c9; }
 .photo-dialog form { position: absolute; top: 8px; right: 8px; }
-.photo-dialog button { display: grid; place-items: center; width: 38px; min-height: 38px; padding: 0; font-size: 1.2rem; }
+.photo-dialog .photo-dialog-close { background: #243236cc; }
+.photo-dialog .photo-dialog-close:hover { background: #243236; }
 .photo-dialog img { display: block; max-width: 100%; max-height: 85svh; object-fit: contain; }
 
 .taxonomy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; align-items: start; gap: 3px 16px; margin: 0; padding: 0; list-style: none; }
@@ -189,11 +191,9 @@
   .specimen-heading { --title-size: 2.35rem; }
 }
 @media (max-width: 450px) {
-  .dot-editor { top: 12px; right: 9px; max-width: calc(100% - 18px); gap: 4px 6px; font-size: .78rem; }
+  .edit-stage-top { grid-template-areas: "actions" "tools"; grid-template-columns: minmax(0, 1fr); }
+  .dot-editor { gap: 4px 6px; font-size: .78rem; }
   .dot-resolution-picker select { width: 76px; padding-inline-start: 8px; }
-  .size-stepper { bottom: 12px; left: 12px; }
-  .size-stepper button { min-width: 35px; min-height: 37px; }
-  .size-stepper output { min-width: 62px; }
   .taxonomy-grid { gap: 4px 8px; }
 }
 
