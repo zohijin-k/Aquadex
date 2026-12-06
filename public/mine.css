@@ -44,7 +44,8 @@
 .mine-identity { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .mine-identity p { margin: 3px 0 0; color: var(--muted); font-size: .85rem; }
 #mine-account-name { margin: 0; color: var(--ink); font-size: clamp(.97rem, 3vw, 1.1rem); font-weight: 650; }
-.mine-profile button { flex: none; padding-inline: 10px; }
+.mine-profile button { flex: none; }
+#mine-login-open { padding-inline: 10px; }
 .mine-aquarium { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }
 .mine-import { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .mine-import { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
@@ -77,10 +78,12 @@
 .mine-researcher-card .researcher-identity p { font-size: .92rem; }
 .mine-page .mine-researcher-edit {
   min-height: 34px;
+  background: #9fc5d8;
   box-shadow: 0 3px #68808a;
   font-size: .86rem;
   cursor: pointer;
 }
+.mine-page .mine-researcher-edit:hover:not(:disabled) { background: #bddce8; }
 .mine-researcher-edit:focus-visible { outline: 2px solid #9fc5d8; outline-offset: 2px; }
 .mine-researcher-edit:disabled { opacity: .55; cursor: default; }
 .mine-researcher-card.is-editing :is(.researcher-identity, .researcher-contacts, .researcher-email-address) { display: none; }

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#e1e5e4">
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=69a1aff7dccc">
-  <link rel="stylesheet" href="mine.css?v=7d3ab45b848e">
+  <link rel="stylesheet" href="mine.css?v=a3815a3d4d8e">
   <script type="module" src="mine.js?v=c104ed2077c8"></script>
 </head>
 <body class="atlas-page mine-body">
@@ -28,7 +28,9 @@
             <p id="mine-account-email" hidden></p>
           </div>
           <button class="pixel-primary" id="mine-login-open" type="button" aria-haspopup="dialog" aria-controls="mine-login-dialog" hidden>로그인</button>
-          <button class="pixel-outline" id="mine-email-logout" type="button" hidden>로그아웃</button>
+          <button class="pixel-outline pixel-icon-button" id="mine-email-logout" type="button" aria-label="로그아웃" title="로그아웃" hidden>
+            <img src="assets/ui-logout.svg" width="24" height="24" alt="">
+          </button>
         </div>
         <p class="mine-status" id="mine-account-status" role="status"></p>
         <div class="mine-import" id="mine-import" hidden>
