@@ -118,7 +118,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const emailAddress = profile.getByRole('textbox', { name: '이메일 주소', exact: true });
   assert.equal(await emailAddress.inputValue(), 'profile@example.test');
   assert.equal(await emailAddress.evaluate(input => input.selectionEnd - input.selectionStart), 'profile@example.test'.length);
-  assert.equal(await profile.getByRole('link', { name: '메일 보내기' }).getAttribute('href'), 'mailto:profile@example.test');
+  assert.equal(await profile.locator('a[href^="mailto:"]').count(), 0);
   assert.equal(await profile.getByRole('link', { name: '인스타' }).getAttribute('href'), 'https://www.instagram.com/example_profile/');
   assert.equal(await visitor.getByText(accounts.alice.email).count(), 0);
   await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();
@@ -190,9 +190,11 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.waitForFunction(() => document.querySelector('.researcher-avatar img')?.naturalWidth === 38);
   assert.equal(await profile.getByRole('link', { name: '웹사이트' }).getAttribute('href'), 'https://josunghee04.github.io/');
   await profile.getByRole('button', { name: '이메일 주소 복사' }).click();
-  await profile.getByText('이메일 주소를 복사했어요.', { exact: true }).waitFor();
+  const copyNotice = profile.getByText('이메일 주소를 복사했어요.', { exact: true });
+  await copyNotice.waitFor();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'sunghea0618@naver.com');
-  assert.equal(await profile.getByRole('link', { name: '메일 보내기' }).getAttribute('href'), 'mailto:sunghea0618@naver.com');
+  assert.equal(await profile.locator('a[href^="mailto:"]').count(), 0);
+  await copyNotice.waitFor({ state: 'hidden', timeout: 4500 });
   assert.equal(await profile.getByRole('link', { name: '인스타' }).getAttribute('href'), 'https://www.instagram.com/skittles_shrimp');
   await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();
   await page.locator('#tank-menu summary').click();

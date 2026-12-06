@@ -552,17 +552,29 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .researcher-contacts > :is(a, button):hover { background: #e1edf0; }
 .researcher-contacts > :is(a, button):focus-visible { outline: 2px solid #287b80; outline-offset: 2px; }
 .researcher-contacts svg { width: 20px; height: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.researcher-email-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px 8px;
+.researcher-email-status {
+  position: fixed;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px solid var(--pixel-ink);
+  color: #fff;
+  background: #2d3436;
+  font: 13px/1.4 "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  pointer-events: none;
+}
+.researcher-email-status:empty { opacity: 0; }
+.researcher-email-address {
+  width: 100%;
   margin-top: 9px;
+  padding: 6px;
+  color: inherit;
   font: 13px/1.4 "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
 }
-.researcher-email-actions p { margin: 0; }
-.researcher-email-actions a { color: inherit; white-space: nowrap; text-underline-offset: 3px; }
-.researcher-email-actions input { grid-column: 1 / -1; min-width: 0; padding: 6px; color: inherit; font: inherit; }
 .viewer-photo-gallery { display: grid; gap: 12px; }
 .viewer-photo-gallery:not(:empty) { margin-top: 12px; }
 .viewer-photo-gallery img { max-height: 58vh; object-fit: contain; image-rendering: auto; }
