@@ -375,6 +375,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .tank-page .aquarium {
   --tank-aspect: 1.6;
   --tank-frame-side: 7px;
+  --tank-frame-color: #1c282b;
   grid-template-areas: "viewer-status" "controls" "view" "plate" "arrival";
   gap: 0;
   /* Reserve vertical space for page padding, controls, the frame and the nameplate. */
@@ -587,14 +588,15 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   display: flex;
   flex-wrap: nowrap;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: 9px;
-  padding: 0 0 12px;
+  padding: 0;
 }
 .tank-selector {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 1px;
+  margin-block-end: 12px;
   padding: 2px;
   border: 1px solid #617373;
   border-radius: 8px;
@@ -618,11 +620,31 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .tank-selector button:hover { background: #dce7e5; }
 .tank-selector button[aria-pressed="true"] { background: #2b3a3c; color: #fff; }
 .tank-selector button:focus-visible { outline: 2px solid #257c86; outline-offset: 1px; }
-.tank-actions { display: flex; flex: none; align-items: center; gap: 7px; }
-.tank-actions .icon-person { width: 30px; height: 30px; }
+.tank-actions {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 4px;
+  margin-inline-end: var(--tank-frame-side);
+}
+.tank-actions .pixel-outline {
+  width: 44px;
+  height: 42px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: var(--tank-frame-color);
+  color: #e6f0f2;
+}
+.tank-actions .pixel-outline:hover,
+.tank-actions .site-menu[open] > summary { background: #32474d; }
+.tank-actions .pixel-outline:focus-visible { outline: 2px solid #9cd1de; outline-offset: -4px; }
+.tank-actions .icon-person { width: 24px; height: 24px; }
+.tank-actions .icon-book { width: 22px; height: 22px; }
 .tank-page .tank-view {
   isolation: isolate; overflow: visible; aspect-ratio: auto; border-radius: 0;
-  border-style: solid; border-width: 14px var(--tank-frame-side) 9px; border-color: #1c282b;
+  border-style: solid; border-width: 14px var(--tank-frame-side) 9px; border-color: var(--tank-frame-color);
   background: #78c6e0; box-shadow: inset 0 0 0 2px #55777b;
 }
 .tank-page .tank-view::before, .tank-page .tank-view::after {
@@ -686,13 +708,12 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 @media (max-width: 540px) {
   .tank-page { padding: 14px 10px 12px; }
   .tank-page .aquarium { --tank-frame-side: 4px; }
-  .tank-page .controls { padding-bottom: 12px; gap: 4px; }
+  .tank-page .controls { gap: 4px; }
   .tank-page .tank-view { border-block-width: 9px 6px; }
   .tank-page .tank-view::after { inset: auto -8px -10px; height: 4px; }
   .tank-plate-frame::after { inset: auto -4px -4px; height: 4px; }
   .tank-selector button { gap: 4px; min-height: 32px; padding-inline: 7px; font-size: .875rem; }
   .tank-selector .water-dot { width: 11px; height: 11px; }
-  .tank-actions { gap: 4px; }
   .tank-actions .pixel-icon-button { width: 39px; height: 39px; min-height: 39px; }
 }
 
@@ -741,10 +762,11 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .site-menu > summary { cursor: pointer; list-style: none; }
 .site-menu > summary::-webkit-details-marker { display: none; }
 .hamburger-icon {
-  width: 20px;
+  width: 18px;
   height: 2px;
+  border-radius: 1px;
   background: currentColor;
-  box-shadow: 0 -6px currentColor, 0 6px currentColor;
+  box-shadow: 0 -5px currentColor, 0 5px currentColor;
 }
 .site-menu[open] > summary { background: #cfdbd8; }
 .site-menu-panel {
@@ -777,9 +799,6 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .site-menu-panel :is(button, a):hover { background: #e0e8e5; }
 .site-menu-panel .icon-settings { width: 26px; height: 26px; }
 .site-menu-panel hr { align-self: center; width: auto; margin: 3px 9px; border: 0; border-top: 1px solid #b7c5c3; }
-@media (max-width: 460px) {
-  .site-menu .hamburger-icon { width: 16px; box-shadow: 0 -5px currentColor, 0 5px currentColor; }
-}
 @media (prefers-reduced-motion: reduce) {
   .aquarium .scene img.creature, .tank-fullscreen-exit { transition: none; }
 }
