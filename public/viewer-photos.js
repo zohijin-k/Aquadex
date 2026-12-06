@@ -7,6 +7,11 @@ export async function readViewerPhoto(token, revision, index, signal) {
   return response.blob();
 }
 
+export function viewerSpecimenHref(token, tank, revision) {
+  const detail = new URLSearchParams({ from: tank, id: revision, return: 'catalog' });
+  return 'specimen.html?' + detail + '#' + new URLSearchParams({ view: token });
+}
+
 export function mountViewerPhotos(token, parent = document.body) {
   const dialog = document.createElement('dialog');
   dialog.id = 'viewer-photo-dialog';
@@ -15,7 +20,10 @@ export function mountViewerPhotos(token, parent = document.body) {
   dialog.innerHTML = `
     <header>
       <div>
-        <h2 id="viewer-photo-name"></h2>
+        <div class="viewer-photo-heading">
+          <h2 id="viewer-photo-name"></h2>
+          <a class="viewer-photo-detail" aria-label="상세 페이지 보기">상세 <span aria-hidden="true">↗</span></a>
+        </div>
         <i id="viewer-photo-scientific"></i>
       </div>
       <form method="dialog">
@@ -26,6 +34,7 @@ export function mountViewerPhotos(token, parent = document.body) {
     <div id="viewer-photo-gallery" class="viewer-photo-gallery"></div>
   `;
   const heading = dialog.querySelector('#viewer-photo-name');
+  const detailLink = dialog.querySelector('.viewer-photo-detail');
   const subtitle = dialog.querySelector('#viewer-photo-scientific');
   const status = dialog.querySelector('#viewer-photo-status');
   const gallery = dialog.querySelector('#viewer-photo-gallery');
@@ -44,13 +53,14 @@ export function mountViewerPhotos(token, parent = document.body) {
     if (!dialog.open) releasePhotos();
   });
 
-  async function show(record) {
+  async function show(record, tank) {
     if (dialog.open || !record.photoCount) return;
     releasePhotos();
     const { scientific = '', name = '' } = record.details;
     const title = name || scientific || '등록 개체';
     heading.textContent = title;
     subtitle.textContent = scientific === title ? '' : scientific;
+    detailLink.href = viewerSpecimenHref(token, tank, record.revision);
     status.textContent = '표본 사진을 불러오는 중이에요.';
     status.hidden = false;
     activeRevision = record.revision;

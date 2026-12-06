@@ -10,6 +10,7 @@
 .specimen-bar { border-bottom: 1px solid var(--line); }
 .specimen-bar-inner { display: flex; justify-content: space-between; align-items: center; min-height: 66px; gap: 12px; }
 .specimen-bar nav, #edit-actions { display: flex; gap: 8px; align-items: center; }
+.specimen-bar nav { margin-inline-start: auto; }
 #specimen-home { color: var(--ink); }
 #edit-actions { grid-area: actions; justify-self: end; }
 #edit-actions button { min-height: 36px; }

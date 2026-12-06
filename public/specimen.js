@@ -3,7 +3,7 @@ import { findPhotoCutout, readPhoto, renderPixelPhoto, renderSprite, rotateSprit
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { readViewerPhoto } from './viewer-photos.js?v=b1f0f12e4bd6';
+import { readViewerPhoto } from './viewer-photos.js?v=5015cb061670';
 
 const get = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);

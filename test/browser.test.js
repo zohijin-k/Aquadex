@@ -133,8 +133,11 @@ test('two independent browsers can sign in, register a photo and reopen the same
     const card = await stage.boundingBox();
     const save = await saveEdit.boundingBox();
     const controls = await stage.locator('.preview-controls').boundingBox();
+    const header = await secondDevice.locator('.specimen-bar-inner').boundingBox();
+    const remove = await secondDevice.getByRole('button', { name: '개체 삭제' }).boundingBox();
     assert.ok(save.x > card.x + card.width / 2 && save.y - card.y < 20);
     assert.ok(Math.abs(controls.x + controls.width / 2 - card.x - card.width / 2) < 1);
+    assert.ok(remove.y >= header.y && Math.abs(remove.x + remove.width - header.x - header.width) < 1);
   }
   await cancelEdit.click();
   await editSpecimen.click();
@@ -237,9 +240,15 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.equal(await visitor.getByText('비공개 동정 기록').count(), 0);
   assert.equal(await visitor.locator('#mine-link').count(), 0);
   assert.equal(await visitor.context().cookies().then(cookies => cookies.length), 0);
-  await dialog.getByRole('button', { name: '사진 닫기' }).click();
-  await dialog.waitFor({ state: 'hidden' });
   const viewerHash = new URL(sharedUrl).hash;
+  const popupDetail = dialog.getByRole('link', { name: '상세 페이지 보기' });
+  assert.equal(await popupDetail.textContent(), '상세 ↗');
+  await popupDetail.click();
+  await visitor.waitForURL(url => url.pathname === '/specimen.html' && url.hash === viewerHash);
+  await visitor.getByRole('heading', { name: '테스트 줄새우' }).waitFor();
+  assert.equal(await visitor.getByRole('button', { name: '정보 수정' }).count(), 0);
+  await visitor.getByRole('link', { name: '수조 홈' }).click();
+  await visitor.waitForURL(url => url.pathname === '/' && url.hash === viewerHash);
   const catalogRequests = [];
   visitor.on('request', request => catalogRequests.push(new URL(request.url()).pathname));
   assert.equal(await visitor.locator('#tank-menu').count(), 0);
@@ -350,6 +359,7 @@ test('shared aquarium photos fit the dialog across photo shapes and viewport siz
     await page.setViewportSize(viewport);
     await openPhotos.click();
     assert.equal(await closePhotos.evaluate(button => getComputedStyle(button).borderTopWidth), '0px');
+    assert.equal(await dialog.getByRole('link', { name: '상세 페이지 보기' }).isVisible(), true);
     const images = dialog.getByRole('img');
     await images.nth(1).waitFor();
     const layout = await dialog.evaluate(async modal => {

@@ -129,7 +129,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
         link.setAttribute('aria-haspopup', 'dialog');
         link.title = specimenName(record) + ' 사진 보기';
         link.setAttribute('aria-label', link.title);
-        link.addEventListener('click', () => showPhotos(record));
+        link.addEventListener('click', () => showPhotos(record, key));
       } else if (passive) {
         link.setAttribute('role', 'img');
         link.setAttribute('aria-label', specimenName(record));

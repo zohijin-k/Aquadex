@@ -1,8 +1,9 @@
-import { mountAquarium } from './aquarium-live.js?v=a6b57c7164b5';
+import { mountAquarium } from './aquarium-live.js?v=13c1bd09d6d9';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { makeInitialStock, readStock, readViewer } from './specimen-storage.js?v=d9b16285ad50';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
+import { viewerSpecimenHref } from './viewer-photos.js?v=5015cb061670';
 
 const params = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
@@ -60,9 +61,10 @@ function appendHighlightedName(title, name, highlight) {
 }
 
 function catalogSpecimenHref(record, tank) {
-  const destination = new URLSearchParams({ from: tank, id: isViewer ? record.revision : record.id, return: 'catalog' });
+  if (isViewer) return viewerSpecimenHref(viewerToken, tank, record.revision);
+  const destination = new URLSearchParams({ from: tank, id: record.id, return: 'catalog' });
   if (catalogIsExample) destination.set('preview', 'catalog');
-  return 'specimen.html?' + destination + viewerHash;
+  return 'specimen.html?' + destination;
 }
 
 function specimenCard({ tank, record, commonName, scientific }, highlight) {
