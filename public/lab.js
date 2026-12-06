@@ -4,7 +4,7 @@ import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555'
 import { makeInitialStock, readAquariumSettings, readStock } from './specimen-storage.js?v=5fa9141986ec';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=bd0abe3dd0e9';
+import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=8a196c39599b';
 
 const params = new URLSearchParams(location.search);
 const isPreview = params.get('preview') === 'catalog';

@@ -529,8 +529,8 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   padding-top: 11px;
   border-top: 2px dashed #c3cfd3;
 }
-.researcher-contacts:not(:has(a:not([hidden]))) { display: none; }
-.researcher-contacts a {
+.researcher-contacts:not(:has(> :not([hidden]))) { display: none; }
+.researcher-contacts > :is(a, button) {
   display: grid;
   align-content: center;
   justify-items: center;
@@ -538,17 +538,31 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   min-height: 58px;
   padding: 5px 2px 7px;
   border: 2px solid var(--pixel-ink);
+  border-radius: 0;
   color: inherit;
   background: #f1f1e9;
   box-shadow: inset -2px -3px #c6c7bc;
   text-decoration: none;
+  font-family: inherit;
   font-size: 13px;
+  font-weight: 400;
   line-height: 1.15;
   white-space: nowrap;
 }
-.researcher-contacts a:hover { background: #e1edf0; }
-.researcher-contacts a:focus-visible { outline: 2px solid #287b80; outline-offset: 2px; }
+.researcher-contacts > :is(a, button):hover { background: #e1edf0; }
+.researcher-contacts > :is(a, button):focus-visible { outline: 2px solid #287b80; outline-offset: 2px; }
 .researcher-contacts svg { width: 20px; height: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.researcher-email-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 9px;
+  font: 13px/1.4 "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+}
+.researcher-email-actions p { margin: 0; }
+.researcher-email-actions a { color: inherit; white-space: nowrap; text-underline-offset: 3px; }
+.researcher-email-actions input { grid-column: 1 / -1; min-width: 0; padding: 6px; color: inherit; font: inherit; }
 .viewer-photo-gallery { display: grid; gap: 12px; }
 .viewer-photo-gallery:not(:empty) { margin-top: 12px; }
 .viewer-photo-gallery img { max-height: 58vh; object-fit: contain; image-rendering: auto; }

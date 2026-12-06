@@ -28,6 +28,11 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const secondDevice = await browser.newPage();
   const otherAccount = await browser.newPage();
   const visitor = await browser.newPage();
+  await visitor.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async () => { throw new DOMException('Clipboard denied', 'NotAllowedError'); } },
+    });
+  });
 
   await signIn(owner, origin, accounts.alice);
   assert.equal(await owner.locator('#mine-account-name').textContent(), accounts.alice.email);
@@ -108,7 +113,12 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const profile = visitor.getByRole('dialog', { name: '테스트 연구자' });
   await profile.getByText('테스트 연구실', { exact: true }).waitFor();
   assert.equal(await profile.getByRole('link', { name: '웹사이트' }).getAttribute('href'), 'https://example.test/');
-  assert.equal(await profile.getByRole('link', { name: '이메일' }).getAttribute('href'), 'mailto:profile@example.test');
+  await profile.getByRole('button', { name: '이메일 주소 복사' }).click();
+  await profile.getByText('아래 주소를 직접 복사할 수 있어요.', { exact: true }).waitFor();
+  const emailAddress = profile.getByRole('textbox', { name: '이메일 주소', exact: true });
+  assert.equal(await emailAddress.inputValue(), 'profile@example.test');
+  assert.equal(await emailAddress.evaluate(input => input.selectionEnd - input.selectionStart), 'profile@example.test'.length);
+  assert.equal(await profile.getByRole('link', { name: '메일 보내기' }).getAttribute('href'), 'mailto:profile@example.test');
   assert.equal(await profile.getByRole('link', { name: '인스타' }).getAttribute('href'), 'https://www.instagram.com/example_profile/');
   assert.equal(await visitor.getByText(accounts.alice.email).count(), 0);
   await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();
@@ -138,6 +148,15 @@ test('logged-out demo animates distinct specimens across all three tanks without
   const { origin, apiRequests } = await startFixture(t);
   const browser = await openBrowser(t);
   const page = await browser.newPage({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    let copied = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async value => { copied = value; },
+        readText: async () => copied,
+      },
+    });
+  });
   await page.goto(origin + '/?preview=aquarium');
 
   for (const [tank, expectedCount] of Object.entries({ freshwater: 4, brackish: 2, marine: 3 })) {
@@ -170,7 +189,10 @@ test('logged-out demo animates distinct specimens across all three tanks without
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   await page.waitForFunction(() => document.querySelector('.researcher-avatar img')?.naturalWidth === 38);
   assert.equal(await profile.getByRole('link', { name: '웹사이트' }).getAttribute('href'), 'https://josunghee04.github.io/');
-  assert.equal(await profile.getByRole('link', { name: '이메일' }).getAttribute('href'), 'mailto:sunghea0618@naver.com');
+  await profile.getByRole('button', { name: '이메일 주소 복사' }).click();
+  await profile.getByText('이메일 주소를 복사했어요.', { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'sunghea0618@naver.com');
+  assert.equal(await profile.getByRole('link', { name: '메일 보내기' }).getAttribute('href'), 'mailto:sunghea0618@naver.com');
   assert.equal(await profile.getByRole('link', { name: '인스타' }).getAttribute('href'), 'https://www.instagram.com/skittles_shrimp');
   await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();
   await page.locator('#tank-menu summary').click();
