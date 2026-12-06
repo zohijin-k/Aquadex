@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#e1e5e4">
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=78cb04a0ef55">
-  <link rel="stylesheet" href="mine.css?v=8df02985b423">
-  <script type="module" src="mine.js?v=d8659ed61840"></script>
+  <link rel="stylesheet" href="mine.css?v=9683c7ae35c7">
+  <script type="module" src="mine.js?v=84e6caac07c2"></script>
 </head>
 <body class="atlas-page mine-body">
   <header class="atlas-shell atlas-bar mine-header">
@@ -89,7 +89,6 @@
             Instagram
             <input id="mine-researcher-instagram" type="url" maxlength="2048" placeholder="https://www.instagram.com/" disabled>
           </label>
-          <p>사진과 저장한 정보는 수조를 공유할 때 공개돼요. 공개하지 않을 항목은 비워 두세요.</p>
           <div class="mine-researcher-actions">
             <button class="pixel-outline" id="mine-researcher-cancel" type="button" disabled>취소</button>
             <button class="pixel-primary" id="mine-researcher-save" type="submit" disabled>프로필 저장</button>
@@ -108,7 +107,7 @@
               <span class="visually-hidden">공유 링크</span>
               <input id="mine-share-url" type="url" readonly>
             </label>
-            <button class="pixel-outline" id="mine-share-copy" type="button">링크 복사</button>
+            <button class="pixel-outline" id="mine-share-copy" type="button" aria-label="공유 링크 복사">복사</button>
           </div>
           <div class="mine-share-footer">
             <span class="mine-share-state" id="mine-share-state" role="status" hidden></span>

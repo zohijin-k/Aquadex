@@ -1,6 +1,6 @@
-import { researcherAvatars } from './researcher-avatars.js?v=2a3f9e31c08a';
+import { defaultAvatarId, researcherAvatars } from './researcher-avatars.js?v=c13872eff5d6';
 
-const researcherAvatar = 'assets/researcher-silhouette.png';
+const researcherAvatar = researcherAvatars[defaultAvatarId].src;
 const demoAvatar = 'assets/researcher-logo.png';
 
 export const demoResearcher = {
@@ -90,7 +90,7 @@ export function mountResearcherCard(card, titleAction, defaultAvatar = researche
     const preset = typeof avatar === 'string' && Object.hasOwn(researcherAvatars, avatar) ? researcherAvatars[avatar] : null;
     avatarImage.src = preset?.src ?? (photo ? avatar : defaultAvatar);
     avatarImage.classList.toggle('researcher-avatar-photo', photo);
-    avatarImage.classList.toggle('researcher-avatar-preset', Boolean(preset));
+    avatarImage.classList.toggle('researcher-avatar-preset', Boolean(preset) || (!photo && defaultAvatar === researcherAvatar));
   }
 
   emailButton.addEventListener('click', async () => {

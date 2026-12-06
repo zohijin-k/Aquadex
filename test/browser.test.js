@@ -27,6 +27,11 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const secondDevice = await browser.newPage();
   const otherAccount = await browser.newPage();
   const visitor = await browser.newPage();
+  await owner.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async value => { window.copiedShareUrl = value; } },
+    });
+  });
   await visitor.addInitScript(() => {
     Object.defineProperty(navigator, 'clipboard', {
       value: { writeText: async () => { throw new DOMException('Clipboard denied', 'NotAllowedError'); } },
@@ -86,7 +91,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.getByRole('link', { name: '마이페이지' }).click();
   const researcherCard = owner.locator('#mine-researcher-card');
   await researcherCard.getByRole('heading', { name: '연구자', exact: true }).waitFor();
-  const defaultAvatar = 'assets/researcher-silhouette.png';
+  const defaultAvatar = 'assets/researcher-lab-goggles.png';
   assert.equal(await researcherCard.locator('.researcher-avatar img').getAttribute('src'), defaultAvatar);
   await owner.getByRole('region', { name: '수조 공유' }).getByText('공유 꺼짐', { exact: true }).waitFor();
   const editProfile = researcherCard.getByRole('button', { name: '연구자 프로필 수정' });
@@ -96,6 +101,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const presetAvatar = '.researcher-avatar img.researcher-avatar-preset';
   const goggles = researcherEditor.getByRole('button', { name: '보안경 연구자' });
   const diver = researcherEditor.getByRole('button', { name: '잠수 헬멧' });
+  assert.equal(await goggles.getAttribute('aria-pressed'), 'true');
   await goggles.click();
   assert.equal(await researcherCard.locator(presetAvatar).getAttribute('src'), 'assets/researcher-lab-goggles.png');
   await diver.click();
@@ -138,6 +144,11 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.locator('#mine-share-url').waitFor({ state: 'visible' });
   await owner.getByRole('region', { name: '수조 공유' }).getByText('공유 중', { exact: true }).waitFor();
   const sharedUrl = await owner.locator('#mine-share-url').inputValue();
+  const copy = owner.getByRole('button', { name: '공유 링크 복사' });
+  assert.equal(await copy.textContent(), '복사');
+  await copy.click();
+  await owner.getByText('공유 링크를 복사했어요.', { exact: true }).waitFor();
+  assert.equal(await owner.evaluate(() => window.copiedShareUrl), sharedUrl);
   await visitor.goto(sharedUrl);
   await visitor.getByRole('button', { name: '연구자', exact: true }).click();
   const profile = visitor.getByRole('dialog', { name: '테스트 연구자' });

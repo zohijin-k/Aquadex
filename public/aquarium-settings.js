@@ -1,6 +1,6 @@
 import { changeViewerLink, encodeResearcherAvatar, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=86652b1e6a0a';
-import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=b1bd6de8a948';
-import { researcherAvatars } from './researcher-avatars.js?v=2a3f9e31c08a';
+import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=51cef6750719';
+import { defaultAvatarId, researcherAvatars } from './researcher-avatars.js?v=c13872eff5d6';
 
 export function setupAquariumSettings() {
   const panel = document.getElementById('mine-aquarium');
@@ -35,7 +35,8 @@ export function setupAquariumSettings() {
     icon.alt = '';
     button.type = 'button';
     button.className = 'mine-avatar-option';
-    button.append(icon, label);
+    button.setAttribute('aria-label', label);
+    button.append(icon);
     button.addEventListener('click', () => selectAvatar(avatar));
     avatarOptions.append(button);
     return { avatar, button };
@@ -58,8 +59,8 @@ export function setupAquariumSettings() {
     researcherEdit.disabled = researcherCancel.disabled = title.disabled;
     researcherSave.disabled = title.disabled || preparingAvatar;
     photoPick.disabled = photoInput.disabled = photoReset.disabled = title.disabled;
-    const selectedAvatar = pendingAvatar ?? current?.researcherAvatar;
-    photoReset.hidden = !selectedAvatar;
+    const selectedAvatar = (pendingAvatar ?? current?.researcherAvatar) || defaultAvatarId;
+    photoReset.hidden = selectedAvatar === defaultAvatarId;
     for (const { avatar, button } of avatarButtons) {
       button.disabled = title.disabled;
       button.setAttribute('aria-pressed', String(avatar === selectedAvatar));
