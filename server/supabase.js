@@ -56,7 +56,15 @@ function privateBucket(origin, key) {
 export function supabaseEnvironment(processEnv) {
   const { DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY, AQUADEX_EDITOR_EMAILS = '' } = processEnv;
   if (![DATABASE_URL, SUPABASE_URL, SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY].every(Boolean)) {
-    throw new Error('Missing Aquadex server configuration');
+    const error = new Error('Missing Aquadex server configuration');
+    error.code = 'AQUADEX_CONFIGURATION_MISSING';
+    throw error;
+  }
+  const connection = URL.parse(DATABASE_URL);
+  if (!connection?.hostname || !['postgres:', 'postgresql:'].includes(connection.protocol)) {
+    const error = new Error('Invalid PostgreSQL connection URL');
+    error.code = 'AQUADEX_DATABASE_URL_INVALID';
+    throw error;
   }
   const pool = new pg.Pool({
     connectionString: DATABASE_URL,

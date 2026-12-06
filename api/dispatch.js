@@ -33,7 +33,7 @@ export function createDispatch(loadEnvironment = () => supabaseEnvironment(proce
           authenticate: req => emailIdentity(req, environment),
         });
       } catch (error) {
-        console.error('Aquadex request failed', error.code ?? error.message);
+        console.error('Aquadex request failed', error?.code ?? error?.name ?? 'Error');
         return Response.json(
           { error: '저장 공간에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.' },
           { status: 503, headers: { 'Cache-Control': 'private, no-store' } }

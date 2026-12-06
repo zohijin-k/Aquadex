@@ -517,7 +517,7 @@ export default {
       return await api(request, env, url);
     } catch (error) {
       if (error instanceof RequestError) return json({ error: error.message }, error.status);
-      console.error('Specimen storage request failed', error);
+      console.error('Specimen storage request failed', error?.code ?? error?.name ?? 'Error');
       return json({ error: '계정의 저장 데이터를 연결하지 못했어요. 잠시 후 다시 시도해 주세요.' }, 500);
     }
   },
