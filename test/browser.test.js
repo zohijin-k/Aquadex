@@ -195,7 +195,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const viewerHash = new URL(sharedUrl).hash;
   const catalogRequests = [];
   visitor.on('request', request => catalogRequests.push(new URL(request.url()).pathname));
-  await visitor.getByLabel('수조 메뉴', { exact: true }).click();
+  assert.equal(await visitor.locator('#tank-menu').count(), 0);
   await visitor.getByRole('link', { name: '표본 도감' }).click();
   await visitor.waitForURL(url => url.pathname === '/lab.html' && url.hash === viewerHash);
   const sharedCatalogUrl = visitor.url();

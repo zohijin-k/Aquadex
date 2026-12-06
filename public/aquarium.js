@@ -19,10 +19,6 @@ const mineLink = document.getElementById('mine-link');
 const menu = document.getElementById('tank-menu');
 const menuToggle = menu.querySelector('summary');
 const tankButtons = [...aquarium.querySelectorAll('.tank-selector button')];
-setupSiteMenu(menu);
-for (const link of [catalogLink, photoAdd, mineLink]) {
-  link.addEventListener('click', () => { menu.open = false; });
-}
 const arrival = document.getElementById('tank-arrival');
 const arrivalMessage = document.getElementById('arrival-message');
 const arrivalDetails = document.getElementById('arrival-details');
@@ -46,6 +42,11 @@ if (isViewer || isPreview) {
   mineLink.remove();
 }
 if (isViewer) {
+  catalogLink.classList.add('pixel-outline', 'pixel-icon-button');
+  catalogLink.setAttribute('aria-label', '표본 도감');
+  catalogLink.title = '표본 도감';
+  catalogLink.replaceChildren(catalogLink.querySelector('.icon-book'));
+  menu.replaceWith(catalogLink);
   controls.hidden = tankView.hidden = plate.hidden = true;
   viewerStatus.textContent = '수조를 불러오는 중이에요.';
   viewerStatus.hidden = false;
@@ -54,6 +55,10 @@ if (isViewer) {
   robots.content = 'noindex';
   document.head.append(robots);
 } else {
+  setupSiteMenu(menu);
+  for (const link of [catalogLink, photoAdd, mineLink]) {
+    link.addEventListener('click', () => { menu.open = false; });
+  }
   menu.hidden = false;
 }
 let selected = 0;
@@ -114,7 +119,7 @@ function setExpanded(mode) {
   else delete tankView.dataset.expanded;
 
   fullscreenExit.hidden = !expanded;
-  menu.open = false;
+  if (!isViewer) menu.open = false;
   controls.inert = expanded;
   plate.inert = expanded;
   arrival.inert = expanded;
@@ -210,13 +215,12 @@ async function syncViewer(revision) {
     showTitle(title);
     researcherProfile.show(researcher);
     viewerStatus.hidden = true;
-    controls.hidden = tankView.hidden = plate.hidden = menu.hidden = false;
+    controls.hidden = tankView.hidden = plate.hidden = false;
     renderStock(stock);
     refresh();
   } catch (error) {
     if (revision !== stockRevision) return;
     viewerPhotos.sync();
-    menu.open = false;
     researcherProfile.close();
     showTitle('');
     renderStock(makeInitialStock());
