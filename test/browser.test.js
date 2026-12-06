@@ -48,7 +48,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.locator('#place-specimen').click();
   await owner.waitForURL('**/?tank=freshwater**');
   await owner.locator('#tank-freshwater a.creature-link').waitFor();
-  await owner.getByRole('link', { name: '마이페이지' }).waitFor();
+  await owner.getByRole('button', { name: '연구자', exact: true }).waitFor();
 
   await signIn(secondDevice, origin, accounts.alice);
   assert.notEqual(
@@ -78,7 +78,8 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await otherAccount.goto(secondDevice.url());
   await otherAccount.locator('#unknown-specimen').waitFor();
 
-  await owner.goto(origin + '/mine');
+  await owner.locator('#tank-menu summary').click();
+  await owner.getByRole('link', { name: '마이페이지' }).click();
   await owner.locator('#mine-share-settings summary').click();
   assert.match(await owner.locator('#mine-share-scope').textContent(), /사진/);
   await owner.getByLabel('이름', { exact: true }).fill('테스트 연구자');
@@ -88,6 +89,17 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.getByLabel('Instagram', { exact: true }).fill('https://www.instagram.com/example_profile/');
   await owner.getByRole('button', { name: '프로필 저장' }).click();
   await owner.getByText('연구자 프로필을 저장했어요.').waitFor();
+  await owner.getByRole('link', { name: '표본 도감' }).click();
+  await owner.locator('#catalog-menu summary').click();
+  const catalogUrl = owner.url();
+  await owner.getByRole('button', { name: '연구자', exact: true }).click();
+  const ownProfile = owner.getByRole('dialog', { name: '테스트 연구자' });
+  await ownProfile.waitFor();
+  assert.equal(owner.url(), catalogUrl);
+  await ownProfile.getByRole('button', { name: '연구자 정보 닫기' }).click();
+  await owner.locator('#catalog-menu summary').click();
+  await owner.getByRole('link', { name: '마이페이지' }).click();
+  await owner.locator('#mine-share-settings summary').click();
   await owner.locator('#mine-share-toggle').click();
   await owner.locator('#mine-share-url').waitFor({ state: 'visible' });
   const sharedUrl = await owner.locator('#mine-share-url').inputValue();
@@ -176,4 +188,15 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.getByRole('link', { name: /두드럭징거미새우 \(어린 개체\)/ }).click();
   await page.getByRole('heading', { name: '두드럭징거미새우 (어린 개체)' }).waitFor();
   assert.deepEqual(apiRequests, []);
+
+  await page.goto(origin + '/');
+  const homeUrl = page.url();
+  await page.getByRole('button', { name: '연구자', exact: true }).click();
+  await profile.waitFor();
+  assert.equal(page.url(), homeUrl);
+  assert.equal(page.context().pages().length, 1);
+  await page.keyboard.press('Escape');
+  await profile.waitFor({ state: 'hidden' });
+  await page.locator('#tank-menu summary').click();
+  await page.getByRole('link', { name: '마이페이지' }).waitFor();
 });

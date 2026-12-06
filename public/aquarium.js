@@ -2,7 +2,7 @@ import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=06eddd1ef256';
 import { mountAquarium } from './aquarium-live.js?v=51d6e65c1067';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
-import { demoResearcher, mountResearcherProfile } from './researcher-profile.js?v=ff169f0aca42';
+import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=bd0abe3dd0e9';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');
@@ -34,8 +34,8 @@ const initialParams = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
 const isViewer = viewerToken !== null;
 const isPreview = !isViewer && initialParams.get('preview') === 'aquarium';
-const researcherProfile = isViewer || isPreview ? mountResearcherProfile(mineLink) : null;
-if (isPreview) researcherProfile.show(demoResearcher);
+const researcherProfile = mountResearcherProfile(document.getElementById('tank-researcher'));
+if (!isViewer) researcherProfile.show(demoResearcher);
 const defaultTitle = 'My Aquadex';
 let pendingArrival = isViewer || isPreview ? null : initialParams.get('added');
 let highlighted;
@@ -45,8 +45,7 @@ const { tanks, renderStock, refresh, specimenName } = mountAquarium(aquarium, {
 });
 if (isViewer || isPreview) {
   photoAdd.remove();
-} else {
-  mineLink.hidden = false;
+  mineLink.remove();
 }
 if (isViewer) {
   controls.hidden = tankView.hidden = plate.hidden = true;
@@ -291,9 +290,13 @@ async function syncStock() {
     return;
   }
   readAquariumSettings().then(settings => {
-    if (revision === stockRevision) showTitle(settings.title);
+    if (revision !== stockRevision) return;
+    showTitle(settings.title);
+    researcherProfile.show(researcherFromSettings(settings));
   }).catch(() => {
-    if (revision === stockRevision) showTitle('');
+    if (revision !== stockRevision) return;
+    showTitle('');
+    researcherProfile.show(demoResearcher);
   });
   try {
     const stock = await readStock();

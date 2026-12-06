@@ -1,13 +1,15 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { mountAquarium } from './aquarium-live.js?v=f09a31d24482';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
-import { makeInitialStock, readStock } from './specimen-storage.js?v=5fa9141986ec';
+import { makeInitialStock, readAquariumSettings, readStock } from './specimen-storage.js?v=5fa9141986ec';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { demoResearcher, mountResearcherProfile } from './researcher-profile.js?v=ff169f0aca42';
+import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=bd0abe3dd0e9';
 
 const params = new URLSearchParams(location.search);
 const isPreview = params.get('preview') === 'catalog';
+const researcherProfile = mountResearcherProfile(document.getElementById('catalog-researcher'));
+researcherProfile.show(demoResearcher);
 const cardTemplate = document.getElementById('catalog-card');
 const paginationTemplate = document.getElementById('catalog-pagination');
 const catalogPageSize = 4;
@@ -153,6 +155,11 @@ async function syncCatalog() {
     catalogStatus.hidden = true;
     return;
   }
+  readAquariumSettings().then(settings => {
+    if (revision === stockRevision) researcherProfile.show(researcherFromSettings(settings));
+  }).catch(() => {
+    if (revision === stockRevision) researcherProfile.show(demoResearcher);
+  });
   try {
     const result = await readStock();
     if (revision !== stockRevision) return;
@@ -196,13 +203,11 @@ if (Object.hasOwn(tankNames, previousTank)) {
   document.getElementById('catalog-back').href = './?preview=aquarium';
 }
 const mineLink = document.getElementById('catalog-mine');
-document.getElementById('catalog-mine-divider').hidden = false;
 if (isPreview) {
-  mountResearcherProfile(mineLink).show(demoResearcher);
+  mineLink.remove();
   document.getElementById('catalog-add').hidden = true;
 } else {
   mineLink.href = 'mine.html?' + mineParams;
-  mineLink.hidden = false;
 }
 const menu = document.getElementById('catalog-menu');
 setupSiteMenu(menu);

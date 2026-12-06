@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#e1e5e4">
   <title>아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=d3c50c6f56aa">
-  <script type="module" src="aquarium.js?v=200d88dc7aa0"></script>
+  <script type="module" src="aquarium.js?v=a98b964d16bf"></script>
 </head>
 <body class="tank-page">
   <main class="aquarium" aria-label="아쿠아덱스 (Aquadex)">
@@ -20,7 +20,7 @@
         <button type="button" data-tank="marine" data-water="marine" aria-controls="tank-marine" aria-pressed="false"><span class="water-dot" aria-hidden="true"></span>해수</button>
       </div>
       <div class="tank-actions">
-        <a class="pixel-outline pixel-icon-button" id="mine-link" hidden href="mine.html?from=freshwater" aria-label="마이페이지" title="마이페이지"><span class="pixel-icon icon-person" aria-hidden="true"></span></a>
+        <button type="button" class="pixel-outline researcher-trigger" id="tank-researcher" hidden><span class="pixel-icon icon-person" aria-hidden="true"></span>연구자</button>
         <button type="button" id="tank-fullscreen" class="pixel-outline pixel-icon-button" aria-label="수조 전체화면" title="수조 전체화면">
           <span class="fullscreen-icon" aria-hidden="true"></span>
         </button>
@@ -29,6 +29,7 @@
           <div class="site-menu-panel">
             <a id="catalog-link" href="lab.html?from=freshwater"><span class="pixel-icon icon-book" aria-hidden="true"></span>표본 도감</a>
             <a id="photo-add" href="convert.html?water=freshwater&amp;from=freshwater"><span class="pixel-icon icon-add" aria-hidden="true"></span>개체 추가</a>
+            <a id="mine-link" href="mine.html?from=freshwater"><span class="pixel-icon icon-person" aria-hidden="true"></span>마이페이지</a>
           </div>
         </details>
       </div>

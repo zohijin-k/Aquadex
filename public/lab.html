@@ -7,7 +7,7 @@
   <title>표본 도감 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=d3c50c6f56aa">
   <link rel="stylesheet" href="lab.css?v=09430c4f4723">
-  <script type="module" src="lab.js?v=c97e0c3a32f8"></script>
+  <script type="module" src="lab.js?v=9fdbbc5e16e7"></script>
 </head>
 <body class="lab-page catalog-page">
   <main class="lab-shell catalog">
@@ -21,8 +21,9 @@
         <details class="site-menu" id="catalog-menu">
           <summary class="pixel-outline pixel-icon-button" aria-label="도감 메뉴"><span class="hamburger-icon" aria-hidden="true"></span></summary>
           <div class="site-menu-panel">
-            <a id="catalog-mine" hidden href="mine.html?back=lab" aria-label="마이페이지" title="마이페이지"><span class="pixel-icon icon-person" aria-hidden="true"></span></a>
-            <hr id="catalog-mine-divider" hidden>
+            <button type="button" class="researcher-trigger" id="catalog-researcher" hidden><span class="pixel-icon icon-person" aria-hidden="true"></span>연구자</button>
+            <a id="catalog-mine" href="mine.html?back=lab">마이페이지</a>
+            <hr>
             <button type="button" class="catalog-jump" aria-controls="compare" aria-expanded="false">수조 한 번에 보기</button>
             <button type="button" class="catalog-jump" aria-controls="engine" aria-expanded="false">사진 변환 방식</button>
           </div>

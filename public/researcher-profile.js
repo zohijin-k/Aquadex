@@ -6,6 +6,16 @@ export const demoResearcher = {
   instagram: 'https://www.instagram.com/skittles_shrimp',
 };
 
+export function researcherFromSettings(settings) {
+  return {
+    name: settings.researcherName,
+    affiliation: settings.researcherAffiliation,
+    website: settings.researcherWebsite,
+    email: settings.researcherEmail,
+    instagram: settings.researcherInstagram,
+  };
+}
+
 function webAddress(value) {
   const url = URL.parse(value);
   return url && ['http:', 'https:'].includes(url.protocol) ? url.href : '';
@@ -17,16 +27,9 @@ function setContact(link, href) {
   else link.removeAttribute('href');
 }
 
-export function mountResearcherProfile(link) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = link.className;
-  button.classList.remove('pixel-icon-button');
-  button.classList.add('researcher-trigger');
+export function mountResearcherProfile(button) {
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-controls', 'researcher-profile-dialog');
-  button.append(...link.childNodes, '연구자');
-  link.replaceWith(button);
 
   const dialog = document.createElement('dialog');
   dialog.id = 'researcher-profile-dialog';
@@ -65,6 +68,7 @@ export function mountResearcherProfile(link) {
   `;
   document.body.append(dialog);
   button.addEventListener('click', () => dialog.showModal());
+  button.hidden = false;
   const nameHeading = dialog.querySelector('h2');
   const affiliationText = dialog.querySelector('[data-researcher-affiliation]');
   const websiteLink = dialog.querySelector('[data-website]');
