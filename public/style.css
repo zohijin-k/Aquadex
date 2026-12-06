@@ -464,28 +464,10 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .researcher-titlebar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-end;
   min-height: 44px;
-  padding: 4px 8px 4px 12px;
-  color: #9fc5d8;
+  padding: 4px 8px;
   background: var(--pixel-ink);
-}
-.researcher-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-  line-height: 1;
-  white-space: nowrap;
-}
-.researcher-title::before {
-  width: 12px;
-  aspect-ratio: 1;
-  flex: none;
-  background: currentColor;
-  clip-path: polygon(0 0, 16% 0, 16% 9%, 32% 9%, 32% 18%, 48% 18%, 48% 28%, 64% 28%, 64% 37%, 80% 37%, 80% 45%, 100% 45%, 100% 55%, 80% 55%, 80% 63%, 64% 63%, 64% 72%, 48% 72%, 48% 82%, 32% 82%, 32% 91%, 16% 91%, 16% 100%, 0 100%);
-  content: "";
 }
 .researcher-content { padding: 14px; }
 .researcher-summary { display: flex; align-items: center; gap: 12px; }

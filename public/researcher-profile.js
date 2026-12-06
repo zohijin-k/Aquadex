@@ -37,7 +37,6 @@ export function mountResearcherProfile(button) {
   dialog.setAttribute('aria-labelledby', 'researcher-profile-heading');
   dialog.innerHTML = `
     <header class="researcher-titlebar">
-      <span class="researcher-title" aria-hidden="true">RESEARCHER</span>
       <form method="dialog">
         <button type="submit" class="researcher-close" aria-label="연구자 정보 닫기" autofocus>X</button>
       </form>
@@ -116,7 +115,7 @@ export function mountResearcherProfile(button) {
 
   return {
     show({ name, affiliation, website, email, instagram } = {}) {
-      nameHeading.textContent = name || '연구자';
+      nameHeading.textContent = name || '프로필';
       affiliationText.textContent = affiliation || '';
       affiliationText.hidden = !affiliation;
       setContact(websiteLink, webAddress(website));
