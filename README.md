@@ -26,7 +26,7 @@
 
 ### 연구자 카드
 
-![수조 위에 열린 예시 연구자 카드와 이름, 소속, 웹사이트·이메일·인스타그램 버튼](docs/screenshots/researcher-card.png)
+![수조 위에 열린 예시 연구자 카드와 잠수 헬멧 프로필 이미지](docs/screenshots/researcher-card.png)
 
 ### 표본 도감
 
