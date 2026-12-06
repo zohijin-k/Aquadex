@@ -4,11 +4,11 @@ import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555'
 import { makeInitialStock, readAquariumSettings, readStock } from './specimen-storage.js?v=5fa9141986ec';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=0ba0866a6bf1';
+import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=8d9ca7d59769';
 
 const params = new URLSearchParams(location.search);
 const isPreview = params.get('preview') === 'catalog';
-const researcherProfile = mountResearcherProfile(document.getElementById('catalog-researcher'));
+const researcherProfile = mountResearcherProfile(document.getElementById('catalog-researcher'), { demo: isPreview });
 researcherProfile.show(demoResearcher);
 const cardTemplate = document.getElementById('catalog-card');
 const paginationTemplate = document.getElementById('catalog-pagination');

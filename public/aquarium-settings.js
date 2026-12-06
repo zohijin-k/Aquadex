@@ -1,5 +1,5 @@
 import { changeViewerLink, encodeResearcherAvatar, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=86652b1e6a0a';
-import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=0ba0866a6bf1';
+import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=8d9ca7d59769';
 
 export function setupAquariumSettings() {
   const panel = document.getElementById('mine-aquarium');

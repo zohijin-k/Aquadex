@@ -86,6 +86,8 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.getByRole('link', { name: '마이페이지' }).click();
   const researcherCard = owner.locator('#mine-researcher-card');
   await researcherCard.getByRole('heading', { name: '연구자', exact: true }).waitFor();
+  const defaultAvatar = 'assets/researcher-silhouette.png';
+  assert.equal(await researcherCard.locator('.researcher-avatar img').getAttribute('src'), defaultAvatar);
   assert.equal(await owner.locator('#mine-share-settings').getAttribute('open'), null);
   const editProfile = researcherCard.getByRole('button', { name: '연구자 프로필 수정' });
   await editProfile.click();
@@ -160,7 +162,11 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await researcherCard.getByRole('button', { name: '기본 이미지로' }).click();
   await researcherEditor.getByRole('button', { name: '프로필 저장' }).click();
   await researcherEditor.waitFor({ state: 'hidden' });
-  assert.equal(await researcherCard.locator('.researcher-avatar img').getAttribute('src'), 'assets/researcher-logo.png');
+  assert.equal(await researcherCard.locator('.researcher-avatar img').getAttribute('src'), defaultAvatar);
+  await visitor.reload();
+  await visitor.getByRole('button', { name: '연구자', exact: true }).click();
+  await profile.getByText('테스트 연구실', { exact: true }).waitFor();
+  assert.equal(await profile.locator('.researcher-avatar img').getAttribute('src'), defaultAvatar);
   await owner.getByRole('button', { name: '공유 링크 끄기' }).click();
   await owner.getByText('공유 링크를 껐어요.').waitFor();
   await visitor.reload();

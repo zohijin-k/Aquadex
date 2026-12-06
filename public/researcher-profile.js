@@ -1,3 +1,6 @@
+const researcherAvatar = 'assets/researcher-silhouette.png';
+const demoAvatar = 'assets/researcher-logo.png';
+
 export const demoResearcher = {
   name: '조성희',
   affiliation: 'EVOSYS LAB · JBNU',
@@ -28,14 +31,14 @@ function setContact(link, href) {
   else link.removeAttribute('href');
 }
 
-export function mountResearcherCard(card, titleAction) {
+export function mountResearcherCard(card, titleAction, defaultAvatar = researcherAvatar) {
   card.innerHTML = `
     <header class="researcher-titlebar">
       <span class="researcher-title" aria-hidden="true">RESEARCHER</span>
     </header>
     <div class="researcher-content">
       <div class="researcher-summary">
-        <div class="researcher-avatar"><img src="assets/researcher-logo.png" width="38" height="38" alt=""></div>
+        <div class="researcher-avatar"><img src="${defaultAvatar}" width="54" height="54" alt=""></div>
         <div class="researcher-identity">
           <h2 dir="auto"></h2>
           <p data-researcher-affiliation dir="auto" hidden></p>
@@ -62,7 +65,6 @@ export function mountResearcherCard(card, titleAction) {
   card.querySelector('.researcher-titlebar').append(titleAction);
   const nameHeading = card.querySelector('h2');
   const avatarImage = card.querySelector('.researcher-avatar img');
-  const defaultAvatar = avatarImage.getAttribute('src');
   nameHeading.id = card.id + '-heading';
   card.setAttribute('aria-labelledby', nameHeading.id);
   const affiliationText = card.querySelector('[data-researcher-affiliation]');
@@ -128,14 +130,14 @@ export function mountResearcherCard(card, titleAction) {
   };
 }
 
-export function mountResearcherProfile(button) {
+export function mountResearcherProfile(button, { demo = false } = {}) {
   const dialog = document.createElement('dialog');
   dialog.id = 'researcher-profile-dialog';
   dialog.className = 'researcher-profile';
   const closeForm = document.createElement('form');
   closeForm.method = 'dialog';
   closeForm.innerHTML = '<button type="submit" class="researcher-close" aria-label="연구자 정보 닫기" autofocus>X</button>';
-  const { show, resetEmailFeedback } = mountResearcherCard(dialog, closeForm);
+  const { show, resetEmailFeedback } = mountResearcherCard(dialog, closeForm, demo ? demoAvatar : researcherAvatar);
   document.body.append(dialog);
 
   button.setAttribute('aria-haspopup', 'dialog');
