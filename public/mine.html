@@ -6,16 +6,15 @@
   <meta name="theme-color" content="#e1e5e4">
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=dcea37598917">
-  <link rel="stylesheet" href="lab.css?v=7d51f07113f6">
+  <link rel="stylesheet" href="lab.css?v=6e97b3bbc6ca">
   <link rel="stylesheet" href="mine.css?v=a664b8d20025">
-  <script type="module" src="mine.js?v=082a3f993d3e"></script>
+  <script type="module" src="mine.js?v=93cc37407488"></script>
 </head>
 <body class="lab-page atlas-page">
   <header class="atlas-shell atlas-bar mine-header">
     <a class="pixel-outline pixel-icon-button" id="mine-home" href="./" aria-label="수조 홈" title="수조 홈"><span class="home-icon" aria-hidden="true"></span></a>
     <h1 class="mine-title"><span class="pixel-icon icon-person" aria-hidden="true"></span><span class="visually-hidden">마이페이지</span></h1>
     <nav class="atlas-actions" aria-label="마이페이지 메뉴">
-      <a id="mine-sites-logout" class="pixel-outline pixel-icon-button" target="_top" aria-label="로그아웃" title="로그아웃" hidden><span class="mine-logout-icon" aria-hidden="true"></span></a>
       <button id="mine-email-logout" class="pixel-outline pixel-icon-button" type="button" aria-label="로그아웃" title="로그아웃" hidden><span class="mine-logout-icon" aria-hidden="true"></span></button>
       <details class="site-menu" id="mine-menu">
         <summary class="pixel-outline pixel-icon-button" aria-label="마이페이지 메뉴"><span class="hamburger-icon" aria-hidden="true"></span></summary>
@@ -47,9 +46,9 @@
           </svg>
         </button>
       </form>
-      <div class="mine-aquarium-share" id="mine-aquarium-share" hidden>
+      <div class="mine-aquarium-share">
         <div class="mine-aquarium-row">
-          <p>관람 링크를 가진 사람은 수조 문구와 움직이는 개체 도트를 볼 수 있어요.</p>
+          <p id="mine-share-scope">관람 링크를 가진 사람은 수조 문구, 움직이는 개체 도트와 표본 카드에 표시된 사진을 볼 수 있어요.</p>
           <button class="pixel-outline" id="mine-share-toggle" type="button" disabled>관람 링크 만들기</button>
         </div>
         <div class="mine-aquarium-row" id="mine-share-copy-row" hidden>
@@ -97,7 +96,6 @@
       </form>
     </header>
     <p id="mine-account-note" role="status">계정 확인 중입니다.</p>
-    <a id="mine-sites-login" class="action-link pixel-outline" target="_top" hidden>ChatGPT로 로그인</a>
     <form class="mine-email-login" id="mine-email-login" hidden>
       <div class="mine-aquarium-row">
         <label>

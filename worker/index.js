@@ -24,27 +24,13 @@ function json(data, status = 200) {
   return Response.json(data, { status, headers: privateHeaders });
 }
 
-function identity(request) {
-  const owner = request.headers.get('oai-authenticated-user-id');
-  const email = request.headers.get('oai-authenticated-user-email');
-  if (!owner || !email) return null;
-  let name;
-  if (request.headers.get('oai-authenticated-user-full-name-encoding') === 'percent-encoded-utf-8') {
-    try {
-      name = decodeURIComponent(request.headers.get('oai-authenticated-user-full-name') ?? '');
-    } catch {
-      name = '';
-    }
-  }
-  return { owner, email, name: name || email };
-}
-
 async function accountKey(owner) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(owner));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function session(user, authProvider) {
+async function session(user) {
+  const authProvider = 'email';
   if (!user) return json({ authenticated: false, authProvider });
   return json({ authenticated: true, authProvider, name: user.name, email: user.email, accountKey: await accountKey(user.owner) });
 }
@@ -205,11 +191,13 @@ async function list(env, owner) {
   return json(stock);
 }
 
+const settingsColumns = 'title, viewer_token AS "viewerToken", viewer_photos AS "viewerPhotos"';
+
 async function aquariumSettings(db, owner) {
   const settings = await db.prepare(
-    'SELECT title, viewer_token AS "viewerToken" FROM aquarium_settings WHERE owner = ?'
+    'SELECT ' + settingsColumns + ' FROM aquarium_settings WHERE owner = ?'
   ).bind(owner).first();
-  return json(settings ?? { title: '', viewerToken: null });
+  return json(settings ?? { title: '', viewerToken: null, viewerPhotos: false });
 }
 
 async function saveAquariumTitle(request, db, owner) {
@@ -220,7 +208,7 @@ async function saveAquariumTitle(request, db, owner) {
   const settings = await db.prepare(
     'INSERT INTO aquarium_settings (owner, title) VALUES (?, ?) ' +
     'ON CONFLICT(owner) DO UPDATE SET title = excluded.title ' +
-    'RETURNING title, viewer_token AS "viewerToken"'
+    'RETURNING ' + settingsColumns
   ).bind(owner, title.trim()).first();
   return json(settings);
 }
@@ -229,23 +217,32 @@ async function enableViewer(db, owner) {
   const token = Array.from(crypto.getRandomValues(new Uint8Array(16)),
     byte => byte.toString(16).padStart(2, '0')).join('');
   const settings = await db.prepare(
-    'INSERT INTO aquarium_settings (owner, viewer_token) VALUES (?, ?) ' +
-    'ON CONFLICT(owner) DO UPDATE SET viewer_token = COALESCE(aquarium_settings.viewer_token, excluded.viewer_token) ' +
-    'RETURNING title, viewer_token AS "viewerToken"'
+    'INSERT INTO aquarium_settings (owner, viewer_token, viewer_photos) VALUES (?, ?, TRUE) ' +
+    'ON CONFLICT(owner) DO UPDATE SET ' +
+    'viewer_photos = aquarium_settings.viewer_photos OR aquarium_settings.viewer_token IS NULL, ' +
+    'viewer_token = COALESCE(aquarium_settings.viewer_token, excluded.viewer_token) ' +
+    'RETURNING ' + settingsColumns
   ).bind(owner, token).first();
   return json(settings);
 }
 
 async function disableViewer(db, owner) {
-  await db.prepare('UPDATE aquarium_settings SET viewer_token = NULL WHERE owner = ?').bind(owner).run();
+  await db.prepare(
+    'UPDATE aquarium_settings SET viewer_token = NULL, viewer_photos = FALSE WHERE owner = ?'
+  ).bind(owner).run();
   return aquariumSettings(db, owner);
 }
 
-async function readViewer(request, db) {
+function readViewerToken(request) {
   const token = request.headers.get('X-Aquadex-Viewer');
   if (!token || !viewerToken.test(token)) throw new RequestError(404, unavailable);
+  return token;
+}
+
+async function readViewer(db, token) {
   const { results } = await db.prepare(
-    'SELECT a.title, s.tank, s.sprite, s.metadata, s.revision FROM aquarium_settings a ' +
+    'SELECT a.title, a.viewer_photos, s.tank, s.sprite, s.metadata, s.revision, ' +
+    's.gallery_keys, s.detail_key, s.original_key FROM aquarium_settings a ' +
     'LEFT JOIN specimens s ON s.owner = a.owner AND s.deleted = 0 ' +
     'WHERE a.viewer_token = ? ORDER BY s.created_at, s.id'
   ).bind(token).all();
@@ -261,10 +258,21 @@ async function readViewer(request, db) {
     const records = stock[row.tank];
     records.push({
       id: String(records.length), revision: row.revision, sprite: row.sprite, displaySize, headDirection, motionGroup,
+      photoCount: row.viewer_photos ? galleryKeys(row).length : 0,
       details: { name: details.name, scientific: details.scientific },
     });
   }
   return json({ title: results[0].title, stock });
+}
+
+async function readViewerPhoto(env, token, revision, index) {
+  const row = await env.DB.prepare(
+    'SELECT s.gallery_keys, s.detail_key, s.original_key FROM aquarium_settings a ' +
+    'JOIN specimens s ON s.owner = a.owner AND s.deleted = 0 ' +
+    'WHERE a.viewer_token = ? AND a.viewer_photos AND s.revision = ?'
+  ).bind(token, revision).first();
+  const key = row && galleryKeys(row)[index];
+  return storedPhotoResponse(env.BUCKET, key);
 }
 
 async function putPhoto(bucket, photo, written) {
@@ -320,10 +328,14 @@ async function create(request, env, owner, importing) {
   return json({ id: body.id }, saved.meta.changes ? 201 : 200);
 }
 
-async function photoResponse(env, row, field) {
+function photoResponse(bucket, row, field) {
   const key = field === 'photo' ? row.original_key
     : field === 'detail' ? row.detail_key : galleryKeys(row).find(item => item === 'specimen-photos/' + field);
-  const photo = key && await env.BUCKET.get(key);
+  return storedPhotoResponse(bucket, key);
+}
+
+async function storedPhotoResponse(bucket, key) {
+  const photo = key && await bucket.get(key);
   if (!photo) throw new RequestError(404, '사진을 찾을 수 없어요.');
   return new Response(photo.body, {
     headers: { ...privateHeaders, 'Content-Type': photo.httpMetadata.contentType },
@@ -404,15 +416,20 @@ async function remove(request, env, owner, row) {
 async function api(request, env, url) {
   const { method } = request;
   const { pathname } = url;
-  if (pathname === '/api/viewer' && method === 'GET') return readViewer(request, env.DB);
-  const user = env.authenticate ? await env.authenticate() : identity(request);
-  if (pathname === '/api/session' && method === 'GET') return session(user, env.authProvider);
+  if (pathname === '/api/viewer' && method === 'GET') return readViewer(env.DB, readViewerToken(request));
+  const sharedPhoto = /^\/api\/viewer\/photos\/([0-9a-f-]{36})\/([0-2])$/i.exec(pathname);
+  if (sharedPhoto && method === 'GET') {
+    const [, revision, index] = sharedPhoto;
+    return readViewerPhoto(env, readViewerToken(request), revision, Number(index));
+  }
+  const user = await env.authenticate?.(request);
+  if (pathname === '/api/session' && method === 'GET') return session(user);
   if (!user) throw new RequestError(401, '로그인해 주세요.');
   const { owner } = user;
 
   if (!['GET', 'HEAD'].includes(method)) {
     const origin = request.headers.get('Origin');
-    if ((origin && origin !== url.origin) || request.headers.get('Sec-Fetch-Site') === 'cross-site') {
+    if (origin !== url.origin || request.headers.get('Sec-Fetch-Site') === 'cross-site') {
       throw new RequestError(403, '아쿠아덱스에서 다시 시도해 주세요.');
     }
   }
@@ -436,7 +453,7 @@ async function api(request, env, url) {
     const [, id, field] = match;
     const row = await scope(env.DB, owner, id).first();
     if (!row || row.deleted) throw new RequestError(404, missing);
-    if (field && method === 'GET') return photoResponse(env, row, field.replace(/^gallery\//, ''));
+    if (field && method === 'GET') return photoResponse(env.BUCKET, row, field.replace(/^gallery\//, ''));
     if (!field && method === 'PUT') return update(request, env, owner, row);
     if (!field && method === 'DELETE') return remove(request, env, owner, row);
   }

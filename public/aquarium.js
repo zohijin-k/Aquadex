@@ -1,13 +1,18 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=5fa9141986ec';
-import { mountAquarium } from './aquarium-live.js?v=f09a31d24482';
-import { previewStock } from './specimen-preview.js?v=9a622fd8961d';
+import { mountAquarium } from './aquarium-live.js?v=51d6e65c1067';
+import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');
 const title = document.getElementById('tank-owner-title');
 const plate = document.getElementById('tank-plate-frame');
 const viewerStatus = document.getElementById('tank-viewer-status');
+const photoDialog = document.getElementById('viewer-photo-dialog');
+const photoName = document.getElementById('viewer-photo-name');
+const photoScientific = document.getElementById('viewer-photo-scientific');
+const photoStatus = document.getElementById('viewer-photo-status');
+const photoGallery = document.getElementById('viewer-photo-gallery');
 const controls = document.getElementById('tank-controls');
 const fullscreenButton = document.getElementById('tank-fullscreen');
 const fullscreenExit = document.getElementById('tank-fullscreen-exit');
@@ -31,7 +36,10 @@ const isPreview = !isViewer && initialParams.get('preview') === 'aquarium';
 const defaultTitle = 'My Aquadex';
 let pendingArrival = isViewer || isPreview ? null : initialParams.get('added');
 let highlighted;
-const { tanks, renderStock, refresh, specimenName } = mountAquarium(aquarium, { readOnly: isViewer || isPreview });
+const { tanks, renderStock, refresh, specimenName } = mountAquarium(aquarium, {
+  readOnly: isViewer || isPreview,
+  showPhotos: isViewer ? showViewerPhotos : undefined,
+});
 if (isViewer) {
   controls.hidden = tankView.hidden = plate.hidden = true;
   viewerStatus.textContent = '수조를 불러오는 중이에요.';
@@ -46,6 +54,8 @@ if (isViewer) {
 let selected = 0;
 let stockRevision = 0;
 let changingFullscreen = false;
+let photoRequest;
+let photoRevision;
 
 function selectTank(index, updateLocation = false) {
   if (updateLocation && selected !== index) dismissArrival();
@@ -54,7 +64,10 @@ function selectTank(index, updateLocation = false) {
   photoAdd.href = 'convert.html?' + new URLSearchParams({ water: tank.key, from: tank.key });
   catalogLink.href = 'lab.html?' + new URLSearchParams({ from: tank.key });
   const mineParams = new URLSearchParams({ from: tank.key });
-  if (isPreview) mineParams.set('preview', 'cards');
+  if (isPreview) {
+    mineParams.set('preview', 'collection');
+    mineParams.set('filter', tank.key);
+  }
   mineLink.href = 'mine.html?' + mineParams;
   if (updateLocation) {
     const url = new URL(location.href);
@@ -146,7 +159,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && tankView.dataset.expanded === 'viewport') {
+  if (event.key === 'Escape' && !photoDialog.open && tankView.dataset.expanded === 'viewport') {
     event.preventDefault();
     setExpanded(null);
   }
@@ -188,11 +201,60 @@ function showTitle(value) {
   if (isViewer) document.title = value || '아쿠아덱스 (Aquadex)';
 }
 
+function releaseViewerPhotos() {
+  photoRequest?.abort();
+  photoRequest = photoRevision = undefined;
+  for (const image of photoGallery.children) URL.revokeObjectURL(image.src);
+  photoGallery.replaceChildren();
+}
+
+photoDialog.addEventListener('close', () => {
+  if (!photoDialog.open) releaseViewerPhotos();
+});
+
+async function showViewerPhotos(record) {
+  if (photoDialog.open) return;
+  releaseViewerPhotos();
+  const name = specimenName(record);
+  const scientific = record.details.scientific;
+  photoName.textContent = name;
+  photoScientific.textContent = scientific === name ? '' : scientific;
+  photoStatus.textContent = '표본 사진을 불러오는 중이에요.';
+  photoStatus.hidden = false;
+  photoRevision = record.revision;
+  photoDialog.showModal();
+
+  const request = new AbortController();
+  photoRequest = request;
+  const photos = await Promise.allSettled(Array.from({ length: record.photoCount }, async (_, index) => {
+    const response = await fetch(`/api/viewer/photos/${record.revision}/${index}`, {
+      cache: 'no-store', credentials: 'omit', signal: request.signal,
+      headers: { 'X-Aquadex-Viewer': viewerToken },
+    });
+    if (!response.ok) throw new Error('표본 사진을 불러오지 못했어요.');
+    return response.blob();
+  }));
+  if (request.signal.aborted || !photoDialog.open) return;
+
+  for (const [index, photo] of photos.entries()) {
+    if (photo.status !== 'fulfilled') continue;
+    const image = document.createElement('img');
+    image.src = URL.createObjectURL(photo.value);
+    image.alt = name + ' 표본 사진 ' + (index + 1);
+    photoGallery.append(image);
+  }
+  photoStatus.hidden = photoGallery.children.length === photos.length;
+  photoStatus.textContent = '일부 표본 사진을 불러오지 못했어요.';
+}
+
 async function syncViewer(revision) {
   try {
     if (!/^[0-9a-f]{32}$/.test(viewerToken)) throw new Error('관람 링크를 사용할 수 없어요.');
     const { title, stock } = await readViewer(viewerToken);
     if (revision !== stockRevision) return;
+    if (photoDialog.open && !Object.values(stock).flat().some(record => record.revision === photoRevision && record.photoCount)) {
+      photoDialog.close();
+    }
     showTitle(title);
     viewerStatus.hidden = true;
     controls.hidden = tankView.hidden = plate.hidden = false;
@@ -200,6 +262,7 @@ async function syncViewer(revision) {
     refresh();
   } catch (error) {
     if (revision !== stockRevision) return;
+    if (photoDialog.open) photoDialog.close();
     showTitle('');
     renderStock(makeInitialStock());
     controls.hidden = tankView.hidden = plate.hidden = true;
@@ -213,7 +276,7 @@ async function syncStock() {
   if (isViewer) return syncViewer(revision);
   if (isPreview) {
     showTitle('');
-    renderStock(previewStock(3));
+    renderStock(previewStock());
     return;
   }
   readAquariumSettings().then(settings => {
@@ -228,10 +291,8 @@ async function syncStock() {
     showArrival();
   } catch {
     if (revision !== stockRevision) return;
-    if (tanks.every(tank => tank.signature === null)) {
-      renderStock(makeInitialStock());
-      showArrival();
-    }
+    renderStock(makeInitialStock());
+    showArrival();
   }
 }
 

@@ -422,6 +422,27 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   color: #4b5c5b;
 }
 .scene .creature-link[role="img"] { cursor: default; }
+.scene button.creature-link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.viewer-photo-dialog {
+  width: min(40rem, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 16px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+}
+.viewer-photo-dialog::backdrop { background: #102225b8; }
+.viewer-photo-dialog header { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.viewer-photo-dialog h2 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+.viewer-photo-gallery { display: grid; gap: 12px; }
+.viewer-photo-gallery:not(:empty) { margin-top: 12px; }
+.viewer-photo-gallery img { max-height: 58vh; object-fit: contain; image-rendering: auto; }
 .tank-page .controls {
   display: flex;
   flex-wrap: nowrap;

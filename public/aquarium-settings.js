@@ -5,7 +5,8 @@ export function setupAquariumSettings() {
   const form = document.getElementById('mine-title-form');
   const title = document.getElementById('mine-tank-title');
   const save = document.getElementById('mine-title-save');
-  const shareSettings = document.getElementById('mine-aquarium-share');
+  const scope = document.getElementById('mine-share-scope');
+  const photoScope = scope.textContent;
   const toggle = document.getElementById('mine-share-toggle');
   const copyRow = document.getElementById('mine-share-copy-row');
   const copy = document.getElementById('mine-share-copy');
@@ -20,6 +21,9 @@ export function setupAquariumSettings() {
     title.disabled = save.disabled = toggle.disabled = busy || !current;
     copy.disabled = busy;
     copyRow.hidden = !current?.viewerToken;
+    scope.textContent = current?.viewerToken && !current.viewerPhotos
+      ? '이 링크에서는 수조 문구와 개체 도트를 볼 수 있어요. 사진도 공유하려면 링크를 끄고 새로 만들어 주세요.'
+      : photoScope;
     toggle.textContent = current?.viewerToken ? '관람 링크 끄기' : '관람 링크 만들기';
     link.value = current?.viewerToken ? new URL('/#view=' + current.viewerToken, location.origin).href : '';
   }
@@ -71,9 +75,8 @@ export function setupAquariumSettings() {
     }
   });
 
-  return (accountKey, canShare) => {
+  return accountKey => {
     panel.hidden = !accountKey;
-    shareSettings.hidden = !canShare;
     if (accountKey === account && (!accountKey || current || busy)) return;
     account = accountKey;
     ++revision;

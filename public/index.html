@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#e1e5e4">
   <title>아쿠아덱스 (Aquadex)</title>
-  <link rel="stylesheet" href="style.css?v=dcea37598917">
-  <script type="module" src="aquarium.js?v=570dbcd907b7"></script>
+  <link rel="stylesheet" href="style.css?v=05dac5592e3d">
+  <script type="module" src="aquarium.js?v=a8745ca945c5"></script>
 </head>
 <body class="tank-page">
   <main class="aquarium" aria-label="아쿠아덱스 (Aquadex)">
@@ -58,6 +58,19 @@
         <span class="bubble" style="--x:91%; --size:7px; --drift:-20px; --time:8.6s; --delay:-7.5s"></span>
         <span class="bubble" style="--x:95%; --size:10px; --drift:-10px; --time:11.4s; --delay:-1.3s"></span>
       </div>
+      <dialog id="viewer-photo-dialog" class="viewer-photo-dialog" aria-labelledby="viewer-photo-name">
+        <header>
+          <div>
+            <h2 id="viewer-photo-name"></h2>
+            <i id="viewer-photo-scientific"></i>
+          </div>
+          <form method="dialog">
+            <button class="pixel-outline pixel-icon-button" type="submit" aria-label="사진 닫기" autofocus>×</button>
+          </form>
+        </header>
+        <p id="viewer-photo-status" role="status" hidden></p>
+        <div id="viewer-photo-gallery" class="viewer-photo-gallery"></div>
+      </dialog>
     </div>
     <footer class="tank-plate-frame" id="tank-plate-frame">
       <h1 class="aquadex-plate" id="tank-owner-title" dir="auto">My Aquadex</h1>

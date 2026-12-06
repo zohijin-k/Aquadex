@@ -1,11 +1,12 @@
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { browserSpecimens, importBrowserSpecimens, readSession, readStock, requestLoginCode, signOut, verifyLoginCode } from './specimen-storage.js?v=5fa9141986ec';
-import { setupAquariumSettings } from './aquarium-settings.js?v=4e48700cec85';
+import { setupAquariumSettings } from './aquarium-settings.js?v=3e1429c6e1e2';
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
-import { previewStock } from './specimen-preview.js?v=9a622fd8961d';
+import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 
 const params = new URLSearchParams(location.search);
-const previewCards = params.get('preview') === 'cards';
+const previewMode = params.get('preview');
+const previewCards = ['cards', 'collection'].includes(previewMode);
 const origin = Object.hasOwn(tankNames, params.get('from')) ? params.get('from') : null;
 const fromCatalog = params.get('back') === 'lab';
 const requested = params.get('filter');
@@ -30,8 +31,6 @@ const menuName = document.getElementById('mine-menu-name');
 const menuEmail = document.getElementById('mine-menu-email');
 const menuDivider = document.getElementById('mine-menu-divider');
 const accountNote = document.getElementById('mine-account-note');
-const sitesLogin = document.getElementById('mine-sites-login');
-const sitesLogout = document.getElementById('mine-sites-logout');
 const emailLogin = document.getElementById('mine-email-login');
 const emailLogout = document.getElementById('mine-email-logout');
 const loginEmail = document.getElementById('mine-login-email');
@@ -54,6 +53,7 @@ if (origin) {
   home.href = './?tank=' + origin;
   catalog.href = 'lab.html?from=' + origin;
 }
+if (previewCards) home.href = './?preview=aquarium' + (origin ? '&tank=' + origin : '');
 setupSiteMenu(menu);
 for (const link of [catalog, add]) {
   link.addEventListener('click', () => { menu.open = false; });
@@ -209,7 +209,7 @@ function aquariumGroup(tank, records, emptyMessage) {
   indicator.setAttribute('aria-hidden', 'true');
   title.append(indicator, tankNames[tank]);
   const link = document.createElement('a');
-  link.href = './?tank=' + tank;
+  link.href = './?tank=' + tank + (previewCards ? '&preview=aquarium' : '');
   link.textContent = '수조 보기';
   link.setAttribute('aria-label', tankNames[tank] + ' 수조 보기');
   header.append(title, link);
@@ -302,19 +302,13 @@ function updateMenuAccount(account) {
 
 function renderSession() {
   const signedIn = session?.authenticated === true;
-  const emailAuth = session?.authProvider === 'email';
-  showAquariumSettings(signedIn ? session.accountKey : null, emailAuth);
+  showAquariumSettings(signedIn ? session.accountKey : null);
   add.hidden = !signedIn;
   updateMenuAccount(signedIn ? session : null);
   accountNote.hidden = true;
 
-  const returnTo = '?return_to=' + encodeURIComponent('/mine' + location.search);
-  sitesLogin.href = '/signin-with-chatgpt' + returnTo;
-  sitesLogout.href = '/signout-with-chatgpt' + returnTo;
-  sitesLogin.hidden = signedIn || emailAuth;
-  sitesLogout.hidden = !signedIn || emailAuth;
-  emailLogout.hidden = !emailAuth || !signedIn;
-  emailLogin.hidden = !emailAuth || signedIn;
+  emailLogout.hidden = !signedIn;
+  emailLogin.hidden = signedIn;
   if (signedIn) resetLoginCode();
 }
 
@@ -330,23 +324,24 @@ function clearCollection(message) {
 async function syncStock() {
   if (importing) return;
   const request = ++revision;
+  if (previewCards) {
+    document.getElementById('mine-collection-title').textContent = '등록 개체 · 예시';
+    stock = previewMode === 'cards' ? previewStock(10, { numbered: true }) : previewStock();
+    render();
+    return;
+  }
   try {
     const current = await readSession();
     if (request !== revision) return;
+    if (session?.authenticated && session.accountKey !== current.accountKey) {
+      clearCollection('등록 개체를 불러오는 중입니다.');
+    }
     session = current;
     renderSession();
     if (!session.authenticated) {
       localEntries = [];
       migration.hidden = true;
       clearCollection('로그인하면 등록 개체가 여기에 표시돼요.');
-      return;
-    }
-
-    if (previewCards) {
-      migration.hidden = true;
-      document.getElementById('mine-collection-title').textContent = '등록 개체 · 예시';
-      stock = previewStock(10, { numbered: true });
-      render();
       return;
     }
 
@@ -370,7 +365,9 @@ async function syncStock() {
     migrationButton.disabled = !localEntries.length;
   } catch {
     if (request !== revision) return;
-    add.hidden = sitesLogin.hidden = sitesLogout.hidden = migration.hidden = true;
+    session = null;
+    localEntries = [];
+    add.hidden = migration.hidden = true;
     emailLogin.hidden = emailLogout.hidden = true;
     updateMenuAccount(null);
     showAquariumSettings(null);

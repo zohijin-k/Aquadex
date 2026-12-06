@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 const cookie = '__Host-aquadex';
 const sessionSeconds = 60 * 60 * 24 * 30;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ownerPattern = /^[0-9a-f-]{36}$/i;
+const ownerPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 const digest = token => createHash('sha256').update(token).digest('hex');
 const json = (data, status = 200, headers = {}) => Response.json(data, {
@@ -83,13 +83,12 @@ export async function emailAuth(request, url, env) {
   const activeToken = randomBytes(32).toString('hex');
   const previous = sessionToken(request);
   await env.pool.query(
-    'DELETE FROM aquadex_sessions WHERE expires_at <= CURRENT_TIMESTAMP OR token_hash = $1',
-    [previous ? digest(previous) : null]
-  );
-  await env.pool.query(
+    'WITH stale_sessions AS (' +
+    '  DELETE FROM aquadex_sessions WHERE expires_at <= CURRENT_TIMESTAMP OR token_hash = $1' +
+    ') ' +
     'INSERT INTO aquadex_sessions (token_hash, owner, email, expires_at) ' +
-    'VALUES ($1, $2, $3, CURRENT_TIMESTAMP + ($4 * INTERVAL \'1 second\'))',
-    [digest(activeToken), user.id, user.email, sessionSeconds]
+    'VALUES ($2, $3, $4, CURRENT_TIMESTAMP + ($5 * INTERVAL \'1 second\'))',
+    [previous ? digest(previous) : null, digest(activeToken), user.id, user.email, sessionSeconds]
   );
   return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie(activeToken, sessionSeconds) });
 }

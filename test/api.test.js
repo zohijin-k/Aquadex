@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { accounts, otp, startFixture } from './fixture.js';
+
+const emptyStock = { freshwater: [], brackish: [], marine: [] };
+const alicePhoto = await readFile(new URL('../public/assets/specimens/preview-neocaridina.png', import.meta.url));
+const bobPhoto = await readFile(new URL('../public/assets/specimens/preview-geothelphusa.png', import.meta.url));
+const dataURL = bytes => 'data:image/png;base64,' + bytes.toString('base64');
+const viewer = token => ({ headers: { 'X-Aquadex-Viewer': token } });
+
+function specimen(name, bytes = alicePhoto) {
+  return {
+    id: randomUUID(), tank: 'freshwater', headDirection: 'left', displaySize: 80,
+    sprite: dataURL(bytes), photo: dataURL(bytes),
+    details: {
+      name, scientific: 'Example species', taxonomy: ['Caridea'], traits: ['비공개 동정 포인트'],
+      collectedOn: '2025-02-13', collector: '비공개 채집자', collectionLocation: '비공개 위치',
+    },
+  };
+}
+
+test('verified email sessions isolate titles, specimens and photos between accounts', async t => {
+  const { api, db, login } = await startFixture(t);
+  const spoofed = {
+    'oai-authenticated-user-id': accounts.bob.id,
+    'oai-authenticated-user-email': accounts.bob.email,
+  };
+  assert.equal((await (await api('session', { headers: spoofed })).json()).authenticated, false);
+  assert.equal((await api('specimens', { headers: spoofed })).status, 401);
+  assert.equal((await api('auth/verify', { method: 'POST', data: { email: accounts.alice.email, token: otp } })).status, 401);
+  const alice = await login(accounts.alice);
+  const bob = await login(accounts.bob);
+  const account = await (await api('session', { cookie: alice, headers: spoofed })).json();
+  assert.equal(account.email, accounts.alice.email);
+  const { rows: sessions } = await db.query('SELECT token_hash FROM aquadex_sessions WHERE owner = $1', [accounts.alice.id]);
+  assert.equal(sessions[0].token_hash, createHash('sha256').update(alice.split('=')[1]).digest('hex'));
+  assert.deepEqual(await (await api('specimens', { cookie: alice })).json(), emptyStock);
+  assert.equal((await api('aquarium', { cookie: alice, method: 'PUT', data: { title: '앨리스의 수조', owner: accounts.bob.id },
+    headers: { Origin: 'https://other.example.test' } })).status, 403);
+  assert.equal((await api('aquarium', { cookie: alice, method: 'PUT', data: { title: '앨리스의 수조', owner: accounts.bob.id } })).status, 200);
+  assert.equal((await (await api('aquarium', { cookie: bob })).json()).title, '기존 수조');
+
+  const a = { ...specimen('앨리스 표본'), detailPhoto: dataURL(bobPhoto), owner: accounts.bob.id };
+  const b = specimen('밥 표본', bobPhoto);
+  assert.equal((await api('specimens', { cookie: alice, method: 'POST', data: a })).status, 201);
+  assert.equal((await api('specimens', { cookie: bob, method: 'POST', data: b })).status, 201);
+  const details = async cookie => (await (await api('specimens', { cookie })).json()).freshwater;
+  const [record] = await details(alice);
+  assert.deepEqual((await details(bob)).map(item => item.id), [b.id]);
+  assert.equal(record.id, a.id);
+  const photoPaths = [record.photo, record.details.detailPhoto, ...record.gallery].map(path => path.slice('/api/'.length));
+  for (const path of photoPaths) {
+    assert.equal((await api(path)).status, 401);
+    assert.equal((await api(path, { cookie: bob })).status, 404);
+  }
+  const path = 'specimens/' + a.id;
+  const update = { ...a, revision: record.revision, details: { ...a.details, name: '수정한 표본' }, gallery: [1] };
+  assert.equal((await api(path, { cookie: bob, method: 'PUT', data: update })).status, 404);
+  assert.equal((await api(path, { cookie: bob, method: 'DELETE', headers: { 'If-Match': record.revision } })).status, 404);
+
+  const newBrowser = await login(accounts.alice);
+  assert.notEqual(newBrowser, alice);
+  assert.equal((await (await api('session', { cookie: newBrowser })).json()).accountKey, account.accountKey);
+  assert.deepEqual(await details(newBrowser), [record]);
+  assert.equal((await (await api('aquarium', { cookie: newBrowser })).json()).title, '앨리스의 수조');
+  const photo = await api(photoPaths[0], { cookie: newBrowser });
+  assert.equal(photo.headers.get('Cache-Control'), 'private, no-store');
+  assert.deepEqual(Buffer.from(await photo.arrayBuffer()), alicePhoto);
+  assert.equal((await api(path, { cookie: newBrowser, method: 'PUT', data: update })).status, 200);
+  assert.equal((await api(path, { cookie: alice, method: 'PUT', data: update })).status, 409);
+  const [updated] = await details(alice);
+  assert.equal(updated.details.name, '수정한 표본');
+  assert.equal(updated.details.collectionLocation, a.details.collectionLocation);
+  assert.equal(updated.gallery.length, 1);
+  assert.equal((await api(photoPaths[1], { cookie: alice })).status, 404);
+
+  assert.equal((await api('auth/logout', { cookie: alice, method: 'POST' })).status, 200);
+  assert.equal((await api(photoPaths[0], { cookie: alice })).status, 401);
+  assert.equal((await api(photoPaths[0], { cookie: newBrowser })).status, 200);
+  assert.equal((await api(path, { cookie: newBrowser, method: 'DELETE', headers: { 'If-Match': updated.revision } })).status, 200);
+  assert.equal((await api(photoPaths[0], { cookie: newBrowser })).status, 404);
+  assert.deepEqual(await details(newBrowser), []);
+  assert.deepEqual((await details(bob)).map(item => item.id), [b.id]);
+});
+
+test('viewer links allow only live shared galleries and never allow account operations', async t => {
+  const { api, login, legacyToken } = await startFixture(t);
+  const alice = await login(accounts.alice);
+  const bob = await login(accounts.bob);
+  const a = { ...specimen('공유 표본'), detailPhoto: dataURL(bobPhoto) };
+  const b = specimen('별개의 수조', bobPhoto);
+  assert.equal((await api('specimens', { cookie: alice, method: 'POST', data: a })).status, 201);
+  assert.equal((await api('specimens', { cookie: bob, method: 'POST', data: b })).status, 201);
+  const enable = cookie => api('aquarium/share', { cookie, method: 'POST' });
+  const { viewerToken, viewerPhotos } = await (await enable(alice)).json();
+  const shared = viewer(viewerToken);
+  assert.match(viewerToken, /^[0-9a-f]{32}$/);
+  assert.equal(viewerPhotos, true);
+  assert.equal((await (await enable(alice)).json()).viewerToken, viewerToken);
+  assert.equal((await api('viewer')).status, 404);
+  const [bobRecord] = (await (await api('specimens', { cookie: bob })).json()).freshwater;
+  const response = await api('viewer', shared);
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+  const { stock } = await response.json();
+  assert.equal(stock.freshwater.length, 1);
+  const [record] = stock.freshwater;
+  assert.deepEqual(record.details, { name: a.details.name, scientific: a.details.scientific });
+  assert.deepEqual(Object.keys(record).sort(), ['details', 'displaySize', 'headDirection', 'id', 'motionGroup', 'photoCount', 'revision', 'sprite']);
+  assert.equal(record.motionGroup, 'Caridea');
+  assert.equal(record.photoCount, 2);
+  const gallery = 'viewer/photos/' + record.revision + '/';
+  const photo = await api(gallery + '0', shared);
+  assert.equal(photo.headers.get('Content-Type'), 'image/png');
+  assert.equal(photo.headers.get('Cache-Control'), 'private, no-store');
+  assert.deepEqual(Buffer.from(await photo.arrayBuffer()), bobPhoto);
+  assert.deepEqual(Buffer.from(await (await api(gallery + '1', shared)).arrayBuffer()), alicePhoto);
+  assert.equal((await api(gallery + '2', shared)).status, 404);
+  assert.equal((await api(gallery + '0')).status, 404);
+  assert.equal((await api('viewer/photos/' + bobRecord.revision + '/0', shared)).status, 404);
+  assert.equal((await api('specimens/' + a.id + '/photo', shared)).status, 401);
+  assert.equal((await api('aquarium', shared)).status, 401);
+  assert.equal((await api('aquarium/share', { ...shared, method: 'DELETE' })).status, 401);
+  assert.equal((await api('specimens/' + a.id, { ...shared, method: 'PUT', data: a })).status, 401);
+  assert.equal((await api(gallery + '0', { ...shared, method: 'DELETE' })).status, 401);
+  const legacy = await (await api('viewer', viewer(legacyToken))).json();
+  assert.equal(legacy.stock.freshwater[0].photoCount, 0);
+  assert.equal((await (await enable(bob)).json()).viewerPhotos, false);
+  assert.equal((await api('viewer/photos/' + bobRecord.revision + '/0', viewer(legacyToken))).status, 404);
+
+  const edited = await api('specimens/' + a.id, { cookie: alice, method: 'PUT', data: { ...a, revision: record.revision, gallery: [0] } });
+  const { revision } = await edited.json();
+  assert.equal(edited.status, 200);
+  const updatedGallery = 'viewer/photos/' + revision + '/';
+  assert.equal((await api(gallery + '1', shared)).status, 404);
+  assert.equal((await api(updatedGallery + '0', shared)).status, 200);
+  assert.equal((await api(updatedGallery + '1', shared)).status, 404);
+  assert.equal((await api('aquarium/share', { cookie: alice, method: 'DELETE' })).status, 200);
+  assert.equal((await api('viewer', shared)).status, 404);
+  assert.equal((await api(updatedGallery + '0', shared)).status, 404);
+  const replacement = await (await enable(alice)).json();
+  const newLink = viewer(replacement.viewerToken);
+  assert.notEqual(replacement.viewerToken, viewerToken);
+  assert.equal((await api(updatedGallery + '0', newLink)).status, 200);
+  assert.equal((await api('specimens/' + a.id, { cookie: alice, method: 'DELETE', headers: { 'If-Match': revision } })).status, 200);
+  assert.equal((await api(updatedGallery + '0', newLink)).status, 404);
+  assert.deepEqual((await (await api('viewer', newLink)).json()).stock, emptyStock);
+});
+
+test('Supabase client roles cannot bypass Aquadex or read its private bucket through a broad policy', async t => {
+  const { db } = await startFixture(t);
+  await db.exec("INSERT INTO storage.objects VALUES ('specimen-photos', 'private.png'), ('another-bucket', 'other.png')");
+  const { rows: [bucket] } = await db.query("SELECT public FROM storage.buckets WHERE id = 'specimen-photos'");
+  assert.equal(bucket.public, false);
+  for (const role of ['anon', 'authenticated']) {
+    await db.exec('SET ROLE ' + role);
+    try {
+      for (const table of ['specimens', 'aquarium_settings', 'aquadex_sessions']) {
+        await assert.rejects(db.query('SELECT * FROM public.' + table), { code: '42501' });
+      }
+      const { rows } = await db.query('SELECT name FROM storage.objects');
+      assert.deepEqual(rows, [{ name: 'other.png' }]);
+      await assert.rejects(db.query("INSERT INTO storage.objects VALUES ('specimen-photos', 'blocked.png')"), { code: '42501' });
+    } finally {
+      await db.exec('RESET ROLE');
+    }
+  }
+});
