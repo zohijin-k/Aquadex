@@ -37,8 +37,8 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.equal(await owner.locator('#mine-account-name').textContent(), accounts.alice.email);
   assert.equal(await owner.getByRole('searchbox').count(), 0);
   await owner.locator('#mine-tank-title').fill('나의 담수 수조');
-  await owner.locator('#mine-title-save').click();
-  await owner.waitForFunction(() => document.querySelector('#mine-title-save').disabled === false);
+  await owner.getByRole('button', { name: '수조 문구 저장' }).click();
+  await owner.getByText('수조 문구를 저장했어요.', { exact: true }).waitFor();
   await owner.getByRole('link', { name: '표본 도감' }).click();
   await owner.getByText('등록한 개체가 없어요.', { exact: true }).first().waitFor();
   assert.equal(await owner.locator('.catalog-specimen').count(), 0);
@@ -84,7 +84,11 @@ test('two independent browsers can sign in, register a photo and reopen the same
 
   await owner.locator('#tank-menu summary').click();
   await owner.getByRole('link', { name: '마이페이지' }).click();
-  await owner.locator('#mine-share-settings summary').click();
+  const researcherCard = owner.locator('#mine-researcher-card');
+  await researcherCard.getByRole('heading', { name: '연구자', exact: true }).waitFor();
+  assert.equal(await owner.locator('#mine-share-settings').getAttribute('open'), null);
+  const editProfile = researcherCard.getByRole('button', { name: '연구자 프로필 수정' });
+  await editProfile.click();
   assert.match(await owner.locator('#mine-share-scope').textContent(), /사진/);
   await owner.getByLabel('이름', { exact: true }).fill('테스트 연구자');
   await owner.getByLabel('소속', { exact: true }).fill('테스트 연구실');
@@ -93,6 +97,9 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.getByLabel('Instagram', { exact: true }).fill('https://www.instagram.com/example_profile/');
   await owner.getByRole('button', { name: '프로필 저장' }).click();
   await owner.getByText('연구자 프로필을 저장했어요.').waitFor();
+  await researcherCard.getByRole('heading', { name: '테스트 연구자' }).waitFor();
+  await owner.getByRole('form', { name: '공개 연구자 프로필 수정' }).waitFor({ state: 'hidden' });
+  assert.equal(await researcherCard.getByRole('link', { name: '웹사이트' }).getAttribute('href'), 'https://example.test/');
   await owner.getByRole('link', { name: '표본 도감' }).click();
   await owner.locator('#catalog-menu summary').click();
   const catalogUrl = owner.url();
@@ -134,13 +141,14 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await visitor.goto(origin + '/mine.html?from=freshwater' + viewerHash);
   await visitor.waitForURL(url => url.pathname === '/' && url.hash === viewerHash);
   await visitor.getByRole('button', { name: '테스트 줄새우 사진 보기' }).waitFor();
-  await owner.getByRole('button', { name: '관람 링크 끄기' }).click();
-  await owner.getByText('관람 링크를 껐어요.').waitFor();
+  await owner.getByRole('button', { name: '공유 링크 끄기' }).click();
+  await owner.getByText('공유 링크를 껐어요.').waitFor();
   await visitor.reload();
-  await visitor.getByText('관람 링크를 사용할 수 없어요.').waitFor();
+  await visitor.getByText('공유 링크를 사용할 수 없어요.').waitFor();
   await owner.getByRole('button', { name: '로그아웃' }).click();
   await owner.getByRole('button', { name: '로그인', exact: true }).waitFor();
   assert.equal(await owner.locator('#mine-aquarium').isVisible(), false);
+  assert.equal(await researcherCard.isVisible(), false);
 });
 
 test('logged-out demo animates distinct specimens across all three tanks without API requests', { timeout: 45_000 }, async t => {

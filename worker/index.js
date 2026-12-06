@@ -10,7 +10,7 @@ const privateHeaders = { 'Cache-Control': 'private, no-store', 'X-Content-Type-O
 const invalid = '개체 정보와 사진을 확인해 주세요.';
 const missing = '등록한 개체를 찾을 수 없어요.';
 const viewerToken = /^[0-9a-f]{32}$/;
-const unavailable = '관람 링크를 사용할 수 없어요.';
+const unavailable = '공유 링크를 사용할 수 없어요.';
 const changed = '다른 곳에서 개체가 변경됐어요. 페이지를 다시 열어 주세요.';
 
 class RequestError extends Error {

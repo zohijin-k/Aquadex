@@ -40,13 +40,35 @@
 }
 .mine-aquarium-row button { min-height: 38px; font-size: .86rem; }
 #mine-title-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-#mine-title-form:has(button[hidden]) { grid-template-columns: 1fr; }
+#mine-title-save { width: 42px; height: 38px; }
+.mine-check-icon {
+  width: 24px;
+  height: 24px;
+  background: linear-gradient(#51a873 40%, #2a764b 70%);
+  clip-path: polygon(0 45%, 16% 45%, 16% 54%, 25% 54%, 25% 63%, 34% 63%, 34% 72%, 43% 72%, 43% 63%, 52% 63%, 52% 54%, 61% 54%, 61% 45%, 70% 45%, 70% 36%, 79% 36%, 79% 27%, 88% 27%, 88% 18%, 100% 18%, 100% 40%, 91% 40%, 91% 49%, 82% 49%, 82% 58%, 73% 58%, 73% 67%, 64% 67%, 64% 76%, 55% 76%, 55% 85%, 46% 85%, 46% 94%, 30% 94%, 30% 85%, 21% 85%, 21% 76%, 12% 76%, 12% 67%, 0 67%);
+}
 .mine-aquarium-row button:disabled { opacity: .55; }
+.mine-researcher-card { width: min(360px, 100%); margin-top: 18px; }
+.mine-researcher-edit {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  color: var(--pixel-ink);
+  background: #b6d4e2;
+  box-shadow: inset -2px -2px #799baa;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mine-researcher-edit:hover { background: #d0e3ec; }
+.mine-researcher-edit:disabled { opacity: .55; cursor: default; }
+.mine-researcher-form { margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.mine-researcher-form p { flex: 1 0 100%; margin: 2px 0; color: var(--muted); font-size: .86rem; line-height: 1.5; }
+.mine-researcher-actions { display: flex; gap: 8px; margin-left: auto; }
 .mine-aquarium-share { margin-top: 14px; }
 .mine-aquarium-share summary { width: fit-content; cursor: pointer; color: var(--accent); font-size: .88rem; font-weight: 700; }
 .mine-share-content { display: grid; gap: 8px; margin-top: 10px; }
 .mine-share-content .mine-aquarium-row { align-items: center; }
-#mine-researcher-form { align-items: flex-end; }
 .mine-share-content p { flex: 1 1 220px; margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.5; }
 .mine-status { margin: 8px 0 0; color: var(--muted); font-size: .86rem; }
 .mine-status:empty { margin: 0; }

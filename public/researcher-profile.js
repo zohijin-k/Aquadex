@@ -27,26 +27,16 @@ function setContact(link, href) {
   else link.removeAttribute('href');
 }
 
-export function mountResearcherProfile(button) {
-  button.setAttribute('aria-haspopup', 'dialog');
-  button.setAttribute('aria-controls', 'researcher-profile-dialog');
-
-  const dialog = document.createElement('dialog');
-  dialog.id = 'researcher-profile-dialog';
-  dialog.className = 'researcher-profile';
-  dialog.setAttribute('aria-labelledby', 'researcher-profile-heading');
-  dialog.innerHTML = `
+export function mountResearcherCard(card, titleAction) {
+  card.innerHTML = `
     <header class="researcher-titlebar">
       <span class="researcher-title" aria-hidden="true">RESEARCHER</span>
-      <form method="dialog">
-        <button type="submit" class="researcher-close" aria-label="연구자 정보 닫기" autofocus>X</button>
-      </form>
     </header>
     <div class="researcher-content">
       <div class="researcher-summary">
         <div class="researcher-avatar"><img src="assets/researcher-logo.png" width="38" height="38" alt=""></div>
         <div class="researcher-identity">
-          <h2 id="researcher-profile-heading" dir="auto"></h2>
+          <h2 dir="auto"></h2>
           <p data-researcher-affiliation dir="auto" hidden></p>
         </div>
       </div>
@@ -68,15 +58,16 @@ export function mountResearcherProfile(button) {
     </div>
     <p class="researcher-email-status" role="status"></p>
   `;
-  document.body.append(dialog);
-  button.hidden = false;
-  const nameHeading = dialog.querySelector('h2');
-  const affiliationText = dialog.querySelector('[data-researcher-affiliation]');
-  const websiteLink = dialog.querySelector('[data-website]');
-  const emailButton = dialog.querySelector('[data-email]');
-  const emailStatus = dialog.querySelector('.researcher-email-status');
-  const emailAddress = dialog.querySelector('.researcher-email-address');
-  const instagramLink = dialog.querySelector('[data-instagram]');
+  card.querySelector('.researcher-titlebar').append(titleAction);
+  const nameHeading = card.querySelector('h2');
+  nameHeading.id = card.id + '-heading';
+  card.setAttribute('aria-labelledby', nameHeading.id);
+  const affiliationText = card.querySelector('[data-researcher-affiliation]');
+  const websiteLink = card.querySelector('[data-website]');
+  const emailButton = card.querySelector('[data-email]');
+  const emailStatus = card.querySelector('.researcher-email-status');
+  const emailAddress = card.querySelector('.researcher-email-address');
+  const instagramLink = card.querySelector('[data-instagram]');
   let emailTimer;
   let copyRevision = 0;
 
@@ -87,11 +78,6 @@ export function mountResearcherProfile(button) {
     emailStatus.textContent = '';
   }
 
-  button.addEventListener('click', () => {
-    resetEmailFeedback();
-    dialog.showModal();
-  });
-  dialog.addEventListener('close', resetEmailFeedback);
   emailButton.addEventListener('click', async () => {
     const value = emailAddress.value;
     if (!value) return;
@@ -103,7 +89,7 @@ export function mountResearcherProfile(button) {
     } catch {
       // A selectable address is available when the browser denies clipboard access.
     }
-    if (!dialog.open || revision !== copyRevision) return;
+    if (revision !== copyRevision || card.closest('dialog:not([open]), [hidden]')) return;
     emailStatus.textContent = copied ? '이메일 주소를 복사했어요.' : '아래 주소를 직접 복사할 수 있어요.';
     clearTimeout(emailTimer);
     emailTimer = setTimeout(() => { emailStatus.textContent = ''; }, 2000);
@@ -127,6 +113,28 @@ export function mountResearcherProfile(button) {
       emailButton.hidden = !email;
       setContact(instagramLink, webAddress(instagram));
     },
-    close() { dialog.close(); },
+    resetEmailFeedback,
   };
+}
+
+export function mountResearcherProfile(button) {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'researcher-profile-dialog';
+  dialog.className = 'researcher-profile';
+  const closeForm = document.createElement('form');
+  closeForm.method = 'dialog';
+  closeForm.innerHTML = '<button type="submit" class="researcher-close" aria-label="연구자 정보 닫기" autofocus>X</button>';
+  const { show, resetEmailFeedback } = mountResearcherCard(dialog, closeForm);
+  document.body.append(dialog);
+
+  button.setAttribute('aria-haspopup', 'dialog');
+  button.setAttribute('aria-controls', dialog.id);
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    resetEmailFeedback();
+    dialog.showModal();
+  });
+  dialog.addEventListener('close', resetEmailFeedback);
+
+  return { show, close() { dialog.close(); } };
 }

@@ -2,7 +2,7 @@ import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=06eddd1ef256';
 import { mountAquarium } from './aquarium-live.js?v=51d6e65c1067';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
-import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=85ae477e1610';
+import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=bf163a5dfc6d';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');
@@ -257,7 +257,7 @@ async function showViewerPhotos(record) {
 
 async function syncViewer(revision) {
   try {
-    if (!/^[0-9a-f]{32}$/.test(viewerToken)) throw new Error('관람 링크를 사용할 수 없어요.');
+    if (!/^[0-9a-f]{32}$/.test(viewerToken)) throw new Error('공유 링크를 사용할 수 없어요.');
     const { title, stock, researcher } = await readViewer(viewerToken);
     if (revision !== stockRevision) return;
     if (photoDialog.open && !Object.values(stock).flat().some(record => record.revision === photoRevision && record.photoCount)) {

@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#e1e5e4">
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=dcea37598917">
-  <link rel="stylesheet" href="mine.css?v=e49a340c74e7">
-  <script type="module" src="mine.js?v=3bc9a10f73b8"></script>
+  <link rel="stylesheet" href="mine.css?v=f79b5e01cb5a">
+  <script type="module" src="mine.js?v=93224ec830a8"></script>
 </head>
 <body class="atlas-page mine-body">
   <header class="atlas-shell atlas-bar mine-header">
@@ -34,46 +34,54 @@
             <span>수조 문구</span>
             <input id="mine-tank-title" type="text" maxlength="60" placeholder="My Aquadex" dir="auto" disabled>
           </label>
-          <button class="pixel-outline" id="mine-title-save" type="submit" disabled>문구 저장</button>
+          <button class="pixel-outline pixel-icon-button" id="mine-title-save" type="submit" aria-label="수조 문구 저장" title="수조 문구 저장" disabled>
+            <span class="mine-check-icon" aria-hidden="true"></span>
+          </button>
+        </form>
+        <section class="researcher-profile mine-researcher-card" id="mine-researcher-card" hidden>
+          <button class="mine-researcher-edit" id="mine-researcher-edit" type="button" aria-label="연구자 프로필 수정" aria-controls="mine-researcher-form" aria-expanded="false" disabled>수정</button>
+        </section>
+        <form id="mine-researcher-form" class="mine-aquarium-row mine-researcher-form" aria-label="공개 연구자 프로필 수정" hidden>
+          <label>
+            이름
+            <input id="mine-researcher-name" type="text" maxlength="60" autocomplete="name" dir="auto" disabled>
+          </label>
+          <label>
+            소속
+            <input id="mine-researcher-affiliation" type="text" maxlength="120" autocomplete="organization" dir="auto" disabled>
+          </label>
+          <label>
+            홈페이지
+            <input id="mine-researcher-website" type="url" maxlength="2048" placeholder="https://" autocomplete="url" disabled>
+          </label>
+          <label>
+            공개 이메일
+            <input id="mine-researcher-email" type="email" maxlength="254" disabled>
+          </label>
+          <label>
+            Instagram
+            <input id="mine-researcher-instagram" type="url" maxlength="2048" placeholder="https://www.instagram.com/" disabled>
+          </label>
+          <p>저장한 정보는 수조를 공유할 때 공개돼요. 공개하지 않을 항목은 비워 두세요.</p>
+          <div class="mine-researcher-actions">
+            <button class="pixel-outline" id="mine-researcher-cancel" type="button" disabled>취소</button>
+            <button class="pixel-primary" id="mine-researcher-save" type="submit" disabled>프로필 저장</button>
+          </div>
         </form>
         <details class="mine-aquarium-share" id="mine-share-settings">
-          <summary>관람 링크</summary>
+          <summary>수조 공유</summary>
           <div class="mine-share-content">
             <div class="mine-aquarium-row">
-              <p id="mine-share-scope">관람 링크를 가진 사람은 수조 문구, 움직이는 개체 도트와 표본 카드에 표시된 사진을 볼 수 있어요.</p>
-              <button class="pixel-outline" id="mine-share-toggle" type="button" disabled>관람 링크 만들기</button>
+              <p id="mine-share-scope">공유 링크를 받은 사람은 로그인 없이 수조와 표본 사진, 공개 연구자 정보를 볼 수 있어요.</p>
+              <button class="pixel-outline" id="mine-share-toggle" type="button" disabled>공유 링크 만들기</button>
             </div>
             <div class="mine-aquarium-row" id="mine-share-copy-row" hidden>
               <label>
-                <span class="visually-hidden">관람 링크</span>
+                <span class="visually-hidden">공유 링크</span>
                 <input id="mine-share-url" type="url" readonly>
               </label>
               <button class="pixel-outline" id="mine-share-copy" type="button">링크 복사</button>
             </div>
-            <form id="mine-researcher-form" class="mine-aquarium-row" aria-label="공개 연구자 프로필">
-              <label>
-                이름
-                <input id="mine-researcher-name" type="text" maxlength="60" autocomplete="name" dir="auto" disabled>
-              </label>
-              <label>
-                소속
-                <input id="mine-researcher-affiliation" type="text" maxlength="120" autocomplete="organization" dir="auto" disabled>
-              </label>
-              <label>
-                홈페이지
-                <input id="mine-researcher-website" type="url" maxlength="2048" placeholder="https://" autocomplete="url" disabled>
-              </label>
-              <label>
-                공개 이메일
-                <input id="mine-researcher-email" type="email" maxlength="254" disabled>
-              </label>
-              <label>
-                Instagram
-                <input id="mine-researcher-instagram" type="url" maxlength="2048" placeholder="https://www.instagram.com/" disabled>
-              </label>
-              <button class="pixel-outline" id="mine-researcher-save" type="submit" disabled>프로필 저장</button>
-            </form>
-            <p>저장한 정보는 관람 링크의 연구자 프로필에 표시돼요. 공개를 중단하려면 입력란을 비우고 저장해 주세요.</p>
           </div>
         </details>
         <p class="mine-status" id="mine-aquarium-status" role="status"></p>
