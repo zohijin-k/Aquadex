@@ -12,7 +12,6 @@ async function openBrowser(t) {
 
 async function signIn(page, origin, account) {
   await page.goto(origin + '/mine');
-  await page.locator('#mine-menu summary').click();
   await page.locator('#mine-login-open').click();
   await page.locator('#mine-login-email').fill(account.email);
   await page.locator('#mine-send-code').click();
@@ -31,11 +30,13 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const visitor = await browser.newPage();
 
   await signIn(owner, origin, accounts.alice);
+  assert.equal(await owner.locator('#mine-account-name').textContent(), accounts.alice.email);
+  assert.equal(await owner.getByRole('searchbox').count(), 0);
   await owner.locator('#mine-tank-title').fill('나의 담수 수조');
   await owner.locator('#mine-title-save').click();
   await owner.waitForFunction(() => document.querySelector('#mine-title-save').disabled === false);
-  await owner.locator('#mine-menu summary').click();
-  await owner.locator('#mine-add').click();
+  await owner.getByRole('link', { name: '표본 도감' }).click();
+  await owner.locator('#catalog-add').click();
   await owner.locator('#specimen-photo').setInputFiles(fileURLToPath(
     new URL('../public/assets/photos/paucidens-wu-2019-fig3.jpg', import.meta.url)));
   await owner.locator('#continue-registration').click();
@@ -52,6 +53,14 @@ test('two independent browsers can sign in, register a photo and reopen the same
     (await secondDevice.context().cookies()).find(cookie => cookie.name === '__Host-aquadex').value,
   );
   await secondDevice.waitForFunction(() => document.querySelector('#mine-tank-title').value === '나의 담수 수조');
+  await secondDevice.getByRole('link', { name: '표본 도감' }).click();
+  const search = secondDevice.getByRole('searchbox', { name: '국명 또는 학명 검색' });
+  await search.fill('아무 결과도 없는 검색어');
+  await secondDevice.getByText('검색어와 일치하는 개체가 없어요.', { exact: true }).waitFor();
+  assert.equal(await secondDevice.getByRole('link', { name: /테스트 줄새우/ }).count(), 0);
+  await search.fill('PALAEMON   PAUCIDENS');
+  await secondDevice.getByText('검색 결과 1마리', { exact: true }).waitFor({ state: 'attached' });
+  await search.fill('줄새우');
   await secondDevice.getByRole('link', { name: /테스트 줄새우/ }).click();
   await secondDevice.waitForFunction(() => Array.from(document.images).some(image =>
     image.getAttribute('src')?.includes('/api/specimens/') && image.complete && image.naturalWidth > 0));
@@ -59,11 +68,15 @@ test('two independent browsers can sign in, register a photo and reopen the same
 
   await signIn(otherAccount, origin, accounts.bob);
   await otherAccount.waitForFunction(() => document.querySelector('#mine-tank-title').value === '기존 수조');
+  await otherAccount.getByRole('link', { name: '표본 도감' }).click();
+  await otherAccount.getByRole('searchbox', { name: '국명 또는 학명 검색' }).fill('테스트 줄새우');
+  await otherAccount.getByText('검색어와 일치하는 개체가 없어요.', { exact: true }).waitFor();
   assert.equal(await otherAccount.getByText('테스트 줄새우').count(), 0);
   await otherAccount.goto(secondDevice.url());
   await otherAccount.locator('#unknown-specimen').waitFor();
 
   await owner.goto(origin + '/mine');
+  await owner.locator('#mine-share-settings summary').click();
   assert.match(await owner.locator('#mine-share-scope').textContent(), /사진/);
   await owner.locator('#mine-share-toggle').click();
   await owner.locator('#mine-share-url').waitFor({ state: 'visible' });
@@ -82,6 +95,9 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.getByText('관람 링크를 껐어요.').waitFor();
   await visitor.reload();
   await visitor.getByText('관람 링크를 사용할 수 없어요.').waitFor();
+  await owner.getByRole('button', { name: '로그아웃' }).click();
+  await owner.getByRole('button', { name: '로그인', exact: true }).waitFor();
+  assert.equal(await owner.locator('#mine-aquarium').isVisible(), false);
 });
 
 test('logged-out demo animates distinct specimens across all three tanks without API requests', { timeout: 45_000 }, async t => {
@@ -108,9 +124,15 @@ test('logged-out demo animates distinct specimens across all three tanks without
   }
 
   await page.getByRole('link', { name: '마이페이지' }).click();
-  await page.getByRole('heading', { name: '등록 개체 · 예시' }).waitFor();
+  await page.getByRole('heading', { name: '예시 계정' }).waitFor();
   assert.equal(await page.locator('#mine-email-logout').isVisible(), false);
+  assert.equal(await page.getByRole('searchbox').count(), 0);
   await page.getByRole('link', { name: '수조 홈' }).click();
   assert.equal(new URL(page.url()).searchParams.get('preview'), 'aquarium');
+  await page.locator('#tank-menu summary').click();
+  await page.getByRole('link', { name: '표본 도감' }).click();
+  await page.getByRole('searchbox', { name: '국명 또는 학명 검색' }).fill('어린 개체');
+  await page.getByRole('link', { name: /두드럭징거미새우 \(어린 개체\)/ }).click();
+  await page.getByRole('heading', { name: '두드럭징거미새우 (어린 개체)' }).waitFor();
   assert.deepEqual(apiRequests, []);
 });

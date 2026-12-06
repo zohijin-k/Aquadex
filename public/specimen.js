@@ -2,12 +2,14 @@ import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
 import { findPhotoCutout, readPhoto, renderPixelPhoto, renderSprite } from './sprite-renderer.js?v=e50bc5b7f995';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { encodePhoto, readStock, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
+import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
 
 const get = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const key = params.get('species');
 const from = params.get('from');
 const returnTank = params.get('tank');
+const isCatalogPreview = params.get('preview') === 'catalog';
 const fromMine = params.get('return') === 'mine' && Object.hasOwn(tankNames, from);
 const home = get('specimen-home');
 const catalogLink = get('specimen-lab');
@@ -22,11 +24,18 @@ const commonTaxa = new Map([
 
 const homeTank = from === 'lab' ? returnTank : from;
 if (Object.hasOwn(tankNames, homeTank)) {
-  home.href = './?tank=' + homeTank;
-  catalogLink.href = 'lab.html?from=' + homeTank;
+  const homeParams = new URLSearchParams({ tank: homeTank });
+  const catalogParams = new URLSearchParams({ from: homeTank });
+  if (isCatalogPreview) {
+    homeParams.set('preview', 'aquarium');
+    catalogParams.set('preview', 'catalog');
+  }
+  home.href = './?' + homeParams;
+  catalogLink.href = 'lab.html?' + catalogParams;
 }
 let afterRemoval = home.href;
 if (params.get('return') === 'overview') catalogLink.hash = 'compare';
+if (params.get('return') === 'catalog') afterRemoval = catalogLink.href;
 
 if (fromMine) {
   const destination = new URLSearchParams();
@@ -46,7 +55,7 @@ async function showSpecimen() {
   let stock;
   let record;
   if (id && Object.hasOwn(tankNames, from)) {
-    stock = await readStock();
+    stock = isCatalogPreview ? catalogPreviewStock() : await readStock();
     record = stock[from].find(item => item.id === id);
   }
   const species = record?.species ?? key;
@@ -57,12 +66,12 @@ async function showSpecimen() {
     return;
   }
 
-  const scientific = details?.scientific ?? entry.scientific;
-  const localName = details?.name ?? entry.name;
+  const scientific = details?.scientific ?? entry?.scientific ?? '';
+  const localName = details?.name ?? entry?.name ?? '';
   const name = localName || scientific;
   const water = record ? from : entry.water;
-  const traits = details?.traits ?? entry.traits;
-  const taxonomy = details?.taxonomy ?? speciesTaxonomy(entry);
+  const traits = details?.traits ?? entry?.traits ?? [];
+  const taxonomy = details?.taxonomy ?? (entry ? speciesTaxonomy(entry) : []);
   const gallery = record?.gallery ?? [details?.detailPhoto, record?.photo].filter(Boolean);
 
   document.title = name + ' 상세 · 아쿠아덱스 (Aquadex)';
@@ -85,17 +94,18 @@ async function showSpecimen() {
   }
   get('detail-stage').dataset.water = water;
   get('edit-stage').dataset.water = water;
-  get('identity-section').hidden = !record && !traits.length;
-  for (const trait of traits.length || !record ? traits : ['—']) {
+  const editable = Boolean(record) && !isCatalogPreview;
+  get('identity-section').hidden = !editable && !traits.length;
+  for (const trait of traits.length || !editable ? traits : ['—']) {
     const point = document.createElement('li');
     point.textContent = trait;
     get('identity-points').append(point);
   }
-  get('taxonomy-section').hidden = !record && !taxonomy.length;
+  get('taxonomy-section').hidden = !editable && !taxonomy.length;
   get('specimen-empty-taxonomy').hidden = taxonomy.length > 0;
   renderTaxonomy(get('species-taxonomy'), taxonomy, false, { name: localName, scientific });
-  const referencePhoto = !record && entry?.specimenPhoto;
-  get('photo-section').hidden = !record && !gallery.length && !referencePhoto;
+  const referencePhoto = !editable && entry?.specimenPhoto;
+  get('photo-section').hidden = !editable && !gallery.length && !referencePhoto;
   get('specimen-empty-photos').hidden = gallery.length > 0 || Boolean(referencePhoto);
   const album = get('registered-gallery');
   for (const [index, url] of gallery.entries()) {
@@ -120,11 +130,11 @@ async function showSpecimen() {
     get('habitat-section').hidden = false;
     get('reference-section').hidden = false;
   }
-  if (record) {
+  if (editable) {
     setupRecord(record, { name: localName, scientific, taxonomy, traits }, gallery, stock);
   }
   get('specimen-record').hidden = false;
-  if (record && params.get('edit') === '1') {
+  if (editable && params.get('edit') === '1') {
     const clean = new URL(location.href);
     clean.searchParams.delete('edit');
     history.replaceState(null, '', clean);

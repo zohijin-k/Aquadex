@@ -6,8 +6,8 @@
   <meta name="description" content="십각목 도트 표본 도감과 사진 등록">
   <title>표본 도감 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=dcea37598917">
-  <link rel="stylesheet" href="lab.css?v=7d51f07113f6">
-  <script type="module" src="lab.js?v=f252055e23a8"></script>
+  <link rel="stylesheet" href="lab.css?v=09430c4f4723">
+  <script type="module" src="lab.js?v=b6774934f4c6"></script>
 </head>
 <body class="lab-page catalog-page">
   <main class="lab-shell catalog">
@@ -30,6 +30,14 @@
       </nav>
     </header>
     <p id="catalog-status" class="overview-status" role="status">등록한 개체를 불러오는 중이에요.</p>
+    <div class="catalog-tools" id="catalog-tools" hidden>
+      <p id="catalog-example" class="overview-status" hidden>예시 표본</p>
+      <label class="catalog-search">
+        <span class="visually-hidden">국명 또는 학명 검색</span>
+        <input type="search" id="catalog-query" placeholder="국명 또는 학명 검색" autocomplete="off">
+      </label>
+    </div>
+    <p id="catalog-search-status" class="overview-status visually-hidden" role="status"></p>
     <div class="catalog-groups">
       <div class="catalog-water-group">
         <section class="catalog-section" data-water="freshwater" aria-label="담수">

@@ -154,6 +154,21 @@
 .catalog-nav { gap: clamp(8px, 2.3vw, 24px); }
 .catalog-jump { border: 0; padding-inline: 0; color: #354440; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
 .catalog-jump:hover { color: var(--ink); background: transparent; }
+.catalog-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+.catalog-search { width: min(100%, 290px); margin-inline-start: auto; }
+.catalog-tools .overview-status { margin: 0; }
+.catalog-search input {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: .92rem;
+}
+.catalog-search input::placeholder { color: var(--muted); }
 .catalog-page .catalog-groups { gap: 16px; }
 .catalog-water-group { display: grid; grid-template-rows: 1fr; min-width: 0; }
 .catalog-groups:has(.catalog-pagination:not([hidden])) .catalog-water-group { grid-template-rows: 1fr 42px; }
@@ -167,6 +182,8 @@
   color: #f8fbfa; background: #2b3a3c; font-size: 1.18rem; font-weight: 800;
 }
 .catalog-page .catalog-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, 1fr); align-content: start; gap: 12px; padding: 14px; }
+.catalog-page .catalog-groups.is-filtered .catalog-grid { grid-template-rows: none; }
+.catalog-page .catalog-groups.is-filtered .catalog-section { min-height: 0; }
 .catalog-page .catalog-grid:empty { display: none; }
 .catalog-empty { flex: 1; display: grid; place-items: center; min-height: 100px; margin: 0; padding: 14px; color: var(--muted); font-size: .86rem; text-align: center; }
 .catalog-pagination { display: flex; align-items: center; justify-content: center; gap: 8px; padding-top: 8px; }
@@ -191,6 +208,7 @@
 .catalog-page .catalog-section:not([data-water="freshwater"]) .sprite-preview img { width: 76%; height: 76%; max-height: none; }
 .catalog-page .catalog-grid .card-copy { min-height: 3.6rem; padding: 6px 9px 10px; }
 .catalog-page .card-copy h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.catalog-page .card-copy h3.scientific-only { font-size: .9rem; font-style: italic; white-space: normal; overflow-wrap: anywhere; }
 .catalog-page .card .scientific { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .78rem; }
 .catalog-page .catalog-reference:not([open]) { display: none; }
 .catalog-page .lab-footer { margin: 0; padding: 20px 0 14px; border: 0; font-size: .8rem; }
@@ -207,6 +225,7 @@
   .catalog-page .catalog-section { min-height: 0; }
 }
 @media (max-width: 460px) {
+  .catalog-search { width: 100%; }
   .catalog-page .catalog, .catalog-page .lab-footer .lab-shell { width: calc(100% - 28px); }
   .catalog-bar { flex-direction: column; align-items: stretch; }
   .catalog-nav { justify-content: space-between; }

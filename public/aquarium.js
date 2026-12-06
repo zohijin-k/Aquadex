@@ -62,12 +62,13 @@ function selectTank(index, updateLocation = false) {
   selected = index;
   const tank = tanks[selected];
   photoAdd.href = 'convert.html?' + new URLSearchParams({ water: tank.key, from: tank.key });
-  catalogLink.href = 'lab.html?' + new URLSearchParams({ from: tank.key });
+  const catalogParams = new URLSearchParams({ from: tank.key });
   const mineParams = new URLSearchParams({ from: tank.key });
   if (isPreview) {
-    mineParams.set('preview', 'collection');
-    mineParams.set('filter', tank.key);
+    catalogParams.set('preview', 'catalog');
+    mineParams.set('preview', 'account');
   }
+  catalogLink.href = 'lab.html?' + catalogParams;
   mineLink.href = 'mine.html?' + mineParams;
   if (updateLocation) {
     const url = new URL(location.href);
