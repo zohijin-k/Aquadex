@@ -611,8 +611,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   border-radius: 5px;
   background: transparent;
   color: #374849;
-  font-size: .88rem;
-  font-weight: 740;
+  font: 400 1rem/1.1 Galmuri11, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   white-space: nowrap;
 }
 .tank-selector .water-dot { width: 13px; height: 13px; flex: none; }
@@ -691,7 +690,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   .tank-page .tank-view { border-block-width: 9px 6px; }
   .tank-page .tank-view::after { inset: auto -8px -10px; height: 4px; }
   .tank-plate-frame::after { inset: auto -4px -4px; height: 4px; }
-  .tank-selector button { gap: 4px; min-height: 32px; padding-inline: 7px; font-size: .81rem; }
+  .tank-selector button { gap: 4px; min-height: 32px; padding-inline: 7px; font-size: .875rem; }
   .tank-selector .water-dot { width: 11px; height: 11px; }
   .tank-actions { gap: 4px; }
   .tank-actions .pixel-icon-button { width: 39px; height: 39px; min-height: 39px; }
