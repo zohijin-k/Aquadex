@@ -6,8 +6,8 @@
   <meta name="description" content="십각목 도트 표본 도감과 사진 등록">
   <title>표본 도감 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=78cb04a0ef55">
-  <link rel="stylesheet" href="lab.css?v=f50f9ba6f852">
-  <script type="module" src="lab.js?v=bafcf8b3a9c2"></script>
+  <link rel="stylesheet" href="lab.css?v=eacabd963c90">
+  <script type="module" src="lab.js?v=b1985a77dab2"></script>
 </head>
 <body class="lab-page catalog-page">
   <main class="lab-shell catalog">
@@ -18,16 +18,8 @@
       </div>
       <nav class="catalog-nav" aria-label="표본 도감 메뉴">
         <a id="catalog-add" class="action-link pixel-primary" href="convert.html?from=lab" hidden><span class="pixel-icon icon-add" aria-hidden="true"></span>개체 추가</a>
-        <details class="site-menu" id="catalog-menu">
-          <summary class="pixel-outline pixel-icon-button" aria-label="도감 메뉴"><span class="hamburger-icon" aria-hidden="true"></span></summary>
-          <div class="site-menu-panel">
-            <button type="button" class="researcher-trigger" id="catalog-researcher" hidden><span class="pixel-icon icon-person" aria-hidden="true"></span>연구자</button>
-            <a id="catalog-mine" href="mine.html?back=lab" hidden>마이페이지</a>
-            <hr>
-            <button type="button" class="catalog-jump" aria-controls="compare" aria-expanded="false">수조 한 번에 보기</button>
-            <button type="button" class="catalog-jump" aria-controls="engine" aria-expanded="false">사진 변환 방식</button>
-          </div>
-        </details>
+        <button type="button" class="pixel-outline pixel-icon-button" id="catalog-researcher" aria-label="연구자" title="연구자" hidden><span class="pixel-icon icon-person" aria-hidden="true"></span></button>
+        <a id="catalog-mine" class="pixel-outline" href="mine.html?back=lab" hidden>마이페이지</a>
       </nav>
     </header>
     <p id="catalog-status" class="overview-status" role="status">등록한 개체를 불러오는 중이에요.</p>
@@ -77,37 +69,37 @@
       </div>
     </template>
 
-    <details class="catalog-reference" id="compare">
-      <summary>수조 한 번에 보기</summary>
+    <section class="catalog-reference" id="compare" aria-labelledby="compare-title">
+      <h2 id="compare-title">수조 한 번에 보기</h2>
       <p id="overview-status" class="overview-status" role="status">등록한 개체를 불러오는 중이에요.</p>
       <div class="aquarium tank-overview">
         <figure class="overview-tank" data-water="freshwater">
-          <figcaption id="overview-freshwater"><span class="water-dot" aria-hidden="true"></span>담수</figcaption>
-          <div id="tank-freshwater" class="scene scene-freshwater" role="region" aria-labelledby="overview-freshwater">
+          <figcaption><span class="water-dot" aria-hidden="true"></span>담수</figcaption>
+          <div id="tank-freshwater" class="scene scene-freshwater" role="region" aria-label="담수 수조">
             <img class="scene-background" src="assets/freshwater.webp?v=724a7096a563" alt="" width="1536" height="1024" loading="lazy">
             <p class="overview-empty" hidden><span>등록한 개체가 없어요.</span></p>
           </div>
         </figure>
         <figure class="overview-tank" data-water="brackish">
-          <figcaption id="overview-brackish"><span class="water-dot" aria-hidden="true"></span>기수</figcaption>
-          <div id="tank-brackish" class="scene scene-brackish" role="region" aria-labelledby="overview-brackish">
+          <figcaption><span class="water-dot" aria-hidden="true"></span>기수</figcaption>
+          <div id="tank-brackish" class="scene scene-brackish" role="region" aria-label="기수 수조">
             <img class="scene-background" src="assets/brackish-estuary.webp?v=cb03375da3aa" alt="" width="1536" height="1024" loading="lazy">
             <p class="overview-empty" hidden><span>등록한 개체가 없어요.</span></p>
           </div>
         </figure>
         <figure class="overview-tank" data-water="marine">
-          <figcaption id="overview-marine"><span class="water-dot" aria-hidden="true"></span>해수</figcaption>
-          <div id="tank-marine" class="scene scene-marine" role="region" aria-labelledby="overview-marine">
+          <figcaption><span class="water-dot" aria-hidden="true"></span>해수</figcaption>
+          <div id="tank-marine" class="scene scene-marine" role="region" aria-label="해수 수조">
             <img class="scene-background" src="assets/marine.webp?v=a3cfaad2e4a6" alt="" width="1536" height="1024" loading="lazy">
             <p class="overview-empty" hidden><span>등록한 개체가 없어요.</span></p>
           </div>
         </figure>
       </div>
-    </details>
-    <details class="catalog-reference" id="engine">
-      <summary>사진 변환 방식</summary>
+    </section>
+    <section class="catalog-reference" id="engine" aria-labelledby="engine-title">
+      <h2 id="engine-title">사진 변환 방식</h2>
       <p class="section-copy">사진의 크기와 색을 줄여 도트 이미지를 만듭니다. 필요하면 배경을 지우고 윤곽을 보정할 수 있어요. 수조에 넣을 때는 국명·학명·분류체계·동정 포인트와 상세 사진을 직접 등록합니다.</p>
-    </details>
+    </section>
 
   </main>
   <footer class="lab-footer">

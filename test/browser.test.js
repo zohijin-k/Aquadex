@@ -85,13 +85,14 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await secondDevice.waitForFunction(() => document.querySelector('#mine-tank-title').value === '나의 담수 수조');
   await secondDevice.getByRole('link', { name: '표본 도감' }).click();
   const search = secondDevice.getByRole('searchbox', { name: '국명 또는 학명 검색' });
+  const specimenLink = secondDevice.locator('.catalog-grid').getByRole('link', { name: /테스트 줄새우/ });
   await search.fill('아무 결과도 없는 검색어');
   await secondDevice.getByText("'아무 결과도 없는 검색어' 검색 결과 0건", { exact: true }).waitFor();
-  assert.equal(await secondDevice.getByRole('link', { name: /테스트 줄새우/ }).count(), 0);
+  assert.equal(await specimenLink.count(), 0);
   await search.fill('PALAEMON   PAUCIDENS');
   await secondDevice.getByText("'PALAEMON   PAUCIDENS' 검색 결과 1건", { exact: true }).waitFor();
   await search.fill('줄새우');
-  await secondDevice.getByRole('link', { name: /테스트 줄새우/ }).click();
+  await specimenLink.click();
   await secondDevice.waitForFunction(() => Array.from(document.images).some(image =>
     image.getAttribute('src')?.includes('/api/specimens/') && image.complete && image.naturalWidth > 0));
   assert.match(await secondDevice.locator('#identity-points').textContent(), /비공개 동정 기록/);
@@ -149,14 +150,12 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.match(savedAvatar, /^data:image\/webp;base64,/);
   assert.equal(await researcherCard.getByRole('link', { name: '웹사이트' }).getAttribute('href'), 'https://example.test/');
   await owner.getByRole('link', { name: '표본 도감' }).click();
-  await owner.locator('#catalog-menu summary').click();
   const catalogUrl = owner.url();
   await owner.getByRole('button', { name: '연구자', exact: true }).click();
   const ownProfile = owner.getByRole('dialog', { name: '테스트 연구자' });
   await ownProfile.waitFor();
   assert.equal(owner.url(), catalogUrl);
   await ownProfile.getByRole('button', { name: '연구자 정보 닫기' }).click();
-  await owner.locator('#catalog-menu summary').click();
   await owner.getByRole('link', { name: '마이페이지' }).click();
   await owner.locator('#mine-share-toggle').click();
   await owner.locator('#mine-share-url').waitFor({ state: 'visible' });
@@ -205,7 +204,8 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.equal(await visitor.getByRole('link', { name: '개체 추가' }).count(), 0);
   assert.equal(await visitor.locator('#catalog-mine').count(), 0);
   assert.equal(await visitor.locator('.catalog-specimen[href]').count(), 0);
-  await visitor.getByRole('button', { name: '테스트 줄새우 사진 보기' }).click();
+  const sharedOverview = visitor.getByRole('region', { name: '수조 한 번에 보기' });
+  await sharedOverview.getByRole('button', { name: '테스트 줄새우 사진 보기' }).click();
   await dialog.getByRole('img', { name: '테스트 줄새우 표본 사진 1' }).waitFor();
   assert.equal(await visitor.getByText('비공개 동정 기록').count(), 0);
   assert.ok(catalogRequests.some(path => path.startsWith('/api/viewer/photos/')));
@@ -246,6 +246,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await visitor.goto(sharedCatalogUrl);
   await visitor.locator('#catalog-status').getByText('공유 링크를 사용할 수 없어요.', { exact: true }).waitFor();
   assert.equal(await visitor.locator('.catalog-specimen').count(), 0);
+  assert.equal(await sharedOverview.isVisible(), false);
   await owner.getByRole('button', { name: '로그아웃' }).click();
   await owner.getByRole('button', { name: '로그인', exact: true }).waitFor();
   assert.equal(await owner.locator('#mine-aquarium').isVisible(), false);
@@ -310,18 +311,23 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.locator('#tank-menu summary').click();
   assert.equal(await page.getByRole('link', { name: '개체 추가' }).count(), 0);
   await page.getByRole('link', { name: '표본 도감' }).click();
-  await page.locator('#catalog-menu summary').click();
+  assert.equal(await page.locator('.catalog-nav .hamburger-icon').count(), 0);
   assert.equal(await page.locator('#catalog-mine').count(), 0);
+  const overview = page.getByRole('region', { name: '수조 한 번에 보기' });
+  for (const name of ['담수 수조', '기수 수조', '해수 수조']) {
+    await overview.getByRole('region', { name, exact: true }).locator('.creature-link').first().waitFor();
+  }
+  await page.getByRole('heading', { name: '사진 변환 방식' }).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   await page.getByRole('button', { name: '연구자', exact: true }).click();
   await profile.getByText('EVOSYS LAB · JBNU', { exact: true }).waitFor();
   await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();
-  await page.locator('#catalog-menu summary').click();
   await page.goto(origin + '/mine.html?preview=account&back=lab&from=marine');
   await page.waitForURL(url => url.pathname === '/lab.html' && url.searchParams.get('preview') === 'catalog');
   assert.equal(new URL(page.url()).searchParams.get('from'), 'marine');
   await page.setViewportSize({ width: 1100, height: 800 });
   const search = page.getByRole('searchbox', { name: '국명 또는 학명 검색' });
-  const freshwater = page.getByRole('region', { name: '담수' });
+  const freshwater = page.getByRole('region', { name: '담수', exact: true });
   const juvenile = freshwater.getByRole('link', { name: /두드럭징거미새우 \(어린 개체\)/ });
   const pagination = freshwater.getByRole('navigation', { name: '담수 도감 페이지' });
   const cardSizes = () => page.locator('.catalog-grid .card').evaluateAll(cards => cards.map(card => {

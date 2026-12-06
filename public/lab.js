@@ -1,4 +1,3 @@
-import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { mountAquarium } from './aquarium-live.js?v=f09a31d24482';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=d9b16285ad50';
@@ -35,13 +34,18 @@ const catalogClear = document.getElementById('catalog-clear');
 const searchStatus = document.getElementById('catalog-search-status');
 const compare = document.getElementById('compare');
 const overviewStatus = document.getElementById('overview-status');
-const overview = mountAquarium(compare.querySelector('.tank-overview'), {
-  isActive: () => compare.open,
+const overviewScene = compare.querySelector('.tank-overview');
+let overviewInView = false;
+const overview = mountAquarium(overviewScene, {
+  isActive: () => overviewInView,
   specimenReturn: 'overview',
   readOnly: isViewer || isPreview,
   showPhotos: viewerPhotos?.show,
 });
-let stock;
+new IntersectionObserver(([entry]) => {
+  overviewInView = entry.isIntersecting;
+  overview.refresh();
+}).observe(overviewScene);
 let stockRevision = 0;
 let catalogRecords;
 let catalogIsExample = false;
@@ -193,8 +197,8 @@ catalogClear.addEventListener('click', () => {
   resetCatalogSearch();
 });
 
-function renderOverview() {
-  if (!stock || !compare.open) return;
+function renderOverview(stock) {
+  compare.hidden = false;
   overview.renderStock(stock);
   for (const tank of overview.tanks) {
     tank.scene.querySelector('.overview-empty').hidden = tank.records.length > 0;
@@ -205,9 +209,8 @@ function renderOverview() {
 async function syncCatalog() {
   const revision = ++stockRevision;
   if (isPreview) {
-    stock = previewStock();
     showCatalog(catalogPreviewStock(), true);
-    renderOverview();
+    renderOverview(previewStock());
     catalogStatus.hidden = true;
     return;
   }
@@ -220,16 +223,15 @@ async function syncCatalog() {
   }
   try {
     const shared = isViewer ? await readViewer(viewerToken) : null;
-    const result = shared ? shared.stock : await readStock();
+    const stock = shared ? shared.stock : await readStock();
     if (revision !== stockRevision) return;
-    stock = result;
     if (shared) {
       viewerPhotos.sync(stock);
       researcherProfile.show(shared.researcher);
       researcherButton.hidden = false;
     }
     showCatalog(stock);
-    renderOverview();
+    renderOverview(stock);
     catalogStatus.hidden = true;
   } catch (error) {
     if (revision !== stockRevision) return;
@@ -238,21 +240,14 @@ async function syncCatalog() {
       researcherProfile.close();
       researcherButton.hidden = true;
     }
-    stock = undefined;
     showCatalog();
+    compare.hidden = true;
     overview.renderStock(makeInitialStock());
-    for (const tank of overview.tanks) tank.scene.querySelector('.overview-empty').hidden = true;
-    for (const status of [catalogStatus, overviewStatus]) {
-      status.textContent = error.message;
-      status.hidden = false;
-    }
+    catalogStatus.textContent = error.message;
+    catalogStatus.hidden = false;
   }
 }
 
-compare.addEventListener('toggle', () => {
-  overview.refresh();
-  renderOverview();
-});
 window.addEventListener('pageshow', syncCatalog);
 window.addEventListener('hashchange', () => {
   const token = new URLSearchParams(location.hash.slice(1)).get('view');
@@ -284,20 +279,4 @@ if (isViewer || isPreview) {
   }
   mineLink.href = 'mine.html?' + mineParams;
   mineLink.hidden = addLink.hidden = false;
-}
-const menu = document.getElementById('catalog-menu');
-setupSiteMenu(menu);
-
-for (const button of document.querySelectorAll('.catalog-jump')) {
-  const target = document.getElementById(button.getAttribute('aria-controls'));
-  if (location.hash === '#' + target.id) target.open = true;
-  button.setAttribute('aria-expanded', String(target.open));
-  target.addEventListener('toggle', () => button.setAttribute('aria-expanded', String(target.open)));
-  button.addEventListener('click', () => {
-    menu.open = false;
-    target.open = true;
-    const summary = target.querySelector('summary');
-    summary.focus({ preventScroll: true });
-    summary.scrollIntoView({ block: 'start' });
-  });
 }

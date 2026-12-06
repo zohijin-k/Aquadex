@@ -135,10 +135,6 @@
 .catalog-grid :is(a, .catalog-photo-trigger):focus-visible { outline-offset: -2px; }
 .catalog-photo-card { position: relative; }
 .catalog-photo-trigger { position: absolute; inset: 0; width: 100%; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
-.catalog-reference { margin-top: 12px; border-block-start: 1px solid var(--line); padding-block: 9px; }
-.catalog-reference + .catalog-reference { margin-top: 0; }
-.catalog-reference summary { padding: 5px 0; cursor: pointer; font-weight: 700; }
-.catalog-reference[open] > summary { margin-bottom: 9px; }
 @media (max-width: 690px) {
   .catalog-groups { grid-template-columns: 1fr; gap: 4px; }
 }
@@ -163,9 +159,9 @@ html:has(.catalog-page) { scrollbar-gutter: stable; }
 .catalog-back { display: grid; place-items: center; width: 43px; height: 43px; }
 .catalog-bar h1 { display: flex; align-items: center; gap: 13px; margin: 0; font-size: clamp(1.6rem, 3vw, 1.94rem); letter-spacing: -.025em; font-weight: 850; }
 .catalog-bar h1 .pixel-icon { width: 34px; height: 34px; }
-.catalog-nav { gap: clamp(8px, 2.3vw, 24px); }
-.catalog-jump { border: 0; padding-inline: 0; color: #354440; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
-.catalog-jump:hover { color: var(--ink); background: transparent; }
+.catalog-nav { gap: 8px; margin-inline-start: auto; }
+.catalog-nav .pixel-icon-button { width: 42px; height: 42px; }
+.catalog-nav .pixel-outline { color: var(--ink); }
 .catalog-tools { display: grid; gap: 8px; margin-bottom: 12px; }
 .catalog-search {
   display: grid;
@@ -257,7 +253,6 @@ html:has(.catalog-page) { scrollbar-gutter: stable; }
 .catalog-page .card-copy h3 { line-height: 1.22; }
 .catalog-page .card .scientific { font-size: .78rem; line-height: 1.3; }
 .catalog-page .card mark { color: inherit; background: #ffe08a; }
-.catalog-page .catalog-reference:not([open]) { display: none; }
 .catalog-page .lab-footer { margin: auto 0 0; padding: 16px 0 14px; border: 0; font-size: .75rem; }
 .catalog-page .lab-footer .lab-shell { display: flex; justify-content: flex-end; width: min(1100px, calc(100% - 42px)); }
 .catalog-page .lab-footer a { margin: 0; }
@@ -282,24 +277,21 @@ html:has(.catalog-page) { scrollbar-gutter: stable; }
   .catalog-pagination { gap: 3px; }
   .catalog-pagination button { width: 25px; min-height: 30px; }
   .catalog-page-number { min-width: 0; font-size: .68rem; }
-  .catalog-bar { flex-direction: column; align-items: stretch; }
-  .catalog-nav { justify-content: space-between; }
   .catalog-nav :is(button, a) { font-size: .8rem; }
   .catalog-nav a { min-height: 36px; padding-inline: 6px; }
 }
 
-.catalog-page .catalog-reference[open] {
+.catalog-page .catalog-reference {
   margin-top: 14px;
   padding: 10px 14px 13px;
   border: 2px solid #1e292d;
   border-radius: 10px;
   background: var(--surface);
 }
-.catalog-page .catalog-reference .section-copy { margin-bottom: 0; }
+.catalog-reference h2 { margin: 0 0 9px; color: var(--ink); font-size: 1.08rem; }
+.catalog-reference .section-copy { margin-bottom: 0; }
 
-.catalog-page .catalog-nav { gap: 8px; }
 @media (max-width: 460px) {
-  .catalog-page .catalog-bar { flex-direction: row; align-items: center; }
   .catalog-title { gap: 5px; }
   .catalog-back { width: 26px; }
   .catalog-bar h1 { gap: 6px; font-size: clamp(1.18rem, 5vw, 1.58rem); }
