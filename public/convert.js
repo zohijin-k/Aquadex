@@ -1,6 +1,7 @@
-import { findPhotoCutout, subjectPixels, renderSprite, renderPixelPhoto, readPhoto } from './sprite-renderer.js?v=e50bc5b7f995';
+import { faceLeft, findPhotoCutout, subjectPixels, renderSprite, renderPixelPhoto, readPhoto } from './sprite-renderer.js?v=e50bc5b7f995';
 import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
+import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
 
 const uploader = document.getElementById('specimen-photo');
 const drop = document.getElementById('photo-drop');
@@ -19,6 +20,12 @@ const tankPicker = document.getElementById('target-tank');
 const registration = document.getElementById('registration');
 const registrationFields = document.getElementById('registration-fields');
 const registrationStatus = document.getElementById('registration-status');
+const registrationPreview = document.getElementById('registration-preview');
+const registrationDot = document.getElementById('registration-dot');
+const previewControls = document.getElementById('registration-preview-controls');
+const sizeValue = document.getElementById('registration-size');
+const sizeButtons = [...previewControls.querySelectorAll('[data-size-step]')];
+const directionButtons = [...previewControls.querySelectorAll('[data-head]')];
 const detailInput = document.getElementById('detail-photo');
 const fields = registration.elements;
 const nameFields = [fields.name, fields.scientific];
@@ -32,6 +39,10 @@ const originalContext = original.getContext('2d', { willReadFrequently: true });
 const resultContext = sprite.getContext('2d');
 let serial = 0;
 let active = null;
+let headDirection = 'none';
+let displaySize = normalizeDisplaySize();
+let previewSource = '';
+let previewRevision = 0;
 let pendingPhoto = null;
 let frame = 0;
 let brush = 0;
@@ -187,6 +198,8 @@ async function convert(file) {
   const id = ++serial;
   active = null;
   pendingPhoto = null;
+  headDirection = 'none';
+  displaySize = normalizeDisplaySize();
   setBrush(0);
   syncCutoutControls();
   tools.open = false;
@@ -305,7 +318,7 @@ function selectTank(tank) {
   label.dataset.water = tank;
   label.replaceChildren(indicator, waterName);
   sprite.parentElement.dataset.water = tank;
-  document.getElementById('registration-dot').parentElement.dataset.water = tank;
+  registrationPreview.dataset.water = tank;
   place.textContent = waterName + '에 넣기';
   setRegistrationStatus();
 }
@@ -357,11 +370,47 @@ const destination = [requestedWater, legacyWater, origin, originTank].find(value
 selectTank(destination ?? 'freshwater');
 syncDetailMode();
 
+function showRegistrationSize() {
+  sizeValue.value = displaySize + '%';
+  registrationPreview.style.setProperty('--registration-scale', displaySize / 100);
+  for (const button of sizeButtons) {
+    button.disabled = normalizeDisplaySize(displaySize + Number(button.dataset.sizeStep)) === displaySize;
+  }
+}
+
+async function showRegistrationDirection() {
+  const revision = ++previewRevision;
+  const source = previewSource;
+  for (const button of directionButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.head === headDirection));
+  }
+  const image = await faceLeft(source, headDirection).catch(() => source);
+  if (revision === previewRevision && !registration.hidden) registrationDot.src = image;
+}
+
+for (const button of sizeButtons) {
+  button.addEventListener('click', () => {
+    displaySize = normalizeDisplaySize(displaySize + Number(button.dataset.sizeStep));
+    showRegistrationSize();
+  });
+}
+
+for (const button of directionButtons) {
+  button.addEventListener('click', () => {
+    const direction = button.dataset.head;
+    headDirection = headDirection === direction ? 'none' : direction;
+    showRegistrationDirection();
+  });
+}
+
 function showInformation(enabled) {
   photoStep.hidden = enabled;
   registration.hidden = !enabled;
   if (enabled) {
-    document.getElementById('registration-dot').src = sprite.toDataURL('image/png');
+    previewSource = sprite.toDataURL('image/png');
+    registrationDot.src = previewSource;
+    showRegistrationSize();
+    showRegistrationDirection();
     stepPhoto.removeAttribute('aria-current');
     stepInformation.setAttribute('aria-current', 'step');
     document.getElementById('registration-title').focus();
@@ -407,11 +456,10 @@ registration.addEventListener('submit', async event => {
   const useOriginal = fields.detailMode.value === 'original';
   const detailFile = detailInput.files[0];
   const selected = tankPicker.value;
-  const headDirection = fields.headDirection.value;
   const dots = sprite.toDataURL('image/png');
   const originalPhoto = active.photo;
   saving = true;
-  place.disabled = previous.disabled = tankPicker.disabled = uploader.disabled = registrationFields.disabled = true;
+  place.disabled = previous.disabled = tankPicker.disabled = uploader.disabled = registrationFields.disabled = previewControls.disabled = true;
   setRegistrationStatus('개체를 저장하고 있습니다.');
   try {
     let detailPhoto;
@@ -423,7 +471,9 @@ registration.addEventListener('submit', async event => {
         return;
       }
     }
-    const { tank, id } = await savePhotoSpecimen(selected, dots, originalPhoto, { ...details, detailPhoto, useOriginal, headDirection });
+    const { tank, id } = await savePhotoSpecimen(selected, dots, originalPhoto, {
+      ...details, detailPhoto, useOriginal, headDirection, displaySize,
+    });
     window.location.replace('./?' + new URLSearchParams({ tank, added: id }));
     return;
   } catch {
@@ -431,7 +481,7 @@ registration.addEventListener('submit', async event => {
   } finally {
     if (registrationStatus.hasAttribute('data-error')) {
       saving = false;
-      previous.disabled = tankPicker.disabled = uploader.disabled = registrationFields.disabled = false;
+      previous.disabled = tankPicker.disabled = uploader.disabled = registrationFields.disabled = previewControls.disabled = false;
       place.disabled = sprite.hidden;
     }
   }

@@ -50,11 +50,29 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.locator('#catalog-add').click();
   await owner.locator('#specimen-photo').setInputFiles(fileURLToPath(
     new URL('../public/assets/photos/paucidens-wu-2019-fig3.jpg', import.meta.url)));
+  await owner.locator('#manual-tools summary').click();
+  await owner.getByLabel('도트 해상도').selectOption('160');
   await owner.locator('#continue-registration').click();
+  const registrationDot = owner.locator('#registration-dot');
+  const originalDot = await registrationDot.getAttribute('src');
+  const direction = owner.getByRole('button', { name: '머리가 위쪽' });
+  await direction.click();
+  await owner.waitForFunction(source => document.getElementById('registration-dot').getAttribute('src') !== source, originalDot);
+  assert.equal(await direction.getAttribute('aria-pressed'), 'true');
+  const width = (await registrationDot.boundingBox()).width;
+  await owner.getByRole('button', { name: '개체 크기 키우기' }).click();
+  assert.equal(await owner.locator('#registration-size').textContent(), '105%');
+  assert.ok((await registrationDot.boundingBox()).width > width);
   await owner.locator('input[name=name]').fill('테스트 줄새우');
   await owner.locator('input[name=scientific]').fill('Palaemon paucidens');
   await owner.locator('textarea[name=traits]').fill('비공개 동정 기록');
+  const registrationRequest = owner.waitForRequest(request =>
+    new URL(request.url()).pathname === '/api/specimens' && request.method() === 'POST');
   await owner.locator('#place-specimen').click();
+  const savedFields = (await registrationRequest).postDataJSON();
+  assert.equal(savedFields.headDirection, 'top');
+  assert.equal(savedFields.displaySize, 105);
+  assert.equal(savedFields.sprite, originalDot);
   await owner.waitForURL('**/?tank=freshwater**');
   await owner.locator('#tank-freshwater a.creature-link').waitFor();
   await owner.getByRole('button', { name: '연구자', exact: true }).waitFor();
