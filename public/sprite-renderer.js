@@ -171,11 +171,41 @@ function uniformBackground(photo, darkOnly) {
   const fillTolerance = nearBlack ? Math.min(20, backgroundNoise + (backgroundNoise < 6 ? 4 : 8)) : strongHue ? 55 : 43;
   if (edgeDistances.filter(value => value <= borderTolerance).length < edge.length * .91) return null;
 
+  // On black, a bright limb is ringed by its own glow: dim pixels far weaker than the limb beside them.
+  // Treat that ring as backdrop, but leave thin dim strokes such as feelers, which outshine both their sides.
+  const glowReach = 5;
+  const glowCeiling = 48;
+  const brightestNearby = nearBlack ? nearbyMaximum(fillDistance, width, height, glowReach) : null;
+  function dimStroke(index) {
+    const own = fillDistance(index);
+    const margin = Math.max(3, own * .4);
+    const x = index % width;
+    for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+      let sides = 0;
+      for (const sign of [-1, 1]) {
+        let dimmest = Infinity;
+        for (const reach of [2, 3]) {
+          const nx = x + sign * reach * dx;
+          const next = index + sign * reach * (dy * width + dx);
+          dimmest = Math.min(dimmest, nx < 0 || nx >= width || next < 0 || next >= mask.length ? 0 : fillDistance(next));
+        }
+        sides += Number(own - dimmest >= margin);
+      }
+      if (sides === 2) return true;
+    }
+    return false;
+  }
+
   const mask = new Uint8Array(width * height).fill(255);
   const queue = new Int32Array(mask.length);
   let end = 0;
   function visit(index) {
-    if (mask[index] === 0 || fillDistance(index) > fillTolerance) return;
+    if (mask[index] === 0) return;
+    const excess = fillDistance(index);
+    if (excess > fillTolerance) {
+      const glow = brightestNearby && excess <= glowCeiling && excess < brightestNearby[index] * .3;
+      if (!glow || dimStroke(index)) return;
+    }
     mask[index] = 0;
     queue[end++] = index;
   }
@@ -189,7 +219,7 @@ function uniformBackground(photo, darkOnly) {
     if (index + width < mask.length) visit(index + width);
   }
   // Large enclosed shadows, such as the gap between a claw and the body, are backdrop too; eyes are far smaller.
-  const enclosed = (nearBlack ? removeBlackPockets(mask, width, distance, backgroundNoise, queue, .00007) : 0)
+  const enclosed = (nearBlack ? removeBlackPockets(mask, width, distance, backgroundNoise, queue, .00007, 12) : 0)
     + (darkBackdrop ? removeBlackPockets(mask, width, fillDistance, backgroundNoise, queue, .0015) : 0);
   const kept = 1 - (end + enclosed) / mask.length;
   const matte = nearBlack || !strongHue
@@ -198,20 +228,50 @@ function uniformBackground(photo, darkOnly) {
   return kept >= .012 && kept <= .94 ? { confidence: mask, isolate: true, preserveDetails: nearBlack, matte } : null;
 }
 
-function removeBlackPockets(mask, width, distance, backgroundNoise, queue, minimumShare) {
+function nearbyMaximum(value, width, height, reach) {
+  // The largest value within `reach` pixels of each pixel, one axis at a time.
+  let current = Float32Array.from({ length: width * height }, (_, index) => value(index));
+  for (const stride of [1, width]) {
+    const next = new Float32Array(current.length);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const index = y * width + x;
+        const along = stride === 1 ? x : y;
+        const limit = stride === 1 ? width : height;
+        let best = 0;
+        for (let step = Math.max(-reach, -along); step <= reach && along + step < limit; step++) {
+          best = Math.max(best, current[index + step * stride]);
+        }
+        next[index] = best;
+      }
+    }
+    current = next;
+  }
+  return current;
+}
+
+function removeBlackPockets(mask, width, distance, backgroundNoise, queue, minimumShare, glow = 0) {
   // Strip enclosed patches of the same black as the backdrop, while keeping small dark markings.
-  const tolerance = Math.min(6, backgroundNoise + 2);
+  // With `glow`, a patch also takes in the dim light around it, but only if it holds true backdrop black:
+  // a marking that is merely dark all over stays.
+  const backdrop = Math.min(6, backgroundNoise + 2);
+  const tolerance = Math.max(backdrop, glow);
   const minimumArea = Math.max(12, Math.round(mask.length * minimumShare));
   const visited = new Uint8Array(mask.length);
   let removed = 0;
   let end = 0;
+  let core = 0;
   function visit(index) {
-    if (!mask[index] || visited[index] || distance(index) > tolerance) return;
+    if (!mask[index] || visited[index]) return;
+    const level = distance(index);
+    if (level > tolerance) return;
     visited[index] = 1;
     queue[end++] = index;
+    if (level <= backdrop) core++;
   }
   for (let seed = 0; seed < mask.length; seed++) {
     end = 0;
+    core = 0;
     visit(seed);
     for (let start = 0; start < end; start++) {
       const index = queue[start];
@@ -221,7 +281,7 @@ function removeBlackPockets(mask, width, distance, backgroundNoise, queue, minim
       if (index >= width) visit(index - width);
       if (index + width < mask.length) visit(index + width);
     }
-    if (end < minimumArea) continue;
+    if (end < minimumArea || core < minimumArea / 2) continue;
     for (let i = 0; i < end; i++) mask[queue[i]] = 0;
     removed += end;
   }
@@ -469,14 +529,14 @@ export function illustrateCutout(cutout, maxEdge = 480) {
   // Sizes below are tuned at 240 px and grow with the drawing.
   const unit = Math.max(width, height) / 240;
   const solid = new Uint8Array(count);
-  for (let index = 0; index < count; index++) solid[index] = Number(data[index * 4 + 3] >= 64);
+  for (let index = 0; index < count; index++) solid[index] = Number(data[index * 4 + 3] >= 24);
   let area = solid.reduce((sum, value) => sum + value, 0);
   if (!area) throw new Error('No subject');
   // Crumbs split off from the subject would turn into blots of ink, so leave them out of the drawing.
-  clearSmallRegions(solid, width, Math.max(8, area * .004));
+  clearSmallRegions(solid, width, Math.max(8, area * .004), true);
   area = solid.reduce((sum, value) => sum + value, 0);
 
-  for (let pass = 0; pass < 2; pass++) paintPatches(data, solid, width, height, Math.max(1, Math.round(1.5 * unit)));
+  paintPatches(data, solid, width, height, Math.max(1, Math.round(unit)));
   const shade = Float32Array.from({ length: count }, (_, index) =>
     lightness(data[index * 4], data[index * 4 + 1], data[index * 4 + 2]));
   const form = maskedBlur(shade, solid, width, height, Math.round(3 * unit));
@@ -508,7 +568,7 @@ export function illustrateCutout(cutout, maxEdge = 480) {
       const at = (dx, dy) => shade[index + dy * width + dx];
       const across = at(1, -1) + 2 * at(1, 0) + at(1, 1) - at(-1, -1) - 2 * at(-1, 0) - at(-1, 1);
       const down = at(-1, 1) + 2 * at(0, 1) + at(1, 1) - at(-1, -1) - 2 * at(0, -1) - at(1, -1);
-      lines[index] = Number(Math.hypot(across, down) / 4 > 34);
+      lines[index] = Number(Math.hypot(across, down) / 4 > 30);
     }
   }
   clearSmallRegions(lines, width, Math.round(14 * unit));
@@ -650,8 +710,9 @@ function maskedBlur(values, solid, width, height, radius) {
   return current;
 }
 
-function clearSmallRegions(values, width, limit) {
-  // Zero every 4-connected region of one non-zero value that covers fewer than `limit` pixels.
+function clearSmallRegions(values, width, limit, diagonal = false) {
+  // Zero every connected region of one non-zero value that covers fewer than `limit` pixels.
+  // Diagonal links keep a slanted one-pixel feeler in one piece.
   const seen = new Uint8Array(values.length);
   const queue = new Int32Array(values.length);
   for (let seed = 0; seed < values.length; seed++) {
@@ -663,7 +724,14 @@ function clearSmallRegions(values, width, limit) {
     for (let start = 0; start < end; start++) {
       const index = queue[start];
       const x = index % width;
-      for (const next of [x > 0 ? index - 1 : -1, x + 1 < width ? index + 1 : -1, index - width, index + width]) {
+      const left = x > 0;
+      const right = x + 1 < width;
+      const around = [left ? index - 1 : -1, right ? index + 1 : -1, index - width, index + width];
+      if (diagonal) {
+        around.push(left ? index - width - 1 : -1, right ? index - width + 1 : -1,
+          left ? index + width - 1 : -1, right ? index + width + 1 : -1);
+      }
+      for (const next of around) {
         if (next < 0 || next >= values.length || seen[next] || values[next] !== value) continue;
         seen[next] = 1;
         queue[end++] = next;

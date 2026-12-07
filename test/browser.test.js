@@ -206,14 +206,15 @@ test('registration and editing preserve the cutout and pixelate only the outline
   await resolutionInEditor.selectOption({ label: '도트 없음' });
   const photoSprite = owner.locator('#edit-sprite[data-sprite-photo]');
   await photoSprite.waitFor();
-  const [edge, inside, darkMark] = await photoSprite.evaluate(async image => {
+  const [fringe, rim, inside, darkMark] = await photoSprite.evaluate(async image => {
     await image.decode();
     const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
     const context = canvas.getContext('2d');
     context.drawImage(image, 0, 0);
-    return [[1, 10], [5, 10], [20, 25]].map(([x, y]) => [...context.getImageData(x, y, 1, 1).data]);
+    return [[1, 10], [2, 10], [5, 10], [20, 25]].map(([x, y]) => [...context.getImageData(x, y, 1, 1).data]);
   });
-  assert.ok(edge[3] > 0 && edge[3] < 180);
+  assert.equal(fringe[3], 0);
+  assert.deepEqual(rim, [191, 116, 32, 255]);
   assert.deepEqual(inside, [191, 116, 32, 255]);
   assert.deepEqual(darkMark, [11, 11, 11, 255]);
   await save.click();
