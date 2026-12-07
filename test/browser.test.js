@@ -327,6 +327,26 @@ test('the model cuts a specimen from a busy backdrop, redraws a dark-backdrop cu
   assert.ok(shrimp.solid > .08 && shrimp.solid < .3, 'rock left out: ' + shrimp.solid);
   assert.ok(shrimp.soft > 500);
 
+  // A black eye on a black backdrop is the specimen's own black: the model is certain of the head around
+  // and over it, so the eye stays although its colour is the backdrop's.
+  await owner.getByLabel('사진 추가').setInputFiles(photo('denticulata.webp'));
+  await owner.getByText('가장자리를 다듬는 중입니다.', { exact: true }).waitFor();
+  await owner.waitForFunction(() => !document.querySelector('#converter-status').textContent, null, { timeout: 60_000 });
+  const eye = await owner.locator('#sprite').evaluate(canvas => {
+    const { data, width, height } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    let clear = 0;
+    let total = 0;
+    for (let y = Math.floor(height * .12); y < height * .23; y++) {
+      for (let x = Math.floor(width * .135); x < width * .19; x++) {
+        total++;
+        clear += Number(data[(y * width + x) * 4 + 3] < 128);
+      }
+    }
+    return { width, height, clear: clear / total };
+  });
+  assert.ok(eye.width > 600 && eye.height > 300, `one whole shrimp: ${eye.width}x${eye.height}`);
+  assert.ok(eye.clear < .1, 'the eye is not a hole: ' + eye.clear);
+
   // On a black backdrop the colour cutout shows at once, and the model then redraws it.
   await owner.getByLabel('사진 추가').setInputFiles(photo('planirostris.webp'));
   await owner.getByText('가장자리를 다듬는 중입니다.', { exact: true }).waitFor();

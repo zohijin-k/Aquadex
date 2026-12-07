@@ -71,14 +71,17 @@ test('the matte follows the photo where the model drew an edge too wide', () => 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       paint(x, y, black);
-      // A body whose left edge covers half a pixel, a one-pixel feeler, and a backdrop gap inside the body.
+      // A body whose left edge covers half a pixel, a one-pixel feeler, a backdrop gap inside the body,
+      // and an eye as black as the backdrop.
       const body = x >= 50 && x < 100 && y >= 20 && y < 60;
       const gap = x >= 70 && x < 80 && y >= 30 && y < 50;
-      if (body && !gap) paint(x, y, orange);
+      const eye = x >= 86 && x < 94 && y >= 26 && y < 34;
+      if (body && !gap && !eye) paint(x, y, orange);
       if (x === 49 && y >= 20 && y < 60) paint(x, y, blend(.5));
       if (y === 40 && x >= 10 && x < 49) paint(x, y, orange);
-      // The model sees the body three pixels larger, the feeler three pixels wide, and no gap.
-      if (x >= 47 && x < 103 && y >= 17 && y < 63) probability[at(x, y)] = 255;
+      // The model sees the body three pixels larger and the feeler three pixels wide. It is certain of
+      // the eye, and blurs over the gap without being sure of it.
+      if (x >= 47 && x < 103 && y >= 17 && y < 63) probability[at(x, y)] = gap ? 190 : 255;
       if (Math.abs(y - 40) <= 1 && x >= 10 && x < 50) probability[at(x, y)] = 200;
     }
   }
@@ -99,6 +102,8 @@ test('the matte follows the photo where the model drew an edge too wide', () => 
   const backdrop = Uint8Array.from(probability, (_, index) => Number(photo.data[index * 4] > 40) * 255);
   const opened = refineMatte(photo, probability, backdrop);
   assert.equal(opened.confidence[at(75, 40)], 0, 'gap');
+  // Where the model is certain, black is the specimen's own: the colour cutout does not get a say.
+  assert.equal(opened.confidence[at(90, 30)], 255, 'eye');
   assert.equal(opened.confidence[at(60, 25)], 255);
   assert.ok(opened.confidence[at(30, 40)] > 230, 'feeler');
 
@@ -136,7 +141,7 @@ test('on a plain dark backdrop the specimen is whole even where the model saw ha
   assert.equal(confidence[at(80, 89)], 0, 'a ruler the model did not pick stays out');
 });
 
-test('on a plain dark backdrop a broad patch as black as the backdrop is seen through, but not an eye, a feeler or a dark shell', () => {
+test('on a plain dark backdrop a broad black patch the model doubts is seen through, but not an eye, a feeler, a dark shell or what the model is certain of', () => {
   const width = 240;
   const height = 160;
   const at = (x, y) => y * width + x;
@@ -144,16 +149,18 @@ test('on a plain dark backdrop a broad patch as black as the backdrop is seen th
     const photo = { width, height, data: new Uint8ClampedArray(width * height * 4) };
     const probability = new Uint8Array(width * height);
     const backdrop = new Uint8Array(width * height);
-    const paint = (left, top, right, bottom, colour) => {
+    // What the model is certain of it gives 255; what it only takes along with the body, about 190.
+    const paint = (left, top, right, bottom, colour, model = 190) => {
       for (let y = top; y < bottom; y++) {
         for (let x = left; x < right; x++) {
           photo.data.set([...colour, 255], at(x, y) * 4);
-          probability[at(x, y)] = backdrop[at(x, y)] = 255;
+          probability[at(x, y)] = model;
+          backdrop[at(x, y)] = 255;
         }
       }
     };
     for (let index = 0; index < width * height; index++) photo.data.set([5, 5, 5, 255], index * 4);
-    paint(60, 30, 180, 110, body);
+    paint(60, 30, 180, 110, body, 255);
     // A glass plate hanging off the body: all but black, with one band that catches some light.
     paint(100, 110, 150, 130, [9, 9, 9]);
     paint(100, 118, 150, 122, [30, 30, 30]);
@@ -164,6 +171,8 @@ test('on a plain dark backdrop a broad patch as black as the backdrop is seen th
     // A dark red patch of shell at the body's edge, dim all over, with one crease of black.
     paint(150, 80, 180, 105, [40, 10, 10]);
     paint(160, 90, 180, 92, [6, 6, 6]);
+    // The membrane of a tail fan: as black as the plate, but the model is certain of it.
+    paint(60, 110, 90, 130, [9, 9, 9], 255);
     return { photo, probability, backdrop };
   };
 
@@ -178,6 +187,7 @@ test('on a plain dark backdrop a broad patch as black as the backdrop is seen th
   assert.ok(confidence[at(30, 70)] > 200 && confidence[at(30, 71)] > 200, 'feeler');
   assert.equal(confidence[at(165, 85)], 255, 'dark shell');
   assert.equal(confidence[at(165, 91)], 255, 'crease in the dark shell');
+  assert.equal(confidence[at(75, 122)], 255, 'membrane the model is certain of');
   assert.equal(refineMatte(photo, probability).confidence[at(125, 126)], 255, 'without a plain backdrop the model is taken at its word');
 
   // A body that dark all over is not glass.

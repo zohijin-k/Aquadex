@@ -164,13 +164,13 @@ function wholeSpecimen(solid, backdrop, width) {
   for (let index = 0; index < solid.length; index++) solid[index] ||= whole[label[index]];
 }
 
-// On a plain dark backdrop a see-through part of the specimen, such as the plates on a glass shrimp's
-// head, is as dark as the backdrop behind it, and so is backdrop caught between the legs where the
-// colour cutout did not reach. Cut out and put in a bright tank, either is a patch of black. A broad
-// patch that dark is let through as far as it is dark, if most of it is truly the backdrop's black and
-// it opens onto the backdrop or is too large to be an eye. Feelers and legs are too thin to count,
-// however dim, and the dark shell of a crayfish is dim all over but seldom that black.
-function seeThrough(photo, confidence, colours, backdrop) {
+// On a plain dark backdrop, backdrop caught between the legs where the colour cutout did not reach, and
+// the see-through plates of a glass shrimp, are as dark as the backdrop. Cut out and put in a bright tank,
+// they are patches of black. A broad patch that dark is let through as far as it is dark, on three
+// conditions: the model was not certain of it, most of it is truly the backdrop's black, and it opens
+// onto the backdrop or is too large to be an eye. Feelers and legs are too thin to count, however dim,
+// and the dark shell of a crayfish is dim all over but seldom that black.
+function seeThrough(photo, confidence, colours, backdrop, certain) {
   const { width, height, data } = photo;
   const count = confidence.length;
   const base = [0, 0, 0];
@@ -199,7 +199,7 @@ function seeThrough(photo, confidence, colours, backdrop) {
   let specimen = 0;
   for (let index = 0; index < count; index++) {
     specimen += Number(confidence[index] > 0);
-    dim[index] = Number(confidence[index] > 0 && lift(index) < high);
+    dim[index] = Number(confidence[index] > 0 && !certain[index] && lift(index) < high);
     outside[index] = Number(!confidence[index]);
   }
   const wide = spread(spread(dim, width, height, 2, false), width, height, 2);
@@ -255,8 +255,8 @@ const smooth = (low, high, value) => {
 
 // `photo` is an ImageData; `probability` holds the model's 0-255 foreground estimate per pixel.
 // `backdrop`, when the photo was shot on a plain dark backdrop, marks with 0 the pixels whose colour is
-// the backdrop's. The model fills the gaps between legs and feelers; those pixels say where they are,
-// and the photo's darkness says where the specimen itself is see-through.
+// the backdrop's. The model blurs over the gaps between legs and feelers without being sure of them;
+// those pixels say where the gaps are. What the model is certain of stays, whatever its colour.
 // Returns the matte as 0-255 opacity and the photo's colours with the backdrop removed from edge pixels.
 export function refineMatte(photo, probability, backdrop) {
   const { width, height, data } = photo;
@@ -264,13 +264,17 @@ export function refineMatte(photo, probability, backdrop) {
   const scale = Math.max(1, Math.max(width, height) / 960);
   const solid = new Uint8Array(count);
   for (let index = 0; index < count; index++) solid[index] = Number(probability[index] >= 128);
+  // Where the model is certain it sees the specimen, that settles it, however much the colour looks like
+  // the backdrop: a dark shell, a black eye and the membrane of a tail fan are all as black as the
+  // backdrop in places. The colour only decides what the model left in doubt.
+  const certain = Uint8Array.from(probability, value => Number(value >= 230));
   if (backdrop) {
     const sure = solid.slice();
     wholeSpecimen(solid, backdrop, width);
     probability = Uint8Array.from(probability, (value, index) => solid[index] && !sure[index] ? 255 : value);
     // Only a gap wider than a feeler counts: a dim feeler can read as backdrop along its whole width.
     const gap = new Uint8Array(count);
-    for (let index = 0; index < count; index++) gap[index] = Number(solid[index] && !backdrop[index]);
+    for (let index = 0; index < count; index++) gap[index] = Number(solid[index] && !backdrop[index] && !certain[index]);
     const wide = spread(spread(gap, width, height, 2, false), width, height, 2);
     probability = Uint8Array.from(probability, (value, index) => gap[index] && wide[index] ? 0 : value);
     for (let index = 0; index < count; index++) solid[index] &&= Number(probability[index] >= 128);
@@ -294,7 +298,7 @@ export function refineMatte(photo, probability, backdrop) {
   }
   const colours = new Uint8ClampedArray(data);
   const finish = confidence => {
-    if (backdrop) seeThrough(photo, confidence, colours, backdrop);
+    if (backdrop) seeThrough(photo, confidence, colours, backdrop, certain);
     return { confidence, colours };
   };
   if (!banded) return finish(Uint8Array.from(alpha, value => Math.round(value * 255)));
