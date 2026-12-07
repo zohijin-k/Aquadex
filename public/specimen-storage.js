@@ -1,5 +1,5 @@
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
-import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=e70b055d85ee';
+import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=6ff45586bf88';
 
 const legacyKey = 'decapoda-atlas.marine-specimen.v1';
 const pngUrl = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;

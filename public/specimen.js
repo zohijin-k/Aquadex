@@ -1,9 +1,9 @@
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
 import { encodeSpriteImage, findPhotoCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=7daa453b2044';
-import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=e70b055d85ee';
-import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=73e064f5dfb2';
-import { previewStock } from './specimen-preview.js?v=0800e8a29cfd';
-import { readViewerPhoto } from './viewer-photos.js?v=4efb6bfa8ea6';
+import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=6ff45586bf88';
+import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=e4a15af94c7b';
+import { previewStock } from './specimen-preview.js?v=bd490989f63a';
+import { readViewerPhoto } from './viewer-photos.js?v=c7deb40f422c';
 import { segmentPhoto } from './segment-photo.js?v=fb23a1ec1ee9';
 
 const get = id => document.getElementById(id);

@@ -104,8 +104,23 @@ AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 
 [ONNX Runtime 및 모델 출처·라이선스](public/assets/segmentation/ATTRIBUTION.txt) · [Pixelify Sans 라이선스](public/assets/fonts/OFL-Pixelify-Sans.txt) · [Galmuri 라이선스](public/assets/fonts/OFL-Galmuri.md)
 
-[줄새우 사진 · Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6) · [무늬발게 사진 · Daniel J. Drew, Yale Peabody Museum, CC0](https://commons.wikimedia.org/wiki/File:Hemigrapsus_sanguineus_%28YPM_IZ_067918%29_02.jpeg)
+### 예시 표본 이미지
 
-상세 수정 캡처의 칠게 사진은 썸네일로 표시했습니다. [칠게 사진 · MosaMint](https://commons.wikimedia.org/wiki/File:Macrophthalmus_japonicus_20190803-3.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+예시 수조와 표본 도감의 도트 12종(담수 5, 기수 3, 해수 4)은 각 표본 카드에 연결된 공개 사진을 이 앱의 **개체 추가** 화면에서 변환한 결과입니다. 사진을 표본 주변으로 자른 뒤 배경 제거와 160 px 도트 변환을 적용했고, 자동 배경 제거가 어려운 사진은 같은 화면의 배경 제거 강도와 영역 복원·지우기로 보정했습니다. 원본 사진에 없는 형태를 그리거나 다른 도구로 만든 이미지는 사용하지 않았습니다.
 
-예시 수조의 징거미새우와 일본민물게 도트는 Kawahara Keiga의 공개 삽화를 변환한 이미지입니다. [징거미새우 · Naturalis Biodiversity Center, RMNH.ART.56](https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_RMNH.ART.56_-_Macrobrachium_nipponense_-_Kawahara_Keiga_-_1823_-_1829_-_Siebold_Collection_-_pencil_drawing_-_water_colour.jpeg) · [일본민물게 · Naturalis Biodiversity Center, RMNH.ART.9](https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_RMNH.ART.9_-_Potamon_(Geothelphusa)_dehaani_-_Kawahara_Keiga_-_1823_-_1829_-_Siebold_Collection_-_pencil_drawing_-_water_colour.jpeg)
+| 수조 | 표본 | 원본 사진 | 라이선스 | 변환할 때 한 보정 |
+| :--- | :--- | :--- | :--- | :--- |
+| 담수 | 줄새우 | [Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6) | CC BY | C 개체만 잘라 변환하고 90° 회전 |
+| 담수 | 징거미새우 | [OpenCage](https://commons.wikimedia.org/wiki/File:Macrobrachium_nipponense_by_OpenCage.jpg) | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) | 반투명한 몸통을 영역 복원, 뒤쪽 바위를 영역 지우기 |
+| 담수 | 일본민물게 | [heikindai_87 · iNaturalist](https://commons.wikimedia.org/wiki/File:Geothelphusa_dehaani_121458431.jpg) | CC0 | 자르기만 적용 |
+| 담수 | 동남참게 | [국립해양생물자원관 · MABIK CR00248228](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000006230) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
+| 담수 | 새뱅이 | [Laura Flamme · MNHN-IU-2015-1724](https://commons.wikimedia.org/wiki/File:Neocaridina_denticulata_(MNHN-IU-2015-1724).jpeg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 위쪽 개체 주변 자르기만 적용 |
+| 기수 | 칠게 | [국립해양생물자원관 · MABIK CR00248188](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000010134) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
+| 기수 | 길게 | [국립해양생물자원관 · MABIK CR00247543](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000010131) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용. 사진에서 몸통과 떨어져 놓인 다리는 배경 제거 때 빠짐 |
+| 기수 | 붉은줄참새우 | [국립해양생물자원관 · MABIK CR00248052](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000012578) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
+| 해수 | 무늬발게 | [국립해양생물자원관 · MABIK CR00247501](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000008130) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
+| 해수 | 납작게 | [국립해양생물자원관 · MABIK CR00247529](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000006936) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
+| 해수 | 풀게 | [국립해양생물자원관 · MABIK CR00247539](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000008129) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
+| 해수 | 넓적뿔꼬마새우 | [국립해양생물자원관 · MABIK CR00248060](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000009307) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
+
+MABIK 자원번호가 있는 8종의 사진은 [MBRIS](https://www.mbris.kr) 종 정보에 공개된 국립해양생물자원관 소장 표본 사진입니다. 표의 자원번호로 [MBRIS 자원검색](https://www.mbris.kr/pub/parcel/search/parcelSearch.do)에서 같은 표본을 찾을 수 있습니다. 새뱅이는 파리 자연사박물관(MNHN) 소장 표본 사진입니다. CC BY-SA 사진에서 만든 도트는 원본 사진과 같은 라이선스를 따릅니다. 상세 수정 캡처의 칠게 사진은 썸네일로 표시했습니다.

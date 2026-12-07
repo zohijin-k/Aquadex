@@ -1,4 +1,4 @@
-import { changeViewerLink, encodeResearcherAvatar, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=73e064f5dfb2';
+import { changeViewerLink, encodeResearcherAvatar, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=e4a15af94c7b';
 import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=c620ba858068';
 import { defaultAvatarId, researcherAvatars } from './researcher-avatars.js?v=c13872eff5d6';
 

@@ -1,6 +1,6 @@
 import { encodeSprite, encodeSpriteImage, findPhotoCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=7daa453b2044';
-import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=73e064f5dfb2';
-import { speciesCatalog, tankNames } from './specimen-catalog.js?v=e70b055d85ee';
+import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=e4a15af94c7b';
+import { speciesCatalog, tankNames } from './specimen-catalog.js?v=6ff45586bf88';
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
 import { segmentPhoto } from './segment-photo.js?v=fb23a1ec1ee9';
 

@@ -799,7 +799,7 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.waitForFunction(() => !document.getElementById('tank-view').hasAttribute('data-expanded'));
   assert.equal((await tankView.boundingBox()).width, normalTank.width);
 
-  for (const [tank, expectedCount] of Object.entries({ freshwater: 3, brackish: 2, marine: 3 })) {
+  for (const [tank, expectedCount] of Object.entries({ freshwater: 5, brackish: 3, marine: 4 })) {
     await page.locator(`button[data-tank="${tank}"]`).click();
     const selector = `#tank-${tank} .creature-link`;
     const scene = page.locator('#tank-' + tank);
@@ -893,7 +893,8 @@ test('logged-out demo animates distinct specimens across all three tanks without
   for (const width of [390, 1100]) {
     await page.setViewportSize({ width, height: 800 });
     const cards = await cardSizes();
-    assert.equal(cards.length, 8);
+    // 담수 5종은 한 페이지에 4장까지 보여 주므로 첫 화면은 4 + 3 + 4장입니다.
+    assert.equal(cards.length, 11);
     for (const size of cards) {
       assert.ok(Math.abs(size.width - cards[0].width) < .05);
       assert.ok(Math.abs(size.height - cards[0].height) < .05);
