@@ -94,21 +94,32 @@ test('registration and editing preserve the cutout and pixelate only the outline
       }
     };
     paint(40, 40, 140, 120, 255);
-    paint(140, 77, 230, 83, 255);
+    paint(140, 76, 230, 84, 255);
     paint(70, 60, 100, 90, 70);
+    // 더듬이는 선을 두르면 굵은 먹선이 되므로 어둡게만 칠합니다.
+    paint(90, 130, 91, 158, 255);
     const { data, width, height } = illustrateCutout(cutout);
+    const count = positions => {
+      let inked = 0;
+      let coloured = 0;
+      for (const [x, y] of positions) {
+        const offset = (y * width + x) * 4;
+        if (!data[offset + 3]) continue;
+        if (data[offset] === 32 && data[offset + 1] === 27 && data[offset + 2] === 25) inked++;
+        else coloured++;
+      }
+      return { inked, coloured };
+    };
     const column = Math.round(width * 190 / 240);
-    let inked = 0;
-    let coloured = 0;
-    for (let y = 0; y < height; y++) {
-      const offset = (y * width + column) * 4;
-      if (!data[offset + 3]) continue;
-      if (data[offset] === 32 && data[offset + 1] === 27 && data[offset + 2] === 25) inked++;
-      else coloured++;
-    }
-    return { inked, coloured, veil: data[(Math.round(height * 75 / 160) * width + Math.round(width * 85 / 240)) * 4 + 3] };
+    const row = Math.round(height * 150 / 160);
+    return {
+      leg: count(Array.from({ length: height }, (_, y) => [column, y])),
+      feeler: count(Array.from({ length: width }, (_, x) => [x, row])),
+      veil: data[(Math.round(height * 75 / 160) * width + Math.round(width * 85 / 240)) * 4 + 3],
+    };
   });
-  assert.ok(limb.inked >= 4 && limb.coloured >= 2, JSON.stringify(limb));
+  assert.ok(limb.leg.inked >= 4 && limb.leg.coloured > limb.leg.inked, JSON.stringify(limb));
+  assert.ok(limb.feeler.inked === 0 && limb.feeler.coloured >= 1 && limb.feeler.coloured <= 3, JSON.stringify(limb));
   assert.equal(limb.veil, 0);
   await resolution.selectOption({ label: '도트 없음' });
   const water = owner.getByLabel('넣을 수조');
