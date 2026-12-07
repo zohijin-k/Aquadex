@@ -1,5 +1,5 @@
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
-import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=c9a31b22ed52';
+import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=d67eee8cfeb5';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=d74577760815';
 import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=dbfc8252a12c';
 import { previewStock } from './specimen-preview.js?v=b176f3f365c1';

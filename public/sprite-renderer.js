@@ -515,7 +515,13 @@ export function pixelateOutline(cutout) {
 // and shade from the larger forms, then ink the silhouette and the strongest inner edges. Limbs too thin
 // to hold an outline become single dark strokes. Every colour and line comes from the photo.
 export function illustrateCutout(cutout, maxEdge = 480) {
-  const scale = Math.min(1, maxEdge / Math.max(cutout.width, cutout.height));
+  // A slender subject with long feelers fills little of its frame, and at the usual size its body would be
+  // a few pixels wide. Draw it larger, until the body is about as thick as a crab's would be.
+  const longest = Math.max(cutout.width, cutout.height);
+  const opaque = new Uint8Array(cutout.width * cutout.height);
+  for (let index = 0; index < opaque.length; index++) opaque[index] = Number(cutout.data[index * 4 + 3] >= 24);
+  const body = edgeDepth(opaque, cutout.width, cutout.height).reduce((most, value) => Math.max(most, value), 0);
+  const scale = Math.max(Math.min(1, maxEdge / longest), Math.min(1.5, maxEdge * 2 / longest, 46 / Math.max(1, body)));
   const width = Math.max(1, Math.round(cutout.width * scale));
   const height = Math.max(1, Math.round(cutout.height * scale));
   const source = new OffscreenCanvas(cutout.width, cutout.height);
@@ -526,8 +532,8 @@ export function illustrateCutout(cutout, maxEdge = 480) {
   const image = context.getImageData(0, 0, width, height);
   const { data } = image;
   const count = width * height;
-  // Sizes below are tuned at 240 px and grow with the drawing.
-  const unit = Math.max(width, height) / 240;
+  // Sizes below are tuned at 240 px and grow with the drawing, but stay in proportion to a slender body.
+  const unit = Math.max(1, Math.min(Math.max(width, height) / 240, body * scale / 23));
   const solid = new Uint8Array(count);
   for (let index = 0; index < count; index++) solid[index] = Number(data[index * 4 + 3] >= 24);
   let area = solid.reduce((sum, value) => sum + value, 0);
@@ -543,10 +549,13 @@ export function illustrateCutout(cutout, maxEdge = 480) {
   const surroundings = maskedBlur(shade, solid, width, height, Math.round(14 * unit));
 
   // -1 shadow, 0 base colour, 1 highlight; then let each pixel follow its neighbours to drop speckles.
+  // A pale or evenly lit body has faint shading, so the step between tones follows the subject's own contrast.
+  const relief = new Float32Array(count);
+  for (let index = 0; index < count; index++) relief[index] = form[index] - surroundings[index];
+  const toneStep = Math.max(10, Math.min(18, .375 * (shareBelow(relief, solid, .95) - shareBelow(relief, solid, .05))));
   const tone = new Int8Array(count);
   for (let index = 0; index < count; index++) {
-    const difference = form[index] - surroundings[index];
-    tone[index] = !solid[index] ? 0 : difference < -18 ? -1 : difference > 18 ? 1 : 0;
+    tone[index] = !solid[index] ? 0 : relief[index] < -toneStep ? -1 : relief[index] > toneStep ? 1 : 0;
   }
   for (let pass = 0; pass < 3; pass++) settleTones(tone, solid, width, height);
   // Small flecks of light or shade read as noise in a drawing; keep only the broader shapes.
@@ -556,11 +565,15 @@ export function illustrateCutout(cutout, maxEdge = 480) {
   const depth = edgeDepth(solid, width, height);
   const thickness = spreadMax(depth, width, height, Math.round(2 * unit) + 2);
   // The outline is a third of the local thickness, up to a weight that still reads at tank size.
-  const rimLimit = Math.max(1, Math.round(2 * unit));
-  const rim = index => Math.min(rimLimit, Math.floor(thickness[index] / 3));
+  // On a slender subject that weight would swallow the legs, so the outline thins with the body's share of the frame.
+  const weight = Math.max(.5, Math.min(1, body * scale / Math.max(width, height) / .09));
+  const rimLimit = Math.max(1, Math.round(2 * unit * weight));
+  const rim = index => Math.min(rimLimit, Math.max(Number(thickness[index] >= 3), Math.floor(thickness[index] * weight / 3)));
 
   // Inner lines where the painted lightness changes sharply, such as joints, eyes and segment borders.
   const lines = new Uint8Array(count);
+  const inner = new Uint8Array(count);
+  const change = new Float32Array(count);
   for (let y = 1; y < height - 1; y++) {
     for (let x = 1; x < width - 1; x++) {
       const index = y * width + x;
@@ -568,11 +581,34 @@ export function illustrateCutout(cutout, maxEdge = 480) {
       const at = (dx, dy) => shade[index + dy * width + dx];
       const across = at(1, -1) + 2 * at(1, 0) + at(1, 1) - at(-1, -1) - 2 * at(-1, 0) - at(-1, 1);
       const down = at(-1, 1) + 2 * at(0, 1) + at(1, 1) - at(-1, -1) - 2 * at(0, -1) - at(1, -1);
-      lines[index] = Number(Math.hypot(across, down) / 4 > 30);
+      inner[index] = 1;
+      change[index] = Math.hypot(across, down) / 4;
     }
   }
+  // Draw the sharpest eighth of the changes, but never noise on a flat body nor every mark on a patterned one.
+  const lineStep = Math.max(16, Math.min(30, shareBelow(change, inner, .88)));
+  // A glint is a small spot far brighter than the body under it. Outlining each one litters a wet, shiny body
+  // with rings, so leave glints as plain highlights.
+  const reach = Math.max(1, Math.round(2 * unit));
+  const dimmed = Float32Array.from(shade, (value, index) => solid[index] ? 255 - value : 0);
+  const floor = spreadMax(dimmed, width, height, reach).map((value, index) => solid[index] ? 255 - value : 0);
+  const under = spreadMax(floor, width, height, reach);
+  const glint = spreadMax(Float32Array.from(shade, (value, index) => Number(solid[index] && value > 165 && value - under[index] > 38)), width, height, 1);
+  for (let index = 0; index < count; index++) lines[index] = Number(inner[index] && !glint[index] && change[index] > lineStep);
   clearSmallRegions(lines, width, Math.round(14 * unit));
 
+  // A pale body washes out to white; deepen its mid tones so its shading shows.
+  const middle = shareBelow(shade, solid, .5);
+  const deepen = middle > 200 ? Math.min(1.35, Math.log(200 / 255) / Math.log(middle / 255)) : 1;
+  const lift = deepen > 1 ? 128 : 134;
+  // A dark body is lifted a little, and a grey one gets more colour, so both read as clearly as a vivid crab.
+  const brighten = middle < 70 ? Math.max(.8, Math.log(70 / 255) / Math.log(Math.max(1, middle) / 255)) : 1;
+  const colourful = new Float32Array(count);
+  for (let index = 0; index < count; index++) {
+    const offset = index * 4;
+    colourful[index] = Math.max(data[offset], data[offset + 1], data[offset + 2]) - Math.min(data[offset], data[offset + 1], data[offset + 2]);
+  }
+  const gain = Math.max(1.5, Math.min(2.2, 1.5 * 31 / Math.max(1, shareBelow(colourful, solid, .8))));
   for (let index = 0; index < count; index++) {
     const offset = index * 4;
     if (!solid[index]) {
@@ -580,8 +616,18 @@ export function illustrateCutout(cutout, maxEdge = 480) {
       continue;
     }
     let color = [data[offset], data[offset + 1], data[offset + 2]];
+    const curve = deepen > 1 ? deepen : brighten;
+    if (curve !== 1) {
+      const before = Math.max(1, lightness(...color));
+      const after = 255 * (before / 255) ** curve;
+      color = color.map(part => part * after / before);
+    }
     const value = lightness(...color);
-    color = color.map(part => Math.max(0, Math.min(255, (value + (part - value) * 1.5 - 128) * 1.08 + 134)));
+    // Strengthen the colour only as far as no channel clips, so a pale body does not turn yellow.
+    const spread = Math.max(...color) - value;
+    const fall = value - Math.min(...color);
+    const vivid = Math.max(1, Math.min(gain, spread ? (250 - value) / spread : gain, fall ? value / fall : gain));
+    color = color.map(part => Math.max(0, Math.min(255, (value + (part - value) * vivid - 128) * 1.08 + lift)));
     if (tone[index] < 0) color = color.map(part => part * .78);
     else if (tone[index] > 0) color = color.map(part => part + (255 - part) * .2);
     const thin = thickness[index] <= 2;
@@ -636,6 +682,15 @@ function paintPatches(data, solid, width, height, radius) {
       if (mean) data.set(mean.map(Math.round), index * 4);
     }
   }
+}
+
+function shareBelow(values, included, share) {
+  // The value that `share` of the included pixels fall below.
+  const picked = [];
+  for (let index = 0; index < values.length; index++) if (included[index]) picked.push(values[index]);
+  if (!picked.length) return 0;
+  const sorted = Float32Array.from(picked).sort();
+  return sorted[Math.floor(share * (sorted.length - 1))];
 }
 
 function edgeDepth(solid, width, height) {
