@@ -387,6 +387,22 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   width: min(100%, var(--tank-fit-width));
   color: #1e292d;
 }
+.tank-page .aquarium:has(.tank-sign-in:not([hidden])) {
+  width: min(100%, max(30rem, calc(var(--tank-fit-width) - 60px)));
+}
+.tank-sign-in {
+  grid-area: arrival;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  margin-top: 8px;
+  padding-inline: 6px;
+  color: var(--muted);
+  font-size: .85rem;
+  text-underline-offset: .2em;
+}
+.tank-sign-in:hover { color: var(--ink); }
 @font-face {
   font-family: 'Pixelify Sans';
   src: url('assets/fonts/pixelify-sans-latin-400.woff2') format('woff2');
@@ -784,7 +800,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .tank-page .tank-view:is([data-expanded], :fullscreen)::after { display: none; }
 .tank-page .tank-view:is([data-expanded], :fullscreen) .scene { position: absolute; inset: 0; aspect-ratio: auto; }
 .tank-page:has(.tank-view[data-expanded]) { overflow: hidden; }
-.tank-page:has(.tank-view[data-expanded]) :is(.controls, .tank-plate-frame, .tank-viewer-status, .tank-arrival) { visibility: hidden; }
+.tank-page:has(.tank-view[data-expanded]) :is(.controls, .tank-plate-frame, .tank-viewer-status, .tank-arrival, .tank-sign-in) { visibility: hidden; }
 @media (hover: hover) {
   .tank-fullscreen-exit { transition: opacity 140ms ease; }
   .tank-view:not([data-show-fullscreen-exit]) .tank-fullscreen-exit:not(:focus-visible) {

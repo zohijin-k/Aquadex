@@ -644,7 +644,6 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await copyNotice.waitFor({ state: 'hidden', timeout: 4500 });
   assert.equal(await profile.getByRole('link', { name: '인스타' }).getAttribute('href'), 'https://www.instagram.com/skittles_shrimp');
   await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();
-  await page.locator('#tank-menu summary').click();
   assert.equal(await page.getByRole('link', { name: '개체 추가' }).count(), 0);
   await page.getByRole('link', { name: '표본 도감' }).click();
   await page.getByText('예시 표본', { exact: true }).waitFor();
@@ -732,12 +731,23 @@ test('logged-out demo animates distinct specimens across all three tanks without
 
   await page.goto(origin + '/');
   const homeUrl = page.url();
+  await page.getByRole('heading', { name: '예시 수조', exact: true }).waitFor();
+  await page.locator('#tank-freshwater .creature-link').first().waitFor();
+  assert.equal(await page.locator('#tank-menu').count(), 0);
+  const catalog = page.getByRole('link', { name: '표본 도감' });
+  await catalog.locator('.icon-book').waitFor();
   await page.getByRole('button', { name: '연구자', exact: true }).click();
   await profile.waitFor();
   assert.equal(page.url(), homeUrl);
   assert.equal(page.context().pages().length, 1);
   await page.keyboard.press('Escape');
   await profile.waitFor({ state: 'hidden' });
-  await page.locator('#tank-menu summary').click();
-  await page.getByRole('link', { name: '마이페이지' }).waitFor();
+  await page.getByRole('link', { name: '편집자 로그인' }).waitFor();
+  assert.deepEqual(apiRequests, ['/api/session']);
+
+  await page.goto(origin + '/lab.html?from=freshwater');
+  await page.getByText('예시 표본', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('link', { name: '개체 추가' }).count(), 0);
+  assert.equal(await page.getByRole('link', { name: '마이페이지' }).count(), 0);
+  assert.deepEqual(apiRequests, ['/api/session', '/api/session']);
 });

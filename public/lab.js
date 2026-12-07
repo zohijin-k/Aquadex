@@ -1,6 +1,6 @@
 import { mountAquarium } from './aquarium-live.js?v=3097ab90bd86';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
-import { makeInitialStock, readStock, readViewer } from './specimen-storage.js?v=16d6efbfb07c';
+import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=16d6efbfb07c';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
 import { viewerSpecimenHref } from './viewer-photos.js?v=b0da096358d4';
@@ -8,7 +8,10 @@ import { viewerSpecimenHref } from './viewer-photos.js?v=b0da096358d4';
 const params = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
 const isViewer = viewerToken !== null;
-const isPreview = !isViewer && params.get('preview') === 'catalog';
+const requestedPreview = !isViewer && params.get('preview') === 'catalog';
+const editorSession = isViewer || requestedPreview ? null : await readSession().catch(() => null);
+const isEditor = editorSession?.authenticated === true;
+const isPreview = !isViewer && !isEditor;
 const viewerHash = isViewer ? '#' + new URLSearchParams({ view: viewerToken }) : '';
 if (!isPreview) document.body.classList.add('online-layout');
 if (isViewer) {
@@ -249,13 +252,25 @@ async function syncCatalog() {
   }
 }
 
-window.addEventListener('pageshow', syncCatalog);
+async function resume() {
+  if (!isViewer && !requestedPreview) {
+    const session = await readSession().catch(() => null);
+    if (session && Boolean(session.authenticated) !== isEditor) {
+      location.reload();
+      return;
+    }
+  }
+  syncCatalog();
+}
+
+syncCatalog();
+window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
 window.addEventListener('hashchange', () => {
   const token = new URLSearchParams(location.hash.slice(1)).get('view');
   if (token !== viewerToken) location.reload();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) syncCatalog();
+  if (!document.hidden) resume();
 });
 
 const previousTank = params.get('from');
