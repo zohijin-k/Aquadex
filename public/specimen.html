@@ -8,8 +8,8 @@
   <title>개체 상세 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=463b3f70b01a">
   <link rel="stylesheet" href="lab.css?v=043121181771">
-  <link rel="stylesheet" href="specimen.css?v=504f0271d17d">
-  <script type="module" src="specimen.js?v=aac418e483e2"></script>
+  <link rel="stylesheet" href="specimen.css?v=2282b7360ec9">
+  <script type="module" src="specimen.js?v=2e237eae6672"></script>
 </head>
 <body class="lab-page specimen-page">
   <header class="specimen-bar">
@@ -105,12 +105,22 @@
                   <option value="0">도트 없음</option>
                 </select>
               </span>
-              <button type="button" id="rebuild-sprite" class="pixel-outline" aria-label="이미지 다시 만들기" title="이미지 다시 만들기">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M3 4v5h5"/>
-                  <path d="M3.5 13a8.5 8.5 0 1 0 2.2-6.9L3 9"/>
-                </svg>
-              </button>
+              <div id="sprite-rebuild" class="preview-buttons" role="group" aria-label="개체 이미지 다시 만들기">
+                <button type="button" id="rebuild-sprite" class="pixel-outline" aria-label="이미지 다시 만들기" title="이미지 다시 만들기">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M3 4v5h5"/>
+                    <path d="M3.5 13a8.5 8.5 0 1 0 2.2-6.9L3 9"/>
+                  </svg>
+                </button>
+                <button type="button" id="recut-sprite" class="pixel-outline" aria-label="배경 다시 제거" title="배경 다시 제거">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <circle cx="6" cy="6.5" r="2.5"/>
+                    <circle cx="6" cy="17.5" r="2.5"/>
+                    <path d="M8.2 7.8 20 17"/>
+                    <path d="M8.2 16.2 20 7"/>
+                  </svg>
+                </button>
+              </div>
             </div>
             <p id="dot-photo-needed" hidden>표본 사진을 추가하면 개체 이미지를 다시 만들 수 있어요.</p>
           </div>

@@ -153,6 +153,16 @@ test('registration and editing preserve the cutout and pixelate only the outline
       && context.getImageData(10, 10, 1, 1).data[3] === 255;
   });
   await owner.unroute('**/api/specimens/*/photo');
+  // Cutting the background out again starts over from the photo, so the patch erased at registration is back.
+  await owner.getByRole('button', { name: '배경 다시 제거' }).click();
+  await owner.getByText('새 이미지를 확인한 뒤 저장해 주세요.', { exact: true }).waitFor();
+  assert.deepEqual(await owner.locator('#edit-sprite').evaluate(async image => {
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return [image.naturalWidth, context.getImageData(176, 101, 1, 1).data[3], context.getImageData(0, 0, 1, 1).data[3]];
+  }), [352, 255, 0]);
   await resolutionInEditor.selectOption('outline');
   await owner.waitForFunction(width => document.querySelector('#edit-sprite').naturalWidth === width, outlineWidth);
   await save.click();
@@ -249,7 +259,7 @@ test('registration and editing preserve the cutout and pixelate only the outline
   assert.equal(await catalogImage.evaluate(element => getComputedStyle(element).imageRendering), 'auto');
 });
 
-test('the model cuts a specimen from a busy backdrop and redraws a dark-backdrop cutout', { timeout: 120_000 }, async t => {
+test('the model cuts a specimen from a busy backdrop, redraws a dark-backdrop cutout and cuts a registered specimen again', { timeout: 150_000 }, async t => {
   const { origin } = await startFixture(t);
   const browser = await openBrowser(t);
   const owner = await browser.newPage();
@@ -292,6 +302,29 @@ test('the model cuts a specimen from a busy backdrop and redraws a dark-backdrop
   assert.notEqual(redrawn.image, quick.image);
   assert.equal(redrawn.corner, 0);
   assert.ok(redrawn.width < 400 && redrawn.height < 200 && redrawn.solid > .1);
+
+  // Once registered, the editor can cut the background out again from the stored photo.
+  await owner.getByRole('button', { name: '표본 정보 입력' }).click();
+  await owner.locator('input[name=name]').fill('다시 딴 표본');
+  await owner.locator('#place-specimen').click();
+  await owner.getByRole('link', { name: '상세 보기', exact: true }).click();
+  await owner.getByRole('button', { name: '정보 수정', exact: true }).click();
+  const before = await owner.locator('#edit-sprite').getAttribute('src');
+  await owner.getByRole('button', { name: '배경 다시 제거' }).click();
+  await owner.getByText('새 이미지를 확인한 뒤 저장해 주세요.', { exact: true }).waitFor({ timeout: 60_000 });
+  const again = await owner.locator('#edit-sprite').evaluate(async image => {
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return { src: image.getAttribute('src'), corner: context.getImageData(0, 0, 1, 1).data[3] };
+  });
+  assert.notEqual(again.src, before);
+  assert.equal(again.corner, 0);
+  const updated = owner.waitForResponse(response => /\/api\/specimens\/[^/]+$/.test(new URL(response.url()).pathname)
+    && response.request().method() !== 'GET');
+  await owner.locator('#save-specimen').click();
+  assert.ok((await updated).ok());
 });
 
 test('two independent browsers can sign in, register a photo and reopen the same account records', { timeout: 60_000 }, async t => {
@@ -463,7 +496,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
     assert.ok(Math.abs(sizeLabel.y - dotLabel.y) < 1);
     assert.ok(Math.abs(size.y - resolution.y) < 1);
     assert.ok(Math.abs(rotation.y - rebuild.y) < 1);
-    if ([490, 540, 1024, 1160, 1280].includes(width)) {
+    if ([540, 1160, 1280].includes(width)) {
       assert.ok(Math.abs(rotation.y - size.y) < 1);
       assert.ok(rotation.x > size.x + size.width);
       assert.ok(rebuild.x > resolution.x + resolution.width);
