@@ -80,6 +80,29 @@ test('registering a cutout without dots preserves its colors and transparent bac
   assert.equal(await image.evaluate(element => getComputedStyle(element).imageRendering), 'auto');
   assert.equal(await image.evaluate(element => element.naturalWidth), 352);
 
+  await owner.getByRole('link', { name: '상세 보기', exact: true }).click();
+  const edit = owner.getByRole('button', { name: '정보 수정', exact: true });
+  const resolutionInEditor = owner.locator('#edit-dot-resolution');
+  const save = owner.locator('#save-specimen');
+  await edit.click();
+  assert.equal(await resolutionInEditor.inputValue(), '0');
+  await resolutionInEditor.selectOption('128');
+  await owner.locator('#edit-sprite:not([data-sprite-photo])').waitFor();
+  await save.click();
+  await owner.locator('#specimen-dots:not([data-sprite-photo])').waitFor();
+  await edit.click();
+  await resolutionInEditor.selectOption({ label: '도트 없음' });
+  await owner.locator('#edit-sprite[data-sprite-photo]').waitFor();
+  await save.click();
+  await owner.locator('#specimen-dots[data-sprite-photo]').waitFor();
+  assert.ok(await owner.locator('#specimen-dots').evaluate(async image => {
+    await image.decode();
+    const canvas = new OffscreenCanvas(1, 1);
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return image.naturalWidth > 160 && context.getImageData(0, 0, 1, 1).data[3] === 0;
+  }));
+
   const { viewerToken } = await owner.evaluate(async () => {
     const response = await fetch('/api/aquarium/share', { method: 'POST' });
     if (!response.ok) throw new Error('Sharing failed: ' + response.status);
@@ -239,11 +262,15 @@ test('two independent browsers can sign in, register a photo and reopen the same
     await secondDevice.setViewportSize({ width, height: 800 });
     const card = await stage.boundingBox();
     const save = await saveEdit.boundingBox();
-    const controls = await stage.locator('.preview-controls').boundingBox();
+    const controls = await stage.locator('.edit-stage-controls').boundingBox();
+    const adjustment = await stage.locator('.preview-controls').boundingBox();
+    const dotPicker = await stage.locator('.dot-editor').boundingBox();
     const header = await secondDevice.locator('.specimen-bar-inner').boundingBox();
     const remove = await secondDevice.getByRole('button', { name: '개체 삭제' }).boundingBox();
     assert.ok(save.x > card.x + card.width / 2 && save.y - card.y < 20);
     assert.ok(Math.abs(controls.x + controls.width / 2 - card.x - card.width / 2) < 1);
+    if (width === 1280) assert.ok(dotPicker.x > adjustment.x + adjustment.width);
+    else assert.ok(dotPicker.y > adjustment.y + adjustment.height);
     assert.ok(remove.y >= header.y && Math.abs(remove.x + remove.width - header.x - header.width) < 1);
   }
   await cancelEdit.click();

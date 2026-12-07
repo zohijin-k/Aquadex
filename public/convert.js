@@ -2,6 +2,7 @@ import { encodeSprite, findPhotoCutout, subjectPixels, renderSprite, renderPixel
 import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=16d6efbfb07c';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
+import { segmentPhoto } from './segment-photo.js?v=fb23a1ec1ee9';
 
 const uploader = document.getElementById('specimen-photo');
 const drop = document.getElementById('photo-drop');
@@ -47,35 +48,10 @@ let pendingPhoto = null;
 let frame = 0;
 let brush = 0;
 let pointer = null;
-let worker;
-const requests = new Map();
 
 function setStatus(text, error = false) {
   status.textContent = text;
   status.toggleAttribute('data-error', error);
-}
-
-function segment(photo, id) {
-  if (!worker) {
-    worker = new Worker(new URL('./segment-worker.js', import.meta.url), { type: 'module' });
-    worker.addEventListener('message', ({ data }) => {
-      const request = requests.get(data.id);
-      if (!request) return;
-      requests.delete(data.id);
-      if (data.error) request.reject(new Error(data.error));
-      else request.resolve(data.alpha);
-    });
-    worker.addEventListener('error', () => {
-      for (const request of requests.values()) request.reject(new Error('Worker load failed'));
-      requests.clear();
-      worker.terminate();
-      worker = undefined;
-    });
-  }
-  return new Promise((resolve, reject) => {
-    requests.set(id, { resolve, reject });
-    worker.postMessage({ id, photo });
-  });
 }
 
 function setBrush(value) {
@@ -177,7 +153,7 @@ cutoutToggle.addEventListener('click', async () => {
   setStatus('배경을 분리하는 중입니다.');
   try {
     const { photo } = specimen;
-    const cutout = findPhotoCutout(photo) ?? { confidence: await segment(photo, serial), isolate: true };
+    const cutout = findPhotoCutout(photo) ?? { confidence: await segmentPhoto(photo), isolate: true };
     if (active !== specimen) return;
     enableCutout(specimen, cutout);
   } catch {

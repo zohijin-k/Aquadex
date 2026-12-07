@@ -12,7 +12,6 @@
 .specimen-bar nav, #edit-actions { display: flex; gap: 8px; align-items: center; }
 .specimen-bar nav { margin-inline-start: auto; }
 #specimen-home { color: var(--ink); }
-#edit-actions { grid-area: actions; justify-self: end; }
 #edit-actions button { min-height: 36px; }
 #edit-actions button:disabled { opacity: .55; }
 .specimen-detail { padding: 23px 0 16px; }
@@ -39,23 +38,25 @@
 .specimen-dot[data-sprite-photo] { image-rendering: auto; }
 #edit-stage { grid-template-rows: auto minmax(0, 1fr) auto; place-items: stretch; }
 .edit-stage-top {
-  display: grid;
-  grid-template-areas: "tools actions";
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 8px;
+  display: flex;
+  justify-content: flex-end;
   padding: clamp(9px, 2vw, 15px);
 }
 .edit-stage-image { position: relative; min-height: 0; overflow: hidden; }
-#edit-stage .preview-controls { margin-block-end: clamp(9px, 2vw, 15px); }
+.edit-stage-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  margin: 0 clamp(9px, 2vw, 15px) clamp(9px, 2vw, 15px);
+}
 .dot-editor {
-  grid-area: tools;
-  justify-self: start;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  padding: 5px 6px 5px 10px;
+  padding: 3px 6px 3px 10px;
   border: 1px solid var(--ink);
   border-radius: 6px;
   background: var(--paper);
@@ -85,7 +86,7 @@
 }
 .dot-resolution-picker select {
   appearance: none;
-  width: 86px;
+  width: 7rem;
   padding-inline: 10px 26px;
   border: 1px solid #a8bab9;
   background: #fff;
@@ -193,9 +194,8 @@
   .specimen-heading { --title-size: 2.35rem; }
 }
 @media (max-width: 450px) {
-  .edit-stage-top { grid-template-areas: "actions" "tools"; grid-template-columns: minmax(0, 1fr); }
   .dot-editor { gap: 4px 6px; font-size: .78rem; }
-  .dot-resolution-picker select { width: 76px; padding-inline-start: 8px; }
+  .dot-resolution-picker select { width: 6rem; padding-inline-start: 8px; }
   .taxonomy-grid { gap: 4px 8px; }
 }
 
