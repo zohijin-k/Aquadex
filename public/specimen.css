@@ -50,18 +50,20 @@
 .edit-stage-controls {
   --control-height: 44px;
   --icon-button-width: var(--control-height);
-  --control-gap: 6px;
+  --control-gap: 4px;
   --control-radius: 8px;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: max-content max-content;
   align-items: start;
   justify-content: center;
   gap: 8px;
-  margin: 0 clamp(9px, 2vw, 15px) clamp(9px, 2vw, 15px);
+  margin: 0 9px clamp(9px, 2vw, 15px);
 }
 .edit-stage-controls .preview-controls,
 .dot-editor {
+  display: grid;
   align-items: center;
+  justify-items: center;
   gap: var(--control-gap);
   padding: 4px;
   border: 1px solid #819597;
@@ -69,13 +71,24 @@
   background: var(--paper);
   color: var(--ink);
 }
-.dot-editor {
-  display: flex;
-  padding-inline-start: 10px;
+.edit-stage-controls .preview-controls {
+  grid-template-areas: "label label" "size rotation";
 }
+.dot-editor { grid-template-areas: "label label" "resolution rebuild"; }
+.edit-size-label,
+.dot-editor .lab-select-label {
+  grid-area: label;
+  font-size: .9rem;
+  font-weight: 660;
+  line-height: 20px;
+}
+.dot-editor .lab-select { grid-area: resolution; }
+#rebuild-sprite { grid-area: rebuild; }
 .edit-stage-controls .preview-buttons { gap: var(--control-gap); }
+.edit-stage-controls .preview-size { grid-area: size; }
 .edit-stage-controls .preview-size output { min-width: var(--control-height); color: #39565d; }
 .edit-stage-controls .preview-rotation {
+  grid-area: rotation;
   margin: 0;
   padding-inline-start: var(--control-gap);
   border-color: #b8c6c6;
@@ -96,8 +109,7 @@
 .edit-stage-controls button:disabled { background: #f4f6f5; opacity: .65; cursor: default; }
 .edit-stage-controls .lab-select select { min-height: var(--control-height); }
 #rebuild-sprite svg { width: 22px; height: 22px; }
-#dot-photo-needed { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .85rem; text-align: center; }
-.edit-size-label { display: none; }
+#dot-photo-needed { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .85rem; text-align: center; }
 #edit-image-status {
   grid-column: 1;
   margin: 0 12px 10px;
@@ -193,6 +205,7 @@
   .specimen-page .lab-shell { width: calc(100% - 30px); }
   .specimen-columns { grid-template-columns: 1fr; gap: 21px; }
   .specimen-stage { max-height: 69svh; }
+  #edit-stage { width: 100%; }
   .specimen-detail { padding-top: 15px; }
   .specimen-heading { --title-size: 2.35rem; }
 }
@@ -200,34 +213,23 @@
   .taxonomy-grid { gap: 4px 8px; }
 }
 
-@container (max-width: 550px) {
+@container (max-width: 454px) {
   .edit-stage-controls {
     --icon-button-width: clamp(30px, calc((100cqw - 188px) / 2), var(--control-height));
-    --control-gap: 4px;
-    display: grid;
-    grid-template-columns: max-content max-content;
     column-gap: 6px;
   }
   .edit-stage-controls .preview-controls,
   .dot-editor {
-    display: grid;
-    justify-items: center;
-    gap: 4px;
     padding: 0;
     border: 0;
     background: transparent;
   }
-  .edit-size-label,
-  .dot-editor .lab-select-label {
-    font-size: .9rem;
-    font-weight: 660;
-    line-height: 20px;
-    text-align: center;
+  .edit-stage-controls .preview-controls {
+    grid-template-areas: "label" "size" "rotation";
   }
-  .edit-size-label { display: block; color: var(--ink); }
-  .dot-editor .lab-select-label { display: grid; gap: 4px; }
+  .dot-editor { grid-template-areas: "label" "resolution" "rebuild"; }
   .edit-stage-controls .preview-rotation { padding: 0; border: 0; }
-  #dot-photo-needed { grid-column: 1 / -1; font-size: .78rem; }
+  #dot-photo-needed { font-size: .78rem; }
 }
 
 .specimen-thumb.reference-thumb { width: 80px; height: 88px; padding: 3px; border: 1px solid var(--ink); background: #fff; }
