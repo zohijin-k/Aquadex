@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e1e5e4">
   <title>개체 추가 · 아쿠아덱스 (Aquadex)</title>
-  <link rel="stylesheet" href="style.css?v=251bfb960713">
+  <link rel="stylesheet" href="style.css?v=ee3c1485be25">
   <link rel="stylesheet" href="lab.css?v=216b5aa56673">
-  <link rel="stylesheet" href="convert.css?v=8c011d1b788f">
-  <script type="module" src="convert.js?v=d968313108bf"></script>
+  <link rel="stylesheet" href="convert.css?v=b58bdfc5084c">
+  <script type="module" src="convert.js?v=6ff8228679f5"></script>
 </head>
 <body class="lab-page atlas-page">
   <header class="atlas-shell atlas-bar workshop-bar">
@@ -25,12 +25,16 @@
     <section id="photo-step" aria-labelledby="photo-step-title">
       <h2 id="photo-step-title" class="visually-hidden" tabindex="-1">사진과 도트 확인</h2>
       <div class="photo-toolbar">
-        <label for="target-tank">넣을 수조</label>
-        <select id="target-tank">
-          <option value="freshwater">담수</option>
-          <option value="brackish">기수</option>
-          <option value="marine">해수</option>
-        </select>
+        <div class="tank-picker">
+          <label for="target-tank">넣을 수조</label>
+          <span class="converter-select">
+            <select id="target-tank">
+              <option value="freshwater">담수</option>
+              <option value="brackish">기수</option>
+              <option value="marine">해수</option>
+            </select>
+          </span>
+        </div>
         <p class="file-hint" id="file-hint">이미지 파일 · 최대 20 MB</p>
       </div>
 
@@ -38,7 +42,7 @@
         <section aria-labelledby="source-title" class="photo-card">
           <header class="photo-card-heading">
             <h2 id="source-title">원본 사진</h2>
-            <label class="upload-button" title="사진 추가">
+            <label class="upload-button">
               <span class="pixel-icon icon-add" aria-hidden="true"></span>
               <input type="file" id="specimen-photo" accept="image/*" aria-label="사진 추가" aria-describedby="file-hint">
             </label>
@@ -64,11 +68,12 @@
         <summary>도트 다듬기</summary>
         <div class="editor-options" id="editor-options" hidden>
           <label>도트 해상도
-            <span class="dot-size-picker">
+            <span class="converter-select">
               <select id="pixel-size">
                 <option value="96">96 px</option>
                 <option value="128" selected>128 px</option>
                 <option value="160">160 px</option>
+                <option value="0">도트 없음</option>
               </select>
             </span>
           </label>
@@ -88,6 +93,7 @@
       </details>
 
       <div class="registration-actions">
+        <button type="button" id="download-sprite" class="pixel-outline" disabled>PNG 저장</button>
         <button type="button" id="continue-registration" class="pixel-primary" disabled>표본 정보 입력</button>
       </div>
     </section>

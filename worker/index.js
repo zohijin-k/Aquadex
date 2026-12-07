@@ -122,14 +122,16 @@ function collectionText(value, maxLength) {
   return value.trim();
 }
 
-function fields(body, { legacy = false, previousDetails = {} } = {}) {
+function fields(body, { legacy = false, previous = {} } = {}) {
   image(body.sprite, maxSpriteBytes, true);
-  const { headDirection, displaySize } = body;
+  const { headDirection, displaySize, spriteMode = previous.spriteMode ?? 'pixel' } = body;
   if (
     !['none', 'left', 'right', 'top', 'bottom'].includes(headDirection) ||
+    !['pixel', 'photo'].includes(spriteMode) ||
     !Number.isInteger(displaySize) || displaySize < 50 || displaySize > 150
   ) throw new RequestError(400, invalid);
 
+  const previousDetails = previous.details ?? {};
   const {
     name, scientific, taxonomy, traits,
     collectedOn = previousDetails.collectedOn ?? '',
@@ -144,6 +146,7 @@ function fields(body, { legacy = false, previousDetails = {} } = {}) {
   return JSON.stringify({
     displaySize,
     headDirection,
+    ...(spriteMode === 'photo' && { spriteMode }),
     details: {
       name: name.trim(),
       scientific: scientific.trim(),
@@ -172,12 +175,13 @@ function assignedPhotoKeys(row) {
 
 function serialize(row) {
   const photos = '/api/specimens/' + row.id;
-  const { details, displaySize, headDirection } = JSON.parse(row.metadata);
+  const { details, displaySize, headDirection, spriteMode } = JSON.parse(row.metadata);
   return {
     id: row.id,
     sprite: row.sprite,
     displaySize,
     headDirection,
+    spriteMode,
     revision: row.revision,
     photo: row.original_key ? photos + '/photo' : null,
     gallery: galleryKeys(row).map(key => photos + '/gallery/' + key.split('/').at(-1)),
@@ -302,13 +306,14 @@ async function readViewer(db, token) {
   const stock = Object.fromEntries(tanks.map(tank => [tank, []]));
   for (const row of results) {
     if (row.tank === null) continue;
-    const { details, displaySize, headDirection } = JSON.parse(row.metadata);
+    const { details, displaySize, headDirection, spriteMode } = JSON.parse(row.metadata);
     const classification = (details.taxonomy ?? []).join(' ');
     const motionGroup = /게하목|집게하목|Brachyura|Anomura/i.test(classification) ? 'Brachyura'
       : /생이하목|Caridea/i.test(classification) ? 'Caridea' : '';
     const records = stock[row.tank];
     records.push({
       id: String(records.length), revision: row.revision, sprite: row.sprite, displaySize, headDirection, motionGroup,
+      spriteMode,
       photoCount: row.viewer_photos ? galleryKeys(row).length : 0,
       details: { name: details.name, scientific: details.scientific, taxonomy: details.taxonomy ?? [] },
     });
@@ -405,7 +410,7 @@ function verifyRevision(row, revision) {
 async function update(request, env, owner, row) {
   const body = await readBody(request);
   verifyRevision(row, body.revision);
-  const metadata = fields(body, { previousDetails: JSON.parse(row.metadata).details });
+  const metadata = fields(body, { previous: JSON.parse(row.metadata) });
   const previous = galleryKeys(row);
   let photos;
   if (body.gallery !== undefined) {

@@ -1,7 +1,7 @@
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
-import { findPhotoCutout, readPhoto, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=32f9984f34f5';
+import { findPhotoCutout, readPhoto, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=4b578b8dc3c1';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=61c803f87555';
-import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
+import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=16d6efbfb07c';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
 import { readViewerPhoto } from './viewer-photos.js?v=b0da096358d4';
 
@@ -110,7 +110,9 @@ async function showSpecimen() {
   get('specimen-display').toggleAttribute('data-registered', Boolean(record));
   const sprite = get('specimen-dots');
   sprite.src = record?.sprite ?? ('assets/specimens/' + species + '.png');
-  sprite.alt = name + ' 도트 표본';
+  const photoMode = record?.spriteMode === 'photo';
+  sprite.toggleAttribute('data-sprite-photo', photoMode);
+  sprite.alt = name + (photoMode ? ' 표본 이미지' : ' 도트 표본');
 
   for (const id of ['specimen-water', 'edit-water']) {
     const label = get(id);
@@ -398,6 +400,8 @@ function setupRecord(record, details, gallery, stock) {
       replacement = undefined;
       rotation = 0;
       editorSprite.src = record.sprite;
+      editorSprite.toggleAttribute('data-sprite-photo', record.spriteMode === 'photo');
+      editorSprite.alt = record.spriteMode === 'photo' ? '편집 중인 개체 이미지' : '편집 중인 도트';
       const currentSprite = get('specimen-dots');
       const edge = Math.max(currentSprite.naturalWidth, currentSprite.naturalHeight) || 160;
       resolution.value = resolutionOptions.reduce((closest, size) =>
@@ -472,7 +476,7 @@ function setupRecord(record, details, gallery, stock) {
       editorSprite.src = nextRotation ? rotateSprite(image, nextRotation) : source;
       rotation = nextRotation;
     } catch {
-      announce('도트 이미지를 회전하지 못했어요.');
+      announce('개체 이미지를 회전하지 못했어요.');
     } finally {
       setBusy(false);
       button.focus({ preventScroll: true });
@@ -520,6 +524,8 @@ function setupRecord(record, details, gallery, stock) {
       replacement = canvas.toDataURL('image/png');
       rotation = 0;
       editorSprite.src = replacement;
+      editorSprite.removeAttribute('data-sprite-photo');
+      editorSprite.alt = '편집 중인 도트';
       announce(hasCutout ? '새 도트를 확인한 뒤 저장해 주세요.' : '배경을 포함해 도트를 만들었어요. 미리보기를 확인해 주세요.');
     } catch {
       announce('사진에서 도트를 만들지 못했어요.');
@@ -556,6 +562,7 @@ function setupRecord(record, details, gallery, stock) {
       }
       await updatePhotoSpecimen(record, {
         name, scientific, taxonomy, traits, headDirection, displaySize, gallery,
+        spriteMode: replacement && record.spriteMode === 'photo' ? 'pixel' : undefined,
       }, sprite);
       location.reload();
     } catch (error) {

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
@@ -19,6 +20,80 @@ async function signIn(page, origin, account) {
   await page.locator('#mine-login-dialog').waitFor({ state: 'hidden' });
   await page.locator('#mine-email-logout').waitFor({ state: 'visible' });
 }
+
+test('registering a cutout without dots preserves its colors and transparent background in the shared tank', { timeout: 40_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const owner = await browser.newPage({ viewport: { width: 390, height: 740 } });
+  await signIn(owner, origin, accounts.alice);
+  await owner.goto(origin + '/convert.html');
+  const source = await owner.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 550;
+    canvas.height = 380;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#f4f4f4';
+    context.fillRect(0, 0, 550, 380);
+    context.fillStyle = '#2b75cb';
+    context.fillRect(100, 90, 350, 200);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await owner.getByLabel('사진 추가').setInputFiles({
+    name: 'cutout.png', mimeType: 'image/png', buffer: Buffer.from(source, 'base64'),
+  });
+  await owner.locator('#manual-tools summary').click();
+  const resolution = owner.getByLabel('도트 해상도');
+  const preview = owner.locator('#sprite');
+  const downloadPreview = async filename => {
+    const [download] = await Promise.all([
+      owner.waitForEvent('download'), owner.getByRole('button', { name: 'PNG 저장' }).click(),
+    ]);
+    assert.equal(download.suggestedFilename(), filename);
+    const expected = await preview.evaluate(canvas => canvas.toDataURL('image/png').split(',')[1]);
+    assert.equal((await readFile(await download.path())).toString('base64'), expected);
+  };
+  await downloadPreview('aquadex-dot.png');
+  await resolution.selectOption({ label: '도트 없음' });
+  const water = owner.getByLabel('넣을 수조');
+  await water.selectOption('brackish');
+  for (const size of [{ width: 390, height: 740 }, { width: 1440, height: 900 }]) {
+    await owner.setViewportSize(size);
+    assert.equal((await water.boundingBox()).height, (await resolution.boundingBox()).height);
+    assert.ok(await owner.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  }
+  await owner.getByRole('button', { name: '배경 제거', exact: true }).click();
+  await owner.waitForFunction(() => document.querySelector('#sprite').width === 352);
+  assert.deepEqual(await preview.evaluate(canvas => {
+    const context = canvas.getContext('2d');
+    return [Array.from(context.getImageData(0, 0, 1, 1).data), Array.from(context.getImageData(10, 10, 1, 1).data)];
+  }), [[0, 0, 0, 0], [43, 117, 203, 255]]);
+  await downloadPreview('aquadex-photo.png');
+
+  await owner.getByRole('button', { name: '표본 정보 입력' }).click();
+  await owner.locator('input[name=name]').fill('누끼 표본');
+  const saved = owner.waitForResponse(response => new URL(response.url()).pathname === '/api/specimens' &&
+    response.request().method() === 'POST');
+  await owner.locator('#place-specimen').click();
+  assert.equal((await saved).status(), 201);
+  const image = owner.locator('#tank-brackish .creature');
+  await image.waitFor();
+  assert.equal(await image.evaluate(element => getComputedStyle(element).imageRendering), 'auto');
+  assert.equal(await image.evaluate(element => element.naturalWidth), 352);
+
+  const { viewerToken } = await owner.evaluate(async () => {
+    const response = await fetch('/api/aquarium/share', { method: 'POST' });
+    if (!response.ok) throw new Error('Sharing failed: ' + response.status);
+    return response.json();
+  });
+  const viewer = await browser.newPage();
+  await viewer.goto(origin + '/?tank=brackish#view=' + viewerToken);
+  const sharedImage = viewer.locator('#tank-brackish .creature');
+  await sharedImage.waitFor();
+  assert.equal(await sharedImage.evaluate(element => getComputedStyle(element).imageRendering), 'auto');
+  await viewer.getByRole('link', { name: '표본 도감' }).click();
+  const catalogImage = viewer.getByRole('link', { name: '누끼 표본' }).locator('img');
+  assert.equal(await catalogImage.evaluate(element => getComputedStyle(element).imageRendering), 'auto');
+});
 
 test('two independent browsers can sign in, register a photo and reopen the same account records', { timeout: 60_000 }, async t => {
   const { origin } = await startFixture(t);

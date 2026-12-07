@@ -57,10 +57,30 @@ export function rotateSprite(image, degrees) {
   context.translate(canvas.width / 2, canvas.height / 2);
   context.rotate(degrees * Math.PI / 180);
   context.drawImage(image, -width / 2, -height / 2);
-  return canvas.toDataURL('image/png');
+  return encodeSprite(canvas);
+}
+
+export function encodeSprite(canvas) {
+  // Match the API's 384 KiB limit for an encoded specimen image.
+  const maximumLength = 'data:image/png;base64,'.length + 512 * 1024;
+  let source = canvas;
+  let encoded = source.toDataURL('image/png');
+  while (encoded.length > maximumLength) {
+    const scale = Math.min(.9, Math.sqrt(maximumLength / encoded.length) * .96);
+    const resized = document.createElement('canvas');
+    resized.width = Math.max(1, Math.floor(source.width * scale));
+    resized.height = Math.max(1, Math.floor(source.height * scale));
+    const context = resized.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(source, 0, 0, resized.width, resized.height);
+    source = resized;
+    encoded = source.toDataURL('image/png');
+  }
+  return encoded;
 }
 
 export function renderPixelPhoto(photo, pixels) {
+  if (pixels === 0) return photo;
   const scale = Math.min(1, pixels / Math.max(photo.width, photo.height));
   const width = Math.max(1, Math.round(photo.width * scale));
   const height = Math.max(1, Math.round(photo.height * scale));
@@ -248,6 +268,18 @@ export function renderSprite(photo, confidence, { threshold, overrides, pixels, 
 
   const widthIn = right - left + 1;
   const heightIn = bottom - top + 1;
+  if (pixels === 0) {
+    const result = new ImageData(widthIn + 2, heightIn + 2);
+    for (let y = 0; y < heightIn; y++) {
+      const source = (top + y) * width + left;
+      const destination = (y + 1) * result.width + 1;
+      result.data.set(data.subarray(source * 4, (source + widthIn) * 4), destination * 4);
+      for (let x = 0; x < widthIn; x++) {
+        if (!subject[source + x]) result.data[(destination + x) * 4 + 3] = 0;
+      }
+    }
+    return result;
+  }
   const step = Math.max(widthIn, heightIn) / (pixels - 2);
   const columns = Math.ceil(widthIn / step) + 2;
   const rows = Math.ceil(heightIn / step) + 2;

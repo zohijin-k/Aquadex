@@ -1,5 +1,5 @@
-import { findPhotoCutout, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=32f9984f34f5';
-import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
+import { encodeSprite, findPhotoCutout, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=4b578b8dc3c1';
+import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=16d6efbfb07c';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
 
@@ -7,11 +7,13 @@ const uploader = document.getElementById('specimen-photo');
 const drop = document.getElementById('photo-drop');
 const original = document.getElementById('original');
 const sprite = document.getElementById('sprite');
+const spriteTitle = document.getElementById('sprite-title');
 const status = document.getElementById('converter-status');
 const pixelSize = document.getElementById('pixel-size');
 const strength = document.getElementById('edge-strength');
 const place = document.getElementById('place-specimen');
 const next = document.getElementById('continue-registration');
+const download = document.getElementById('download-sprite');
 const previous = document.getElementById('return-to-photo');
 const photoStep = document.getElementById('photo-step');
 const stepPhoto = document.getElementById('step-photo');
@@ -127,6 +129,10 @@ function updatePreview() {
   frame = 0;
   if (!active) return;
   const pixels = Number(pixelSize.value);
+  const photoMode = pixels === 0;
+  spriteTitle.textContent = photoMode ? '등록 미리보기' : '변환된 도트';
+  sprite.setAttribute('aria-label', photoMode ? '등록할 사진 미리보기' : '도트 미리보기');
+  sprite.toggleAttribute('data-sprite-photo', photoMode);
   let dots;
   let message = '';
   if (active.useCutout) {
@@ -141,7 +147,7 @@ function updatePreview() {
     } catch {
       active.useCutout = false;
       syncCutoutControls();
-      message = '배경을 분리하기 어려워 원래 배경으로 변환했어요.';
+      message = '배경을 분리하기 어려워 원래 배경을 표시했어요.';
     }
   }
   dots ??= renderPixelPhoto(active.photo, pixels);
@@ -151,7 +157,7 @@ function updatePreview() {
   resultContext.putImageData(dots, 0, 0);
   sprite.hidden = false;
   document.getElementById('sprite-empty').hidden = true;
-  place.disabled = next.disabled = saving || Boolean(active.removingBackground);
+  place.disabled = next.disabled = download.disabled = saving || Boolean(active.removingBackground);
   setStatus(message || (active.removingBackground ? '배경을 분리하는 중입니다.' : ''));
 }
 
@@ -167,7 +173,7 @@ cutoutToggle.addEventListener('click', async () => {
 
   specimen.removingBackground = true;
   syncCutoutControls();
-  place.disabled = next.disabled = true;
+  place.disabled = next.disabled = download.disabled = true;
   setStatus('배경을 분리하는 중입니다.');
   try {
     const { photo } = specimen;
@@ -176,13 +182,13 @@ cutoutToggle.addEventListener('click', async () => {
     enableCutout(specimen, cutout);
   } catch {
     if (active !== specimen) return;
-    setStatus('배경을 분리하기 어려워 원래 배경으로 변환했어요.');
+    setStatus('배경을 분리하기 어려워 원래 배경을 표시했어요.');
   } finally {
     if (active === specimen) {
       specimen.removingBackground = false;
       syncCutoutControls();
       if (specimen.useCutout) updatePreview();
-      else place.disabled = next.disabled = false;
+      else place.disabled = next.disabled = download.disabled = false;
     }
   }
 });
@@ -201,7 +207,7 @@ async function convert(file) {
   setBrush(0);
   syncCutoutControls();
   tools.open = false;
-  place.disabled = next.disabled = true;
+  place.disabled = next.disabled = download.disabled = true;
   editor.hidden = tools.hidden = true;
   original.hidden = sprite.hidden = true;
   document.getElementById('photo-empty').hidden = false;
@@ -377,7 +383,7 @@ function showRegistrationSize() {
 }
 
 function registrationSprite() {
-  return rotation ? rotateSprite(sprite, rotation) : sprite.toDataURL('image/png');
+  return rotation ? rotateSprite(sprite, rotation) : encodeSprite(sprite);
 }
 
 for (const button of sizeButtons) {
@@ -398,6 +404,8 @@ function showInformation(enabled) {
   photoStep.hidden = enabled;
   registration.hidden = !enabled;
   if (enabled) {
+    registrationDot.toggleAttribute('data-sprite-photo', pixelSize.value === '0');
+    registrationDot.alt = pixelSize.value === '0' ? '등록할 개체 사진' : '등록할 개체의 도트';
     registrationDot.src = registrationSprite();
     showRegistrationSize();
     stepPhoto.removeAttribute('aria-current');
@@ -411,11 +419,26 @@ function showInformation(enabled) {
   }
 }
 
-next.addEventListener('click', () => {
+function flushPreview() {
   if (frame) {
     cancelAnimationFrame(frame);
     updatePreview();
   }
+}
+
+download.addEventListener('click', () => {
+  flushPreview();
+  if (download.disabled) return;
+  const link = document.createElement('a');
+  link.download = pixelSize.value === '0' ? 'aquadex-photo.png' : 'aquadex-dot.png';
+  link.href = sprite.toDataURL('image/png');
+  document.body.append(link);
+  link.click();
+  link.remove();
+});
+
+next.addEventListener('click', () => {
+  flushPreview();
   if (active && !next.disabled) showInformation(true);
 });
 previous.addEventListener('click', () => showInformation(false));
@@ -436,11 +459,8 @@ registration.addEventListener('submit', async event => {
     fields.name.reportValidity();
     return;
   }
-  if (frame) {
-    cancelAnimationFrame(frame);
-    updatePreview();
-    if (place.disabled) return;
-  }
+  flushPreview();
+  if (place.disabled) return;
 
   const useOriginal = fields.detailMode.value === 'original';
   const detailFile = detailInput.files[0];
@@ -462,6 +482,7 @@ registration.addEventListener('submit', async event => {
     }
     const { tank, id } = await savePhotoSpecimen(selected, dots, originalPhoto, {
       ...details, detailPhoto, useOriginal, displaySize,
+      spriteMode: pixelSize.value === '0' ? 'photo' : undefined,
     });
     window.location.replace('./?' + new URLSearchParams({ tank, added: id }));
     return;

@@ -74,6 +74,7 @@
 .catalog-section[aria-label="기수"] .sprite-preview { background: #e0eee9; }
 .catalog-section[aria-label="해수"] .sprite-preview { background: #e5eeef; }
 .sprite-preview img { width: 82%; max-height: 78%; object-fit: contain; image-rendering: pixelated; }
+.sprite-preview img[data-sprite-photo] { image-rendering: auto; }
 .card-copy { padding: 12px 13px 15px; }
 .card h3 { margin: 0 0 3px; font-size: 1.22rem; letter-spacing: -.025em; }
 .card .scientific { display: block; color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }

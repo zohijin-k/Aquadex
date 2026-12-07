@@ -17,6 +17,7 @@
 
 .lab-page #photo-step { padding: 0; }
 .photo-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 13px; }
+.tank-picker { display: flex; align-items: center; gap: 8px; }
 .photo-toolbar label { font-size: .94rem; font-weight: 750; }
 .file-hint { margin: 0 0 0 auto; color: var(--muted); font-size: .83rem; }
 .photo-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
@@ -120,7 +121,7 @@
 .brush-controls { display: flex; flex-wrap: wrap; gap: 7px; }
 .brush-controls button[aria-pressed="true"], #toggle-cutout[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
 
-#target-tank, .editor-options select, .registration :is(input[type="text"], input[type="date"], textarea, input[type="file"], select) {
+.registration :is(input[type="text"], input[type="date"], textarea, input[type="file"], select) {
   min-width: 0;
   min-height: 39px;
   padding: 6px 9px;
@@ -130,12 +131,11 @@
   color: var(--ink);
   font: inherit;
 }
-#target-tank, .editor-options select { border-color: var(--ink); padding-inline-end: 15px; }
-.dot-size-picker { position: relative; display: grid; }
-.dot-size-picker::after {
+.converter-select { position: relative; display: inline-grid; }
+.converter-select::after {
   position: absolute;
-  top: calc(50% - 5px);
-  right: 11px;
+  inset-block-start: calc(50% - 5px);
+  inset-inline-end: 13px;
   width: 7px;
   height: 7px;
   border: solid var(--ink);
@@ -144,18 +144,23 @@
   pointer-events: none;
   content: "";
 }
-.dot-size-picker select {
+.converter-select select {
   appearance: none;
-  min-width: 88px;
-  padding: 6px 27px 6px 10px;
-  border: 2px solid var(--ink);
-  border-radius: 6px;
-  background: #f9f9f3;
+  min-inline-size: 7rem;
+  min-height: 44px;
+  padding: 6px 32px 6px 12px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.dot-size-picker select:hover { background: #e6efef; }
-.dot-size-picker select:focus-visible { outline: 2px solid #287b80; outline-offset: -2px; }
+.converter-select select:enabled:hover { background: #e6efef; }
+.converter-select select:focus-visible { outline: 2px solid #287b80; outline-offset: -2px; }
+.converter-select select:disabled { cursor: default; opacity: .65; }
 .registration {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -181,6 +186,7 @@
   object-fit: contain;
   image-rendering: pixelated;
 }
+:is(.sprite-stage canvas, .registration-image img)[data-sprite-photo] { image-rendering: auto; }
 .registration .preview-controls { margin-block-end: clamp(9px, 2vw, 17px); }
 .registration-body { min-width: 0; }
 .registration-summary { padding-bottom: 11px; border-bottom: 1px solid var(--ink); }
@@ -211,6 +217,7 @@
 #detail-upload { width: 100%; }
 .registration-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 15px; }
 #photo-step .registration-actions { justify-content: flex-end; }
+#photo-step .registration-actions button:disabled { opacity: .55; cursor: default; }
 .workshop .pixel-primary:disabled { border-color: var(--field); background: var(--tint); color: var(--muted); }
 
 @media (max-width: 790px) {
@@ -230,7 +237,7 @@
   .photo-toolbar { gap: 5px 7px; }
   .file-hint { font-size: .76rem; }
   .photo-stage { min-height: 129px; }
-  #continue-registration { width: 100%; }
+  #photo-step .registration-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 350px) {
   .photo-comparison { grid-template-columns: 1fr; }

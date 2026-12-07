@@ -149,13 +149,14 @@ export async function encodeResearcherAvatar(file) {
 }
 
 function specimenFields(sprite, fields, legacy = false) {
-  const { taxonomy, traits, headDirection, collectedOn, collector, collectionLocation } = fields;
+  const { taxonomy, traits, headDirection, collectedOn, collector, collectionLocation, spriteMode } = fields;
   const name = fields.name.trim();
   const scientific = fields.scientific.trim();
   if (!legacy && !name && !scientific) throw new Error('국명과 학명 중 하나를 입력해 주세요.');
-  if (!pngUrl.test(sprite)) throw new Error('도트 이미지가 아직 준비되지 않았습니다.');
+  if (!pngUrl.test(sprite)) throw new Error('개체 이미지가 아직 준비되지 않았습니다.');
   return {
     sprite,
+    spriteMode,
     displaySize: normalizeDisplaySize(fields.displaySize),
     headDirection: ['left', 'right', 'top', 'bottom'].includes(headDirection) ? headDirection : 'none',
     details: { name, scientific, taxonomy, traits, collectedOn, collector, collectionLocation },
@@ -212,6 +213,7 @@ export async function importBrowserSpecimens(accountKey, entries, onProgress) {
       ...details,
       displaySize: record.displaySize,
       headDirection: record.headDirection,
+      spriteMode: record.spriteMode,
     }, record.id === 'legacy-marine');
     const [photo, detailPhoto] = await Promise.all([
       encodeUpload(record.photo),

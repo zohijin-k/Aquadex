@@ -1,6 +1,6 @@
-import { mountAquarium } from './aquarium-live.js?v=47a2e3c9da53';
+import { mountAquarium } from './aquarium-live.js?v=3097ab90bd86';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
-import { makeInitialStock, readStock, readViewer } from './specimen-storage.js?v=d9b16285ad50';
+import { makeInitialStock, readStock, readViewer } from './specimen-storage.js?v=16d6efbfb07c';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
 import { viewerSpecimenHref } from './viewer-photos.js?v=b0da096358d4';
@@ -91,7 +91,9 @@ function specimenCard({ tank, record, commonName, scientific }, highlight) {
   const card = cardTemplate.content.firstElementChild.cloneNode(true);
   const name = commonName || scientific || '등록 개체';
   card.querySelector('a').href = catalogSpecimenHref(record, tank);
-  card.querySelector('img').src = record.sprite;
+  const image = card.querySelector('img');
+  image.src = record.sprite;
+  image.toggleAttribute('data-sprite-photo', record.spriteMode === 'photo');
   const title = card.querySelector('h3');
   if (commonName && highlight) appendHighlightedName(title, name, highlight);
   else title.textContent = name;

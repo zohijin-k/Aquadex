@@ -36,6 +36,7 @@
 .specimen-stage[data-water="brackish"] { background: #cbdcd1; }
 .specimen-stage[data-water="marine"] { background: #c5d7e5; }
 .specimen-dot { display: block; position: absolute; inset: 0; margin: auto; width: min(86%, var(--sprite-extent, 68%)); height: min(84%, var(--sprite-extent, 68%)); object-fit: contain; image-rendering: pixelated; }
+.specimen-dot[data-sprite-photo] { image-rendering: auto; }
 #edit-stage { grid-template-rows: auto minmax(0, 1fr) auto; place-items: stretch; }
 .edit-stage-top {
   display: grid;

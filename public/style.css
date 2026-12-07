@@ -217,6 +217,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   image-rendering: pixelated;
   user-select: none;
 }
+.scene .creature[data-sprite-photo] { image-rendering: auto; }
 
 .creature-link:hover .creature,
 .creature-link:focus-visible .creature { filter: drop-shadow(0 0 2px #e7fff4); }
