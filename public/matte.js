@@ -126,6 +126,44 @@ function closeGaps(solid, probability, width, height) {
   }
 }
 
+// The model can be sure of a crab's shell and one side's legs and only half believe the rest. On a
+// plain dark backdrop the photo settles it: whatever is not backdrop and hangs together with what the
+// model is sure of is the same specimen. A ruler elsewhere in the frame is a shape of its own and stays out.
+function wholeSpecimen(solid, backdrop, width) {
+  const label = new Int32Array(solid.length);
+  const queue = new Int32Array(solid.length);
+  const shapes = [];
+  for (let start = 0; start < solid.length; start++) {
+    if (!backdrop[start] || label[start]) continue;
+    const shape = { id: shapes.length + 1, area: 0, sure: 0 };
+    label[start] = shape.id;
+    queue[0] = start;
+    let tail = 1;
+    for (let head = 0; head < tail; head++) {
+      const index = queue[head];
+      const x = index % width;
+      shape.sure += solid[index];
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (x + dx < 0 || x + dx >= width) continue;
+          const next = index + dy * width + dx;
+          if (next < 0 || next >= solid.length || !backdrop[next] || label[next]) continue;
+          label[next] = shape.id;
+          queue[tail++] = next;
+        }
+      }
+    }
+    shape.area = tail;
+    shapes.push(shape);
+  }
+  // The shape holding most of what the model is sure of is the specimen, and so is any shape it is sure of a fair part of.
+  const most = shapes.reduce((best, shape) => Math.max(best, shape.sure), 0);
+  if (!most) return;
+  const whole = new Uint8Array(shapes.length + 1);
+  for (const shape of shapes) whole[shape.id] = Number(shape.sure === most || shape.sure >= shape.area * .2);
+  for (let index = 0; index < solid.length; index++) solid[index] ||= whole[label[index]];
+}
+
 const smooth = (low, high, value) => {
   const t = Math.min(1, Math.max(0, (value - low) / (high - low)));
   return t * t * (3 - 2 * t);
@@ -142,6 +180,9 @@ export function refineMatte(photo, probability, backdrop) {
   const solid = new Uint8Array(count);
   for (let index = 0; index < count; index++) solid[index] = Number(probability[index] >= 128);
   if (backdrop) {
+    const sure = solid.slice();
+    wholeSpecimen(solid, backdrop, width);
+    probability = Uint8Array.from(probability, (value, index) => solid[index] && !sure[index] ? 255 : value);
     // Only a gap wider than a feeler counts: a dim feeler can read as backdrop along its whole width.
     const gap = new Uint8Array(count);
     for (let index = 0; index < count; index++) gap[index] = Number(solid[index] && !backdrop[index]);

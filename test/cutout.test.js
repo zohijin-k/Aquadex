@@ -106,3 +106,32 @@ test('the matte follows the photo where the model drew an edge too wide', () => 
   for (let x = 10; x < 49; x++) backdrop[at(x, 40)] = 0;
   assert.ok(refineMatte(photo, probability, backdrop).confidence[at(30, 40)] > 230, 'feeler the colour cutout missed');
 });
+
+test('on a plain dark backdrop the specimen is whole even where the model saw half of it', () => {
+  const width = 160;
+  const height = 100;
+  const photo = { width, height, data: new Uint8ClampedArray(width * height * 4) };
+  const probability = new Uint8Array(width * height);
+  const backdrop = new Uint8Array(width * height);
+  const at = (x, y) => y * width + x;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      // A shell with legs on both sides, and a ruler apart from it. The model is sure of the shell
+      // and the right legs, half believes the left legs, and ignores the ruler.
+      const shell = x >= 60 && x < 100 && y >= 30 && y < 70;
+      const legs = (x >= 20 && x < 60 || x >= 100 && x < 140) && y >= 40 && y < 60;
+      const ruler = x >= 20 && x < 140 && y >= 84 && y < 94;
+      photo.data.set(shell || legs ? [200, 120, 90, 255] : ruler ? [240, 240, 240, 255] : [5, 5, 5, 255], at(x, y) * 4);
+      backdrop[at(x, y)] = shell || legs || ruler ? 255 : 0;
+      probability[at(x, y)] = shell || legs && x >= 100 ? 255 : legs ? 50 : 0;
+    }
+  }
+
+  assert.equal(refineMatte(photo, probability).confidence[at(40, 50)], 50, 'the model alone leaves the left legs faint');
+  const { confidence } = refineMatte(photo, probability, backdrop);
+  assert.equal(confidence[at(40, 50)], 255, 'left legs');
+  assert.equal(confidence[at(120, 50)], 255, 'right legs');
+  assert.equal(confidence[at(80, 50)], 255, 'shell');
+  assert.equal(confidence[at(10, 50)], 0, 'backdrop');
+  assert.equal(confidence[at(80, 89)], 0, 'a ruler the model did not pick stays out');
+});
