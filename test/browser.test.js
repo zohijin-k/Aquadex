@@ -323,26 +323,35 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const stage = secondDevice.locator('#edit-stage');
   const cancelEdit = stage.getByRole('button', { name: '취소' });
   const saveEdit = stage.getByRole('button', { name: '저장' });
-  for (const width of [320, 390, 1280]) {
+  for (const width of [320, 390, 540, 1024, 1280]) {
     await secondDevice.setViewportSize({ width, height: 800 });
     const card = await stage.boundingBox();
     const save = await saveEdit.boundingBox();
     const controls = await stage.locator('.edit-stage-controls').boundingBox();
     const adjustment = await stage.locator('.preview-controls').boundingBox();
     const dotPicker = await stage.locator('.dot-editor').boundingBox();
+    const resolution = await stage.getByLabel('도트 해상도').boundingBox();
+    const rebuild = await stage.getByRole('button', { name: '이미지 다시 만들기' }).boundingBox();
     const header = await secondDevice.locator('.specimen-bar-inner').boundingBox();
     const remove = await secondDevice.getByRole('button', { name: '개체 삭제' }).boundingBox();
     assert.ok(save.x > card.x + card.width / 2 && save.y - card.y < 20);
     assert.ok(Math.abs(controls.x + controls.width / 2 - card.x - card.width / 2) < 1);
+    const buttonSizes = await stage.locator('.edit-stage-controls button').evaluateAll(buttons =>
+      buttons.map(button => {
+        const { width, height } = button.getBoundingClientRect();
+        return [width, height];
+      }));
+    assert.ok(buttonSizes.every(([width, height]) => width === rebuild.width && height === resolution.height));
     if (width === 1280) {
       assert.ok(dotPicker.x > adjustment.x + adjustment.width);
+      assert.equal(dotPicker.height, adjustment.height);
     } else {
       const size = await stage.locator('#editor-size').boundingBox();
-      const resolution = await stage.getByLabel('도트 해상도').boundingBox();
       const rotation = await stage.locator('#editor-rotation').boundingBox();
       assert.ok(resolution.x > size.x + size.width);
       assert.ok(Math.abs(size.y - resolution.y) < 1);
       assert.ok(rotation.y > size.y + size.height);
+      assert.ok(Math.abs(rotation.y - rebuild.y) < 1);
       assert.ok(resolution.x + resolution.width <= controls.x + controls.width);
     }
     assert.ok(remove.y >= header.y && Math.abs(remove.x + remove.width - header.x - header.width) < 1);

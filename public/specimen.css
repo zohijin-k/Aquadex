@@ -36,7 +36,11 @@
 .specimen-stage[data-water="marine"] { background: #c5d7e5; }
 .specimen-dot { display: block; position: absolute; inset: 0; margin: auto; width: min(86%, var(--sprite-extent, 68%)); height: min(84%, var(--sprite-extent, 68%)); object-fit: contain; image-rendering: pixelated; }
 .specimen-dot[data-sprite-photo] { image-rendering: auto; }
-#edit-stage { grid-template-rows: auto minmax(0, 1fr) auto auto; place-items: stretch; }
+#edit-stage {
+  container-type: inline-size;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  place-items: stretch;
+}
 .edit-stage-top {
   display: flex;
   justify-content: flex-end;
@@ -44,27 +48,55 @@
 }
 .edit-stage-image { position: relative; min-height: 0; overflow: hidden; }
 .edit-stage-controls {
+  --control-height: 44px;
+  --icon-button-width: var(--control-height);
+  --control-gap: 6px;
+  --control-radius: 8px;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: start;
   justify-content: center;
-  gap: 8px 12px;
+  gap: 8px;
   margin: 0 clamp(9px, 2vw, 15px) clamp(9px, 2vw, 15px);
+}
+.edit-stage-controls .preview-controls,
+.dot-editor {
+  align-items: center;
+  gap: var(--control-gap);
+  padding: 4px;
+  border: 1px solid #819597;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
 }
 .dot-editor {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  padding: 3px 6px 3px 10px;
-  border: 1px solid var(--ink);
-  border-radius: 6px;
-  background: var(--paper);
-  font-size: .88rem;
+  padding-inline-start: 10px;
 }
-#rebuild-sprite { width: 44px; min-height: 44px; padding: 0; }
-#rebuild-sprite:disabled { opacity: .65; }
-.dot-editor p { flex-basis: 100%; margin: 0; }
+.edit-stage-controls .preview-buttons { gap: var(--control-gap); }
+.edit-stage-controls .preview-size output { min-width: var(--control-height); color: #39565d; }
+.edit-stage-controls .preview-rotation {
+  margin: 0;
+  padding-inline-start: var(--control-gap);
+  border-color: #b8c6c6;
+}
+.edit-stage-controls button {
+  display: grid;
+  place-items: center;
+  width: var(--icon-button-width);
+  min-height: var(--control-height);
+  padding: 0;
+  border: 1px solid var(--ink);
+  border-radius: var(--control-radius);
+  background: #f4f6f5;
+  color: var(--ink);
+}
+.edit-stage-controls button:hover:enabled { background: #e6efef; }
+.edit-stage-controls button:focus-visible { outline: 2px solid #287b80; outline-offset: -2px; }
+.edit-stage-controls button:disabled { background: #f4f6f5; opacity: .65; cursor: default; }
+.edit-stage-controls .lab-select select { min-height: var(--control-height); }
+#rebuild-sprite svg { width: 22px; height: 22px; }
+#dot-photo-needed { flex-basis: 100%; margin: 0; color: var(--muted); font-size: .85rem; text-align: center; }
 .edit-size-label { display: none; }
 #edit-image-status {
   grid-column: 1;
@@ -168,12 +200,13 @@
   .taxonomy-grid { gap: 4px 8px; }
 }
 
-@media (max-width: 550px) {
+@container (max-width: 550px) {
   .edit-stage-controls {
+    --icon-button-width: clamp(30px, calc((100cqw - 188px) / 2), var(--control-height));
+    --control-gap: 4px;
     display: grid;
     grid-template-columns: max-content max-content;
-    align-items: start;
-    column-gap: 8px;
+    column-gap: 6px;
   }
   .edit-stage-controls .preview-controls,
   .dot-editor {
@@ -193,15 +226,8 @@
   }
   .edit-size-label { display: block; color: var(--ink); }
   .dot-editor .lab-select-label { display: grid; gap: 4px; }
-  .dot-editor p { max-inline-size: 8rem; font-size: .78rem; }
-  .edit-stage-controls .preview-buttons {
-    min-height: 44px;
-    padding: 0 5px;
-    border-radius: 8px;
-    background: #20282a;
-  }
-  .edit-stage-controls .preview-rotation { margin: 0; border: 0; }
-  .edit-stage-controls .preview-buttons button { width: clamp(28px, 10vw, 34px); min-height: 44px; }
+  .edit-stage-controls .preview-rotation { padding: 0; border: 0; }
+  #dot-photo-needed { grid-column: 1 / -1; font-size: .78rem; }
 }
 
 .specimen-thumb.reference-thumb { width: 80px; height: 88px; padding: 3px; border: 1px solid var(--ink); background: #fff; }
