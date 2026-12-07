@@ -44,7 +44,7 @@
 
 ### 개체 상세 수정
 
-![담수 수조의 줄새우 상세 수정 화면. 수조 크기·회전·도트 해상도 조절과 동정 기록, 표본 사진, 분류 입력란이 보입니다.](docs/screenshots/specimen-editor.jpg)
+![기수 수조의 칠게 상세 수정 화면. 수조 크기·회전·도트 해상도 조절과 동정 기록, 표본 사진, 분류 입력란이 보입니다.](docs/screenshots/specimen-editor.jpg)
 
 ### 편집자 마이페이지
 
@@ -105,3 +105,5 @@ AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 [ONNX Runtime 및 모델 출처·라이선스](public/assets/segmentation/ATTRIBUTION.txt) · [Pixelify Sans 라이선스](public/assets/fonts/OFL-Pixelify-Sans.txt) · [Galmuri 라이선스](public/assets/fonts/OFL-Galmuri.md)
 
 [줄새우 사진 · Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6) · [무늬발게 사진 · Daniel J. Drew, Yale Peabody Museum, CC0](https://commons.wikimedia.org/wiki/File:Hemigrapsus_sanguineus_%28YPM_IZ_067918%29_02.jpeg)
+
+상세 수정 캡처의 칠게 사진은 썸네일로 표시했습니다. [칠게 사진 · MosaMint](https://commons.wikimedia.org/wiki/File:Macrophthalmus_japonicus_20190803-3.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
