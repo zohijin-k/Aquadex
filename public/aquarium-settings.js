@@ -1,5 +1,5 @@
-import { changeViewerLink, encodeResearcherAvatar, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=86652b1e6a0a';
-import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=51cef6750719';
+import { changeViewerLink, encodeResearcherAvatar, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=d80c25e3674b';
+import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=c620ba858068';
 import { defaultAvatarId, researcherAvatars } from './researcher-avatars.js?v=c13872eff5d6';
 
 export function setupAquariumSettings() {

@@ -472,6 +472,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .viewer-photo-identity { min-width: 0; overflow-wrap: anywhere; }
 .viewer-photo-actions { display: flex; flex: none; align-items: center; gap: 8px; }
 .viewer-photo-dialog h2 { margin: 0; font-size: 1.2rem; }
+.viewer-photo-dialog h2:focus { outline: 0; }
 .viewer-photo-detail .icon-book { width: 22px; height: 22px; }
 .photo-dialog-close {
   display: grid;
@@ -486,6 +487,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 }
 .photo-dialog-close:hover { background: #809a9e33; }
 .viewer-photo-actions :is(.viewer-photo-detail, .photo-dialog-close) {
+  appearance: none;
   display: grid;
   place-items: center;
   width: 44px;
@@ -495,6 +497,9 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   background: #f9fbfa;
   color: #222a2c;
 }
+.tank-view .viewer-photo-close-icon { width: 24px; height: 24px; }
+.viewer-photo-credit { flex: none; margin: 8px 0 0; font-size: .75rem; }
+.viewer-photo-credit a { color: var(--muted); }
 .viewer-photo-actions :is(.viewer-photo-detail, .photo-dialog-close):hover { background: #e3edea; }
 :is(.viewer-photo-detail, .photo-dialog-close):focus-visible { outline: 2px solid #257c86; outline-offset: 1px; }
 .researcher-trigger { gap: 7px; min-height: 46px; padding-inline: 10px; cursor: pointer; }

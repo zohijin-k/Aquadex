@@ -1,14 +1,8 @@
 import { defaultAvatarId, researcherAvatars } from './researcher-avatars.js?v=c13872eff5d6';
 
 const researcherAvatar = researcherAvatars[defaultAvatarId].src;
-const demoAvatar = 'assets/researcher-logo.png';
-
 export const demoResearcher = {
-  name: '조성희',
-  affiliation: 'EVOSYS LAB · JBNU',
-  website: 'https://josunghee04.github.io/',
-  email: 'sunghea0618@naver.com',
-  instagram: 'https://www.instagram.com/skittles_shrimp',
+  name: '예시 연구자',
 };
 
 export function researcherFromSettings(settings) {
@@ -134,14 +128,14 @@ export function mountResearcherCard(card, titleAction, defaultAvatar = researche
   };
 }
 
-export function mountResearcherProfile(button, { demo = false, anchor = null } = {}) {
+export function mountResearcherProfile(button, { anchor = null } = {}) {
   const dialog = document.createElement('dialog');
   dialog.id = 'researcher-profile-dialog';
   dialog.className = 'researcher-profile';
   const closeForm = document.createElement('form');
   closeForm.method = 'dialog';
   closeForm.innerHTML = '<button type="submit" class="researcher-close" aria-label="연구자 정보 닫기" autofocus>X</button>';
-  const { show, resetEmailFeedback } = mountResearcherCard(dialog, closeForm, demo ? demoAvatar : researcherAvatar);
+  const { show, resetEmailFeedback } = mountResearcherCard(dialog, closeForm);
   document.body.append(dialog);
 
   const viewport = window.visualViewport;

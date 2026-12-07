@@ -1,9 +1,8 @@
-import { mountAquarium } from './aquarium-live.js?v=3097ab90bd86';
-import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
-import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=16d6efbfb07c';
-import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
-import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { viewerSpecimenHref } from './viewer-photos.js?v=b0da096358d4';
+import { mountAquarium } from './aquarium-live.js?v=e0ea3b65d646';
+import { speciesCatalog, tankNames } from './specimen-catalog.js?v=e70b055d85ee';
+import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=d80c25e3674b';
+import { previewSpecimenHref, previewStock } from './specimen-preview.js?v=0800e8a29cfd';
+import { viewerSpecimenHref } from './viewer-photos.js?v=4efb6bfa8ea6';
 
 const params = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
@@ -13,7 +12,6 @@ const editorSession = isViewer || requestedPreview ? null : await readSession().
 const isEditor = editorSession?.authenticated === true;
 const isPreview = !isViewer && !isEditor;
 const viewerHash = isViewer ? '#' + new URLSearchParams({ view: viewerToken }) : '';
-if (!isPreview) document.body.classList.add('online-layout');
 if (isViewer) {
   const robots = document.createElement('meta');
   robots.name = 'robots';
@@ -31,7 +29,7 @@ const catalogClear = document.getElementById('catalog-clear');
 const searchStatus = document.getElementById('catalog-search-status');
 const catalogGroupList = document.getElementById('catalog-groups');
 const emptyStock = document.getElementById('catalog-stock-empty');
-const emptyMessage = isViewer ? '공유된 개체가 없어요.' : '등록한 개체가 없어요.';
+const emptyMessage = isViewer ? '공유된 개체가 없어요.' : isPreview ? '예시 개체가 없어요.' : '등록한 개체가 없어요.';
 const waterFilter = document.getElementById('catalog-water-filter');
 const filterButtons = [...waterFilter.querySelectorAll('button')];
 const compare = document.getElementById('compare');
@@ -43,7 +41,8 @@ const overview = mountAquarium(overviewScene, {
   isActive: () => compare.open && overviewInView,
   specimenReturn: 'overview',
   readOnly: isViewer || isPreview,
-  specimenHref: isViewer ? catalogSpecimenHref : undefined,
+  specimenHref: isPreview ? (record, tank) => previewSpecimenHref(record, tank, 'overview')
+    : isViewer ? catalogSpecimenHref : undefined,
 });
 new IntersectionObserver(([entry]) => {
   overviewInView = entry.isIntersecting;
@@ -60,12 +59,10 @@ function selectWaterFilter(water) {
   for (const button of filterButtons) button.setAttribute('aria-pressed', String(button.dataset.filter === water));
 }
 
-if (!isPreview) {
-  emptyStock.textContent = emptyMessage;
-  waterFilter.hidden = false;
-  for (const button of filterButtons) {
-    button.addEventListener('click', () => selectWaterFilter(button.dataset.filter));
-  }
+emptyStock.textContent = emptyMessage;
+waterFilter.hidden = false;
+for (const button of filterButtons) {
+  button.addEventListener('click', () => selectWaterFilter(button.dataset.filter));
 }
 
 function searchText(value) {
@@ -85,8 +82,8 @@ function appendHighlightedName(title, name, highlight) {
 
 function catalogSpecimenHref(record, tank) {
   if (isViewer) return viewerSpecimenHref(viewerToken, tank, record.revision);
+  if (catalogIsExample) return previewSpecimenHref(record, tank, 'catalog');
   const destination = new URLSearchParams({ from: tank, id: record.id, return: 'catalog' });
-  if (catalogIsExample) destination.set('preview', 'catalog');
   return 'specimen.html?' + destination;
 }
 
@@ -183,7 +180,7 @@ function renderCatalog() {
     group.empty.textContent = searching ? '결과 없음' : emptyMessage;
     renderCatalogPage(group);
   }
-  if (!isPreview) selectWaterFilter(catalogGroupList.dataset.filter);
+  selectWaterFilter(catalogGroupList.dataset.filter);
   searchStatus.hidden = !searching && !catalogIsExample;
   searchStatus.textContent = searching ? "'" + query + "' 검색 결과 " + matches.length + '건' : '예시 표본';
 }
@@ -207,7 +204,7 @@ function showCatalog(recordsByTank, example = false) {
 
 function resetCatalogSearch() {
   for (const group of catalogGroups) group.page = 0;
-  if (!isPreview) catalogGroupList.dataset.filter = 'all';
+  catalogGroupList.dataset.filter = 'all';
   renderCatalog();
 }
 
@@ -230,8 +227,9 @@ function renderOverview(stock) {
 async function syncCatalog() {
   const revision = ++stockRevision;
   if (isPreview) {
-    showCatalog(catalogPreviewStock(), true);
-    renderOverview(previewStock());
+    const stock = previewStock();
+    showCatalog(stock, true);
+    renderOverview(stock);
     catalogStatus.hidden = true;
     return;
   }

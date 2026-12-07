@@ -282,7 +282,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const editorPhotoDetails = editorPhotos.getByRole('link', { name: '표본 상세 페이지 보기' });
   assert.equal(registeredDetails, await editorPhotoDetails.getAttribute('href'));
   await editorPhotoDetails.locator('.icon-book').waitFor();
-  await editorPhotos.getByRole('button', { name: '사진 닫기' }).locator('.icon-close').waitFor();
+  await editorPhotos.getByRole('button', { name: '사진 닫기' }).locator('.viewer-photo-close-icon').waitFor();
   await editorPhotoDetails.click();
   await owner.getByRole('button', { name: '정보 수정' }).waitFor();
   await owner.getByRole('link', { name: '수조 홈' }).click();
@@ -490,7 +490,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const popupDetail = dialog.getByRole('link', { name: '표본 상세 페이지 보기' });
   assert.equal((await popupDetail.textContent()).trim(), '');
   await popupDetail.locator('.icon-book').waitFor();
-  await dialog.getByRole('button', { name: '사진 닫기' }).locator('.icon-close').waitFor();
+  await dialog.getByRole('button', { name: '사진 닫기' }).locator('.viewer-photo-close-icon').waitFor();
   await popupDetail.click();
   await visitor.waitForURL(url => url.pathname === '/specimen.html' && url.hash === viewerHash);
   await visitor.getByRole('heading', { name: '테스트 줄새우' }).waitFor();
@@ -670,7 +670,9 @@ test('shared aquarium photos fit the dialog across photo shapes and viewport siz
   for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 740 }, { width: 640, height: 360 }]) {
     await page.setViewportSize(viewport);
     await openPhotos.click();
-    assert.match(await closePhotos.locator('.icon-close').evaluate(icon => getComputedStyle(icon).maskImage), /ui-close\.svg/);
+    const closeIcon = closePhotos.locator('img');
+    assert.match(await closeIcon.getAttribute('src'), /ui-close\.svg/);
+    assert.equal(await closeIcon.evaluate(async icon => { await icon.decode(); return icon.width; }), 24);
     const images = dialog.getByRole('img');
     await images.nth(1).waitFor();
     const layout = await dialog.evaluate(async modal => {
@@ -726,19 +728,13 @@ test('logged-out demo animates distinct specimens across all three tanks without
   const { origin, apiRequests } = await startFixture(t);
   const browser = await openBrowser(t);
   const page = await browser.newPage({ reducedMotion: 'no-preference' });
-  await page.addInitScript(() => {
-    let copied = '';
-    Object.defineProperty(navigator, 'clipboard', {
-      value: {
-        writeText: async value => { copied = value; },
-        readText: async () => copied,
-      },
-    });
-  });
   await page.goto(origin + '/?preview=aquarium');
 
   await page.setViewportSize({ width: 1840, height: 1000 });
   const tankView = page.locator('#tank-view');
+  const editorLogin = page.getByRole('link', { name: '편집자 로그인', exact: true });
+  await tankView.waitFor();
+  assert.equal(await editorLogin.count(), 0);
   const normalTank = await tankView.boundingBox();
   const normalScene = await page.locator('#tank-freshwater').boundingBox();
   assert.ok(normalTank.width > 1300);
@@ -755,7 +751,7 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.waitForFunction(() => !document.getElementById('tank-view').hasAttribute('data-expanded'));
   assert.equal((await tankView.boundingBox()).width, normalTank.width);
 
-  for (const [tank, expectedCount] of Object.entries({ freshwater: 4, brackish: 2, marine: 3 })) {
+  for (const [tank, expectedCount] of Object.entries({ freshwater: 3, brackish: 2, marine: 3 })) {
     await page.locator(`button[data-tank="${tank}"]`).click();
     const selector = `#tank-${tank} .creature-link`;
     const scene = page.locator('#tank-' + tank);
@@ -770,6 +766,25 @@ test('logged-out demo animates distinct specimens across all three tanks without
     const positions = await specimens.evaluateAll(actors => actors.map(actor => actor.style.getPropertyValue('--actor-x')));
     await page.waitForFunction(({ selector, positions }) => [...document.querySelectorAll(selector)].some((actor, index) =>
       Math.abs(parseFloat(actor.style.getPropertyValue('--actor-x')) - parseFloat(positions[index])) > .1), { selector, positions });
+    await specimens.first().press('Enter');
+    const photo = page.locator('#viewer-photo-dialog');
+    await photo.waitFor();
+    await photo.locator('.viewer-photo-gallery img').waitFor();
+    const close = photo.getByRole('button', { name: '사진 닫기' });
+    const closeIcon = close.locator('img');
+    assert.match(await closeIcon.getAttribute('src'), /ui-close\.svg/);
+    assert.equal(await closeIcon.evaluate(async icon => { await icon.decode(); return icon.width; }), 24);
+    await photo.getByRole('link', { name: '표본 상세 페이지 보기' }).click();
+    await page.waitForURL(url => url.pathname === '/specimen.html' && url.searchParams.get('preview') === 'catalog');
+    await page.locator('#identity-section').waitFor();
+    await page.locator('#taxonomy-section').waitFor();
+    await page.locator('#habitat-section').waitFor();
+    await page.locator('#registered-gallery img').waitFor();
+    assert.equal(await page.getByRole('button', { name: '정보 수정' }).count(), 0);
+    await page.getByRole('link', { name: '수조 홈' }).click();
+    await page.waitForURL(url => url.searchParams.get('preview') === 'aquarium' && url.searchParams.get('tank') === tank);
+    await tankView.waitFor();
+    assert.equal(await editorLogin.count(), 0);
   }
 
   assert.equal(await page.locator('#mine-link').count(), 0);
@@ -778,26 +793,24 @@ test('logged-out demo animates distinct specimens across all three tanks without
   assert.equal(await trigger.innerText(), '');
   await trigger.locator('.icon-person').waitFor();
   await trigger.click();
-  const profile = page.getByRole('dialog', { name: '조성희' });
+  const profile = page.getByRole('dialog', { name: '예시 연구자' });
   await profile.getByText('RESEARCHER', { exact: true }).waitFor();
-  await profile.getByText('EVOSYS LAB · JBNU', { exact: true }).waitFor();
-  assert.equal(await profile.evaluate(dialog => getComputedStyle(dialog, '::backdrop').backgroundColor), 'rgba(0, 0, 0, 0)');
+  assert.equal(await profile.evaluate(dialog => getComputedStyle(dialog, '::backdrop').backgroundColor), 'rgba(23, 42, 52, 0.4)');
   const profileBox = await profile.boundingBox();
   assert.ok(profileBox.x >= 0 && profileBox.x + profileBox.width <= 320);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
-  await page.waitForFunction(() => document.querySelector('.researcher-avatar img')?.naturalWidth === 38);
-  assert.equal(await profile.getByRole('link', { name: '웹사이트' }).getAttribute('href'), 'https://josunghee04.github.io/');
-  await profile.getByRole('button', { name: '이메일 주소 복사' }).click();
-  const copyNotice = profile.getByText('이메일 주소를 복사했어요.', { exact: true });
-  await copyNotice.waitFor();
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'sunghea0618@naver.com');
-  assert.equal(await profile.locator('a[href^="mailto:"]').count(), 0);
-  await copyNotice.waitFor({ state: 'hidden', timeout: 4500 });
-  assert.equal(await profile.getByRole('link', { name: '인스타' }).getAttribute('href'), 'https://www.instagram.com/skittles_shrimp');
+  assert.equal(await profile.locator('.researcher-avatar img').getAttribute('src'), 'assets/researcher-lab-goggles.png');
+  assert.equal(await profile.locator('[data-researcher-affiliation]').isVisible(), false);
+  assert.equal(await profile.locator('.researcher-contacts').isVisible(), false);
   await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();
   assert.equal(await page.getByRole('link', { name: '개체 추가' }).count(), 0);
   await page.getByRole('link', { name: '표본 도감' }).click();
   await page.getByText('예시 표본', { exact: true }).waitFor();
+  const waterFilter = page.getByRole('group', { name: '서식지별 표본 보기' });
+  await waterFilter.getByRole('button', { name: '기수' }).click();
+  assert.equal(await page.locator('.catalog-section:visible').count(), 1);
+  await page.getByRole('region', { name: '기수', exact: true }).getByRole('link', { name: /칠게/ }).waitFor();
+  await waterFilter.getByRole('button', { name: '전체' }).click();
   assert.equal(await page.locator('.catalog-nav .hamburger-icon').count(), 0);
   assert.equal(await page.locator('#catalog-mine').count(), 0);
   assert.equal(await page.getByRole('button', { name: '연구자', exact: true }).count(), 0);
@@ -820,7 +833,7 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.setViewportSize({ width: 1100, height: 800 });
   const search = page.getByRole('searchbox', { name: '국명 또는 학명 검색' });
   const freshwater = page.getByRole('region', { name: '담수', exact: true });
-  const juvenile = freshwater.getByRole('link', { name: /두드럭징거미새우 \(어린 개체\)/ });
+  const crab = freshwater.getByRole('link', { name: /일본민물게/ });
   const pagination = freshwater.getByRole('navigation', { name: '담수 도감 페이지' });
   const sizes = selector => page.locator(selector).evaluateAll(elements => elements.map(element => {
     const { width, height } = element.getBoundingClientRect();
@@ -828,33 +841,20 @@ test('logged-out demo animates distinct specimens across all three tanks without
   }));
   const cardSizes = () => sizes('.catalog-grid .card:not(.catalog-placeholder)');
   await page.getByText('예시 표본', { exact: true }).waitFor();
-  assert.equal(await juvenile.count(), 0);
+  await crab.waitFor();
   for (const width of [390, 1100]) {
     await page.setViewportSize({ width, height: 800 });
-    const firstPageCards = await cardSizes();
-    const firstPageColumns = await sizes('.catalog-section');
-    const paginationY = await pagination.evaluate(element => element.offsetTop);
-    await pagination.getByRole('button', { name: '다음', exact: true }).click();
-    await pagination.getByText('2 / 2', { exact: true }).waitFor();
-    await juvenile.waitFor();
-    assert.deepEqual(await sizes('.catalog-section'), firstPageColumns);
-    assert.equal(await pagination.evaluate(element => element.offsetTop), paginationY);
-    for (const size of [...firstPageCards, ...await cardSizes()]) {
-      assert.ok(Math.abs(size.width - firstPageCards[0].width) < .05);
-      assert.ok(Math.abs(size.height - firstPageCards[0].height) < .05);
+    const cards = await cardSizes();
+    assert.equal(cards.length, 8);
+    for (const size of cards) {
+      assert.ok(Math.abs(size.width - cards[0].width) < .05);
+      assert.ok(Math.abs(size.height - cards[0].height) < .05);
     }
-    await pagination.getByRole('button', { name: '이전', exact: true }).click();
   }
   const [expectedSize] = await cardSizes();
-  await pagination.getByRole('button', { name: '다음', exact: true }).click();
-  await pagination.getByText('2 / 2', { exact: true }).waitFor();
-  await search.fill(' ');
-  await pagination.getByText('1 / 2', { exact: true }).waitFor();
-  assert.equal(await juvenile.count(), 0);
-
-  await search.fill('어린 개체');
-  await page.getByText("'어린 개체' 검색 결과 1건", { exact: true }).waitFor();
-  assert.equal(await juvenile.locator('mark').textContent(), '어린 개체');
+  await search.fill('일본민물게');
+  await page.getByText("'일본민물게' 검색 결과 1건", { exact: true }).waitFor();
+  assert.equal(await crab.locator('mark').textContent(), '일본민물게');
   const [searchResultSize] = await cardSizes();
   assert.ok(Math.abs(searchResultSize.width - expectedSize.width) < .05);
   assert.ok(Math.abs(searchResultSize.height - expectedSize.height) < .05);
@@ -874,10 +874,14 @@ test('logged-out demo animates distinct specimens across all three tanks without
   await page.getByRole('button', { name: '검색어 지우기' }).click();
   assert.equal(await search.inputValue(), '');
   await page.getByText('예시 표본', { exact: true }).waitFor();
-  await pagination.getByText('1 / 2', { exact: true }).waitFor();
-  await search.fill('어린 개체');
-  await juvenile.click();
-  await page.getByRole('heading', { name: '두드럭징거미새우 (어린 개체)' }).waitFor();
+  await crab.click();
+  await page.getByRole('heading', { name: '일본민물게' }).waitFor();
+  assert.equal(await page.locator('#reference-record').getAttribute('href'),
+    'https://www.jstage.jst.go.jp/article/crustacea/53/0/53_53/_article');
+  await page.getByRole('link', { name: '수조 홈' }).click();
+  await page.waitForURL(url => url.searchParams.get('preview') === 'aquarium');
+  await tankView.waitFor();
+  assert.equal(await editorLogin.count(), 0);
   assert.deepEqual(apiRequests, []);
 
   await page.goto(origin + '/');
@@ -893,7 +897,7 @@ test('logged-out demo animates distinct specimens across all three tanks without
   assert.equal(page.context().pages().length, 1);
   await page.keyboard.press('Escape');
   await profile.waitFor({ state: 'hidden' });
-  await page.getByRole('link', { name: '편집자 로그인' }).waitFor();
+  await editorLogin.waitFor();
   assert.deepEqual(apiRequests, ['/api/session']);
 
   await page.goto(origin + '/lab.html?from=freshwater');

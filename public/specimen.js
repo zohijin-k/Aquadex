@@ -1,9 +1,9 @@
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
 import { encodeSprite, findPhotoCutout, readPhoto, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=2b05e3fb073b';
-import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=61c803f87555';
-import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=16d6efbfb07c';
-import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { readViewerPhoto } from './viewer-photos.js?v=b0da096358d4';
+import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=e70b055d85ee';
+import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=d80c25e3674b';
+import { previewStock } from './specimen-preview.js?v=0800e8a29cfd';
+import { readViewerPhoto } from './viewer-photos.js?v=4efb6bfa8ea6';
 import { segmentPhoto } from './segment-photo.js?v=fb23a1ec1ee9';
 
 const get = id => document.getElementById(id);
@@ -84,7 +84,7 @@ async function showSpecimen() {
     const shared = await readViewer(viewerToken);
     if (id && Object.hasOwn(tankNames, from)) record = shared.stock[from].find(item => item.revision === id);
   } else if (id && Object.hasOwn(tankNames, from)) {
-    stock = isCatalogPreview ? catalogPreviewStock() : await readStock();
+    stock = isCatalogPreview ? previewStock() : await readStock();
     record = stock[from].find(item => item.id === id);
   }
   const species = record?.species ?? key;
@@ -149,6 +149,12 @@ async function showSpecimen() {
     const source = get('specimen-photo-source');
     source.href = referencePhoto.source;
     source.textContent = referencePhoto.credit;
+    if (referencePhoto.license) {
+      const license = get('specimen-photo-license');
+      license.href = referencePhoto.license;
+      license.textContent = referencePhoto.licenseLabel;
+      license.hidden = false;
+    }
     get('specimen-photo-credit').hidden = false;
   }
 

@@ -28,7 +28,7 @@
 
 ### 연구자 카드
 
-![예시 연구자 카드와 잠수 헬멧 프로필 이미지 확대 화면](docs/screenshots/researcher-card.png)
+![기본 보안경 아바타가 표시된 예시 연구자 카드](docs/screenshots/researcher-card.png)
 
 ### 표본 도감과 사진 팝업
 
@@ -107,3 +107,5 @@ AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 [줄새우 사진 · Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6) · [무늬발게 사진 · Daniel J. Drew, Yale Peabody Museum, CC0](https://commons.wikimedia.org/wiki/File:Hemigrapsus_sanguineus_%28YPM_IZ_067918%29_02.jpeg)
 
 상세 수정 캡처의 칠게 사진은 썸네일로 표시했습니다. [칠게 사진 · MosaMint](https://commons.wikimedia.org/wiki/File:Macrophthalmus_japonicus_20190803-3.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
+예시 수조의 징거미새우와 일본민물게 도트는 Kawahara Keiga의 공개 삽화를 변환한 이미지입니다. [징거미새우 · Naturalis Biodiversity Center, RMNH.ART.56](https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_RMNH.ART.56_-_Macrobrachium_nipponense_-_Kawahara_Keiga_-_1823_-_1829_-_Siebold_Collection_-_pencil_drawing_-_water_colour.jpeg) · [일본민물게 · Naturalis Biodiversity Center, RMNH.ART.9](https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_RMNH.ART.9_-_Potamon_(Geothelphusa)_dehaani_-_Kawahara_Keiga_-_1823_-_1829_-_Siebold_Collection_-_pencil_drawing_-_water_colour.jpeg)

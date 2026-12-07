@@ -1,9 +1,9 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
-import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=16d6efbfb07c';
-import { mountAquarium } from './aquarium-live.js?v=3097ab90bd86';
-import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
-import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=d3cc7cc360d3';
-import { mountSpecimenPhotos } from './viewer-photos.js?v=b0da096358d4';
+import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=d80c25e3674b';
+import { mountAquarium } from './aquarium-live.js?v=e0ea3b65d646';
+import { previewStock } from './specimen-preview.js?v=0800e8a29cfd';
+import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=c620ba858068';
+import { mountSpecimenPhotos } from './viewer-photos.js?v=4efb6bfa8ea6';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');
@@ -28,15 +28,14 @@ const initialParams = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
 const isViewer = viewerToken !== null;
 const isPreview = !isViewer && initialParams.get('preview') === 'aquarium';
-if (isPreview) document.body.classList.remove('online-layout');
 const editorSession = isViewer || isPreview ? null : await readSession().catch(() => null);
 const isEditor = editorSession?.authenticated === true;
 const isExample = !isViewer && !isEditor;
+const showEditorLogin = isExample && !isPreview;
 const viewerHash = isViewer ? '#' + new URLSearchParams({ view: viewerToken }) : '';
-const specimenPhotos = isExample ? null : mountSpecimenPhotos(viewerToken, tankView);
+const specimenPhotos = mountSpecimenPhotos(viewerToken, tankView, { example: isExample });
 const researcherProfile = mountResearcherProfile(document.getElementById('tank-researcher'), {
-  demo: isExample,
-  anchor: isPreview ? null : tankView,
+  anchor: tankView,
 });
 if (isExample) researcherProfile.show(demoResearcher);
 const defaultTitle = 'My Aquadex';
@@ -45,13 +44,11 @@ let highlighted;
 const { tanks, renderStock, refresh, specimenName } = mountAquarium(aquarium, {
   readOnly: !isEditor,
   photos: specimenPhotos,
-  specimenHref: isEditor ? specimenPhotos.specimenHref : undefined,
+  specimenHref: specimenPhotos.specimenHref,
 });
-if (!isPreview) {
-  for (const { scene } of tanks) {
-    const background = scene.querySelector('.scene-background');
-    scene.style.setProperty('--tank-art', `url("${background.src}")`);
-  }
+for (const { scene } of tanks) {
+  const background = scene.querySelector('.scene-background');
+  scene.style.setProperty('--tank-art', `url("${background.src}")`);
 }
 if (!isEditor) {
   catalogLink.classList.add('pixel-outline', 'pixel-icon-button');
@@ -86,7 +83,7 @@ function selectTank(index, updateLocation = false) {
     mineLink.href = 'mine.html?' + catalogParams;
     photoAdd.href = 'convert.html?' + new URLSearchParams({ water: tank.key, from: tank.key });
   }
-  if (isExample) signIn.href = 'mine.html?from=' + tank.key;
+  if (showEditorLogin) signIn.href = 'mine.html?from=' + tank.key;
   if (updateLocation) {
     const url = new URL(location.href);
     url.searchParams.set('tank', tank.key);
@@ -224,7 +221,7 @@ function showStock(stock) {
   loading.remove();
   viewerStatus.hidden = true;
   controls.hidden = tankView.hidden = plate.hidden = false;
-  signIn.hidden = !isExample;
+  signIn.hidden = !showEditorLogin;
   renderStock(stock);
   refresh();
 }

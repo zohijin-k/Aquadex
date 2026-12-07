@@ -1,25 +1,10 @@
-import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
+import { speciesCatalog, tankNames } from './specimen-catalog.js?v=e70b055d85ee';
 
-const freshwaterExamples = [
-  {
-    sprite: 'assets/specimens/preview-neocaridina.png',
-    headDirection: 'top',
-    displaySize: 78,
-    details: { name: '새뱅이', scientific: 'Neocaridina denticulata' },
-  },
-  {
-    sprite: 'assets/specimens/preview-macrobrachium-adult.png',
-    headDirection: 'top',
-    displaySize: 112,
-    details: { name: '두드럭징거미새우', scientific: 'Macrobrachium koreana' },
-  },
-  {
-    sprite: 'assets/specimens/preview-geothelphusa.png',
-    motionGroup: 'Brachyura',
-    displaySize: 106,
-    details: { name: '', scientific: 'Geothelphusa dehaani' },
-  },
-];
+export function previewSpecimenHref(record, tank, returnTo) {
+  const params = new URLSearchParams({ from: tank, id: record.id, preview: 'catalog' });
+  if (returnTo) params.set('return', returnTo);
+  return 'specimen.html?' + params;
+}
 
 export function previewStock(count, { numbered = false } = {}) {
   const entries = Object.entries(speciesCatalog);
@@ -30,7 +15,6 @@ export function previewStock(count, { numbered = false } = {}) {
       displaySize: [100, 86, 94][index % 3],
       details: { name: entry.name, scientific: entry.scientific },
     }));
-    if (tank === 'freshwater') examples.push(...freshwaterExamples);
     const length = count ?? examples.length;
     const specimens = Array.from({ length }, (_, index) => {
       const example = examples[index % examples.length];
