@@ -135,3 +135,44 @@ test('on a plain dark backdrop the specimen is whole even where the model saw ha
   assert.equal(confidence[at(10, 50)], 0, 'backdrop');
   assert.equal(confidence[at(80, 89)], 0, 'a ruler the model did not pick stays out');
 });
+
+test('on a plain dark backdrop a broad patch as dark as the backdrop is seen through, but not an eye, a feeler or a dark animal', () => {
+  const width = 240;
+  const height = 160;
+  const at = (x, y) => y * width + x;
+  const scene = body => {
+    const photo = { width, height, data: new Uint8ClampedArray(width * height * 4) };
+    const probability = new Uint8Array(width * height);
+    const backdrop = new Uint8Array(width * height);
+    const paint = (left, top, right, bottom, grey) => {
+      for (let y = top; y < bottom; y++) {
+        for (let x = left; x < right; x++) {
+          photo.data.set([...grey, 255], at(x, y) * 4);
+          probability[at(x, y)] = backdrop[at(x, y)] = 255;
+        }
+      }
+    };
+    for (let index = 0; index < width * height; index++) photo.data.set([5, 5, 5, 255], index * 4);
+    paint(60, 30, 180, 110, body);
+    // A glass plate hanging off the body, a pocket of shadow and an eye inside it, and a dim feeler.
+    paint(100, 110, 150, 130, [20, 20, 20]);
+    paint(80, 50, 92, 62, [14, 14, 14]);
+    paint(150, 50, 157, 57, [6, 6, 6]);
+    paint(10, 70, 60, 72, [25, 25, 25]);
+    return { photo, probability, backdrop };
+  };
+
+  const { photo, probability, backdrop } = scene([200, 150, 90]);
+  const { confidence, colours } = refineMatte(photo, probability, backdrop);
+  assert.equal(confidence[at(120, 70)], 255, 'body');
+  assert.ok(confidence[at(125, 122)] > 40 && confidence[at(125, 122)] < 128, 'glass plate: ' + confidence[at(125, 122)]);
+  assert.ok(colours[at(125, 122) * 4] > 40, 'the plate is lighter than it was against black');
+  assert.ok(confidence[at(86, 56)] < 64, 'pocket of shadow: ' + confidence[at(86, 56)]);
+  assert.equal(confidence[at(153, 53)], 255, 'eye');
+  assert.ok(confidence[at(30, 70)] > 200 && confidence[at(30, 71)] > 200, 'feeler');
+  assert.equal(refineMatte(photo, probability).confidence[at(125, 122)], 255, 'without a plain backdrop the model is taken at its word');
+
+  // A body that dark all over is not glass.
+  const dark = scene([30, 30, 30]);
+  assert.equal(refineMatte(dark.photo, dark.probability, dark.backdrop).confidence[at(120, 70)], 255, 'dark animal');
+});
