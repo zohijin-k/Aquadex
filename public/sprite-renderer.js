@@ -114,7 +114,7 @@ export function existingAlpha(photo) {
 
 export function findPhotoCutout(photo, { darkOnly = false } = {}) {
   const confidence = existingAlpha(photo);
-  if (confidence) return { confidence, isolate: false, preserveDetails: true };
+  if (confidence) return { confidence, isolate: false, preserveDetails: true, preserveAlpha: true };
   return uniformBackground(photo, darkOnly);
 }
 
@@ -171,7 +171,8 @@ function uniformBackground(photo, darkOnly) {
   }
   const enclosed = nearBlack ? removeBlackPockets(mask, width, distance, backgroundNoise, queue) : 0;
   const kept = 1 - (end + enclosed) / mask.length;
-  return kept >= .012 && kept <= .94 ? { confidence: mask, isolate: true, preserveDetails: nearBlack } : null;
+  const matte = nearBlack ? { color, distance, low: fillTolerance, high: Math.max(34, fillTolerance * 2) } : undefined;
+  return kept >= .012 && kept <= .94 ? { confidence: mask, isolate: true, preserveDetails: nearBlack, matte } : null;
 }
 
 function removeBlackPockets(mask, width, distance, backgroundNoise, queue) {
@@ -246,7 +247,26 @@ export function subjectPixels(confidence, overrides, threshold, connectedWidth) 
   return subject;
 }
 
-export function renderSprite(photo, confidence, { threshold, overrides, pixels, isolate, preserveDetails = false }) {
+function removeEdgeMatte(data, offset, subject, index, x, width, matte) {
+  const distance = matte.distance(index);
+  if (distance >= matte.high) return;
+  // Keep dark markings inside the subject. Only fade low-contrast pixels by the cutout edge.
+  if (x >= 2 && x < width - 2 && subject[index - 1] && subject[index + 1]
+    && subject[index - width] && subject[index + width] && subject[index - 2] && subject[index + 2]
+    && subject[index - 2 * width] && subject[index + 2 * width]) return;
+
+  const opacity = Math.max(0, (distance - matte.low) / (matte.high - matte.low));
+  data[offset + 3] *= opacity;
+  if (data[offset + 3]) {
+    for (let channel = 0; channel < 3; channel++) {
+      data[offset + channel] = (data[offset + channel] - (1 - opacity) * matte.color[channel]) / opacity;
+    }
+  }
+}
+
+export function renderSprite(photo, confidence, {
+  threshold, overrides, pixels, isolate, preserveDetails = false, matte, softEdges = false,
+}) {
   const { data, width } = photo;
   const subject = subjectPixels(confidence, overrides, threshold, isolate ? width : 0);
   let left = width;
@@ -270,14 +290,24 @@ export function renderSprite(photo, confidence, { threshold, overrides, pixels, 
   const heightIn = bottom - top + 1;
   if (pixels === 0) {
     const result = new ImageData(widthIn + 2, heightIn + 2);
+    let visible = 0;
     for (let y = 0; y < heightIn; y++) {
       const source = (top + y) * width + left;
       const destination = (y + 1) * result.width + 1;
       result.data.set(data.subarray(source * 4, (source + widthIn) * 4), destination * 4);
       for (let x = 0; x < widthIn; x++) {
-        if (!subject[source + x]) result.data[(destination + x) * 4 + 3] = 0;
+        const index = source + x;
+        const offset = (destination + x) * 4;
+        if (!subject[index]) {
+          result.data[offset + 3] = 0;
+        } else if (!overrides?.[index]) {
+          if (matte) removeEdgeMatte(result.data, offset, subject, index, left + x, width, matte);
+          if (softEdges) result.data[offset + 3] *= Math.min(1, (confidence[index] - threshold) / 64);
+        }
+        visible += Number(result.data[offset + 3] > 0);
       }
     }
+    if (visible < 12) throw new Error('개체 윤곽을 찾기 어렵습니다.');
     return result;
   }
   const step = Math.max(widthIn, heightIn) / (pixels - 2);

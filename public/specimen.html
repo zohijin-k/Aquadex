@@ -8,8 +8,8 @@
   <title>개체 상세 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=ee3c1485be25">
   <link rel="stylesheet" href="lab.css?v=043121181771">
-  <link rel="stylesheet" href="specimen.css?v=12d53f92d606">
-  <script type="module" src="specimen.js?v=d9ba90304c9b"></script>
+  <link rel="stylesheet" href="specimen.css?v=ca5a7f749f0a">
+  <script type="module" src="specimen.js?v=40b495b654d2"></script>
 </head>
 <body class="lab-page specimen-page">
   <header class="specimen-bar">
@@ -79,6 +79,7 @@
           <div class="edit-stage-image"><img id="edit-sprite" class="specimen-dot" alt="편집 중인 도트"></div>
           <div class="edit-stage-controls">
             <fieldset class="preview-controls" aria-label="개체 미리보기 조절">
+              <span class="edit-size-label" aria-hidden="true">수조 크기</span>
               <div id="editor-size" class="preview-buttons preview-size" role="group" aria-label="이 개체의 수조 크기">
                 <button type="button" data-size-step="-5" aria-label="개체 크기 줄이기">−</button>
                 <output id="specimen-size-value" aria-live="polite">100%</output>
@@ -109,6 +110,7 @@
               <p id="dot-photo-needed" hidden>표본 사진을 추가하면 개체 이미지를 다시 만들 수 있어요.</p>
             </div>
           </div>
+          <p id="edit-image-status" class="specimen-status" role="status"></p>
         </div>
         <div class="specimen-facts editor-facts">
           <header class="specimen-heading">

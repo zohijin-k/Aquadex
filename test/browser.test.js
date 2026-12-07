@@ -105,8 +105,59 @@ test('registering a cutout without dots preserves its colors and transparent bac
   await save.click();
   await owner.locator('#specimen-dots:not([data-sprite-photo])').waitFor();
   await edit.click();
+  const dotSprite = await owner.locator('#edit-sprite').getAttribute('src');
+  const dotResolution = await resolutionInEditor.inputValue();
+  const originalPhoto = '**/api/specimens/*/photo';
+  const blackPhoto = await owner.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 300;
+    const context = canvas.getContext('2d');
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await owner.route(originalPhoto, route => route.fulfill({
+    contentType: 'image/png', body: Buffer.from(blackPhoto, 'base64'),
+  }), { times: 1 });
+  await owner.route('**/segment-worker.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: "self.onmessage = ({ data }) => self.postMessage({ id: data.id, error: 'No distinct foreground' });",
+  }), { times: 1 });
   await resolutionInEditor.selectOption({ label: '도트 없음' });
-  await owner.locator('#edit-sprite[data-sprite-photo]').waitFor();
+  await owner.getByText('배경을 분리하지 못했어요. 기존 개체 이미지를 유지했어요.', { exact: true }).waitFor();
+  assert.equal(await resolutionInEditor.inputValue(), dotResolution);
+  assert.equal(await owner.locator('#edit-sprite').getAttribute('src'), dotSprite);
+
+  const photoWithFringe = await owner.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 300;
+    const context = canvas.getContext('2d');
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#0b0b0b';
+    context.fillRect(35, 50, 332, 200);
+    context.fillStyle = '#bf7420';
+    context.fillRect(36, 51, 330, 198);
+    context.fillStyle = '#0b0b0b';
+    context.fillRect(47, 67, 20, 20);
+    return canvas.toDataURL().split(',')[1];
+  });
+  await owner.route(originalPhoto, route => route.fulfill({
+    contentType: 'image/png', body: Buffer.from(photoWithFringe, 'base64'),
+  }), { times: 1 });
+  await resolutionInEditor.selectOption({ label: '도트 없음' });
+  const photoSprite = owner.locator('#edit-sprite[data-sprite-photo]');
+  await photoSprite.waitFor();
+  const [edge, inside, darkMark] = await photoSprite.evaluate(async image => {
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return [[1, 10], [5, 10], [20, 25]].map(([x, y]) => [...context.getImageData(x, y, 1, 1).data]);
+  });
+  assert.ok(edge[3] > 0 && edge[3] < 180);
+  assert.deepEqual(inside, [191, 116, 32, 255]);
+  assert.deepEqual(darkMark, [11, 11, 11, 255]);
   await save.click();
   await owner.locator('#specimen-dots[data-sprite-photo]').waitFor();
   assert.ok(await owner.locator('#specimen-dots').evaluate(async image => {
@@ -272,7 +323,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const stage = secondDevice.locator('#edit-stage');
   const cancelEdit = stage.getByRole('button', { name: '취소' });
   const saveEdit = stage.getByRole('button', { name: '저장' });
-  for (const width of [390, 1280]) {
+  for (const width of [320, 390, 1280]) {
     await secondDevice.setViewportSize({ width, height: 800 });
     const card = await stage.boundingBox();
     const save = await saveEdit.boundingBox();
@@ -283,8 +334,17 @@ test('two independent browsers can sign in, register a photo and reopen the same
     const remove = await secondDevice.getByRole('button', { name: '개체 삭제' }).boundingBox();
     assert.ok(save.x > card.x + card.width / 2 && save.y - card.y < 20);
     assert.ok(Math.abs(controls.x + controls.width / 2 - card.x - card.width / 2) < 1);
-    if (width === 1280) assert.ok(dotPicker.x > adjustment.x + adjustment.width);
-    else assert.ok(dotPicker.y > adjustment.y + adjustment.height);
+    if (width === 1280) {
+      assert.ok(dotPicker.x > adjustment.x + adjustment.width);
+    } else {
+      const size = await stage.locator('#editor-size').boundingBox();
+      const resolution = await stage.getByLabel('도트 해상도').boundingBox();
+      const rotation = await stage.locator('#editor-rotation').boundingBox();
+      assert.ok(resolution.x > size.x + size.width);
+      assert.ok(Math.abs(size.y - resolution.y) < 1);
+      assert.ok(rotation.y > size.y + size.height);
+      assert.ok(resolution.x + resolution.width <= controls.x + controls.width);
+    }
     assert.ok(remove.y >= header.y && Math.abs(remove.x + remove.width - header.x - header.width) < 1);
   }
   await cancelEdit.click();
