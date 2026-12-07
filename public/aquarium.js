@@ -42,6 +42,11 @@ if (isViewer || isPreview) {
   mineLink.remove();
 }
 if (isViewer) {
+  document.body.classList.add('shared-view');
+  for (const { scene } of tanks) {
+    const background = scene.querySelector('.scene-background');
+    scene.style.setProperty('--tank-art', `url("${background.src}")`);
+  }
   catalogLink.classList.add('pixel-outline', 'pixel-icon-button');
   catalogLink.setAttribute('aria-label', '표본 도감');
   catalogLink.title = '표본 도감';

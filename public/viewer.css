@@ -1,0 +1,154 @@
+.catalog-water-filter,
+.catalog-shared-empty { display: none; }
+
+@media (max-width: 650px) {
+  .shared-view.tank-page {
+    min-height: 100dvh;
+    place-items: center;
+    padding: 18px max(12px, env(safe-area-inset-right)) 18px max(12px, env(safe-area-inset-left));
+  }
+  .shared-view.tank-page .aquarium { --tank-frame-side: 4px; }
+  .shared-view.tank-page .controls {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-bottom: 8px;
+  }
+  .shared-view .tank-selector { margin: 0; }
+  .shared-view .tank-selector button {
+    gap: 4px;
+    min-height: 40px;
+    padding-inline: clamp(4px, 1.5vw, 10px);
+    font-size: .875rem;
+  }
+  .shared-view .tank-selector .water-dot { width: 10px; height: 10px; }
+  .shared-view .tank-actions { --action-width: 44px; --action-height: 44px; margin: 0 0 0 auto; }
+  .shared-view .tank-actions .pixel-icon-button { border-radius: 8px; }
+  .shared-view .aquadex-plate { padding-block: 1px; font-size: .875rem; }
+  .shared-view.tank-page .tank-view[data-expanded="viewport"] { height: 100dvh; }
+  .shared-view .tank-fullscreen-exit { width: 44px; min-height: 44px; }
+
+  .shared-view .researcher-profile {
+    position: fixed;
+    inset: auto 0 max(16px, env(safe-area-inset-bottom));
+    width: min(420px, calc(100% - 28px));
+    max-height: calc(100dvh - 32px);
+    margin: 0 auto;
+    overscroll-behavior: contain;
+  }
+  .shared-view .researcher-profile::backdrop { background: #172a3466; }
+  .shared-view .researcher-titlebar { position: sticky; top: 0; z-index: 1; }
+  .shared-view .researcher-close { width: 44px; height: 44px; min-height: 44px; }
+  .shared-view .researcher-identity p { font-size: .875rem; }
+  .shared-view .researcher-contacts > :is(a, button) { min-height: 62px; }
+  .shared-view .researcher-email-status {
+    position: static;
+    width: auto;
+    max-width: none;
+    margin: 0 14px 14px;
+    translate: none;
+  }
+  .shared-view .researcher-email-status:empty { display: none; }
+
+  .shared-view.catalog-page .catalog { width: calc(100% - 28px); }
+  .shared-view .catalog-bar { min-height: 72px; }
+  .shared-view .catalog-back { width: 44px; height: 44px; }
+  .shared-view .catalog-tools { gap: 10px; margin-bottom: 12px; }
+  .shared-view .catalog-search input { font-size: 1rem; }
+  .shared-view .catalog-water-filter {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .shared-view .catalog-water-filter button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 4px;
+    border-color: var(--ink);
+    border-radius: 8px;
+    font-size: .875rem;
+    white-space: nowrap;
+  }
+  .shared-view .catalog-water-filter button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--surface);
+  }
+  .shared-view .catalog-water-filter .water-dot { flex: none; width: .85em; height: .85em; }
+  .shared-view .catalog-shared-empty {
+    display: block;
+    margin: 0;
+    padding: 20px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--muted);
+    text-align: center;
+  }
+  .shared-view.catalog-page .catalog-groups { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .shared-view.catalog-page .catalog-section { min-height: 0; }
+  .shared-view.catalog-page .catalog-section h2 { min-height: 42px; gap: 7px; padding-inline: 12px; font-size: 1rem; }
+  .shared-view .catalog-count { font-size: .8rem; }
+  .shared-view.catalog-page .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px; }
+  .shared-view.catalog-page .catalog-grid .card-copy { block-size: auto; min-block-size: 4.75rem; padding: 7px 8px 8px; }
+  .shared-view.catalog-page .card-copy h3 { font-size: .9375rem; }
+  .shared-view.catalog-page .card .scientific { font-size: .8125rem; }
+  .shared-view .catalog-specimen { height: 100%; }
+  .shared-view .catalog-empty { min-height: 76px; }
+  .shared-view .catalog-placeholder,
+  .shared-view .catalog-pagination-slot:has(.catalog-pagination[hidden]),
+  .shared-view .catalog-groups[data-filter="all"] .catalog-section:has(.catalog-grid:empty),
+  .shared-view .catalog-groups[data-filter="freshwater"] .catalog-section:not([data-water="freshwater"]),
+  .shared-view .catalog-groups[data-filter="brackish"] .catalog-section:not([data-water="brackish"]),
+  .shared-view .catalog-groups[data-filter="marine"] .catalog-section:not([data-water="marine"]) { display: none; }
+  .shared-view .catalog-pagination { gap: 8px; padding-block: 0 8px; }
+  .shared-view .catalog-pagination button { width: 44px; min-height: 44px; }
+  .shared-view .catalog-page-number { min-width: 3.5em; font-size: .85rem; }
+}
+
+@media (max-width: 350px) {
+  .shared-view .tank-selector button { gap: 3px; padding-inline: 3px; font-size: .8125rem; }
+}
+
+@media (max-width: 650px) and (orientation: portrait) {
+  /* Keep the pixel art at its original proportions through the water surface and plants.
+     Extend the open water between them and keep the substrate at the animals' floor level. */
+  .shared-view.tank-page .tank-view:is([data-expanded], :fullscreen) .scene {
+    --substrate-ratio: .145;
+    --substrate-depth: calc(100% * var(--substrate-ratio));
+    --substrate-art-height: calc(66.6667cqw * var(--substrate-ratio));
+    background: var(--water-color);
+  }
+  .shared-view .scene-freshwater { --water-color: #73c9f2; }
+  .shared-view .scene-brackish { --water-color: #58bac8; }
+  .shared-view .scene-marine { --water-color: #5c9dc6; }
+  .shared-view.tank-page .tank-view:is([data-expanded], :fullscreen) .scene-background {
+    inset: auto 0 calc(var(--substrate-depth) - var(--substrate-art-height));
+    height: auto;
+    clip-path: inset(0 0 var(--substrate-depth));
+    mask-image: linear-gradient(transparent 24%, #000 49%);
+  }
+  .shared-view .tank-view:is([data-expanded], :fullscreen) .scene::before,
+  .shared-view .tank-view:is([data-expanded], :fullscreen) .scene::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    background: var(--tank-art) no-repeat;
+    pointer-events: none;
+  }
+  .shared-view .tank-view:is([data-expanded], :fullscreen) .scene::before {
+    top: 0;
+    height: 16cqw;
+    background-size: 100% auto;
+    mask-image: linear-gradient(#000 26%, transparent);
+  }
+  .shared-view .tank-view:is([data-expanded], :fullscreen) .scene::after {
+    bottom: 0;
+    height: var(--substrate-depth);
+    background-position: center bottom;
+    background-size: 100% calc(100% / var(--substrate-ratio));
+    image-rendering: pixelated;
+  }
+}

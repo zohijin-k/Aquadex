@@ -11,6 +11,7 @@ const isViewer = viewerToken !== null;
 const isPreview = !isViewer && params.get('preview') === 'catalog';
 const viewerHash = isViewer ? '#' + new URLSearchParams({ view: viewerToken }) : '';
 if (isViewer) {
+  document.body.classList.add('shared-view');
   const robots = document.createElement('meta');
   robots.name = 'robots';
   robots.content = 'noindex';
@@ -25,6 +26,10 @@ const catalogTools = document.getElementById('catalog-tools');
 const catalogQuery = document.getElementById('catalog-query');
 const catalogClear = document.getElementById('catalog-clear');
 const searchStatus = document.getElementById('catalog-search-status');
+const catalogGroupList = document.getElementById('catalog-groups');
+const sharedEmpty = document.getElementById('catalog-shared-empty');
+const waterFilter = document.getElementById('catalog-water-filter');
+const filterButtons = [...waterFilter.querySelectorAll('button')];
 const compare = document.getElementById('compare');
 compare.open = location.hash === '#compare';
 const overviewStatus = document.getElementById('overview-status');
@@ -44,6 +49,19 @@ compare.addEventListener('toggle', () => overview.refresh());
 let stockRevision = 0;
 let catalogRecords;
 let catalogIsExample = false;
+
+function selectWaterFilter(water) {
+  catalogGroupList.dataset.filter = water;
+  sharedEmpty.hidden = water !== 'all' || catalogRecords?.length !== 0 || Boolean(catalogQuery.value.trim());
+  for (const button of filterButtons) button.setAttribute('aria-pressed', String(button.dataset.filter === water));
+}
+
+if (isViewer) {
+  waterFilter.hidden = false;
+  for (const button of filterButtons) {
+    button.addEventListener('click', () => selectWaterFilter(button.dataset.filter));
+  }
+}
 
 function searchText(value) {
   return value.normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -158,6 +176,7 @@ function renderCatalog() {
     group.empty.textContent = searching ? '결과 없음' : isViewer ? '공유된 개체가 없어요.' : '등록한 개체가 없어요.';
     renderCatalogPage(group);
   }
+  if (isViewer) selectWaterFilter(catalogGroupList.dataset.filter);
   searchStatus.hidden = !searching && !catalogIsExample;
   searchStatus.textContent = searching ? "'" + query + "' 검색 결과 " + matches.length + '건' : '예시 표본';
 }
@@ -181,6 +200,7 @@ function showCatalog(recordsByTank, example = false) {
 
 function resetCatalogSearch() {
   for (const group of catalogGroups) group.page = 0;
+  if (isViewer) catalogGroupList.dataset.filter = 'all';
   renderCatalog();
 }
 

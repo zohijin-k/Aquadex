@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="십각목 도트 표본 도감과 사진 등록">
   <title>표본 도감 · 아쿠아덱스 (Aquadex)</title>
-  <link rel="stylesheet" href="style.css?v=251bfb960713">
-  <link rel="stylesheet" href="lab.css?v=216b5aa56673">
-  <script type="module" src="lab.js?v=00c2f5bcf248"></script>
+  <link rel="stylesheet" href="style.css?v=4d9f23ca59c1">
+  <link rel="stylesheet" href="lab.css?v=8c184688e8bf">
+  <link rel="stylesheet" href="viewer.css?v=35c13bbd7b3b">
+  <script type="module" src="lab.js?v=a868c34376b7"></script>
 </head>
 <body class="lab-page catalog-page">
   <main class="lab-shell catalog">
@@ -32,8 +33,15 @@
         </button>
       </div>
       <p id="catalog-search-status" class="overview-status" role="status" hidden></p>
+      <div id="catalog-water-filter" class="catalog-water-filter" role="group" aria-label="서식지별 표본 보기" hidden>
+        <button type="button" data-filter="all" aria-pressed="true" aria-controls="catalog-groups">전체</button>
+        <button type="button" data-filter="freshwater" data-water="freshwater" aria-pressed="false" aria-controls="catalog-groups"><span class="water-dot" aria-hidden="true"></span>담수</button>
+        <button type="button" data-filter="brackish" data-water="brackish" aria-pressed="false" aria-controls="catalog-groups"><span class="water-dot" aria-hidden="true"></span>기수</button>
+        <button type="button" data-filter="marine" data-water="marine" aria-pressed="false" aria-controls="catalog-groups"><span class="water-dot" aria-hidden="true"></span>해수</button>
+      </div>
     </div>
-    <div class="catalog-groups">
+    <p class="catalog-shared-empty" id="catalog-shared-empty" hidden>공유된 개체가 없어요.</p>
+    <div class="catalog-groups" id="catalog-groups" data-filter="all">
       <section class="catalog-section" data-water="freshwater" aria-label="담수">
         <h2><span class="water-dot" aria-hidden="true"></span>담수<span class="catalog-count"></span></h2>
         <div class="catalog-grid"></div>
