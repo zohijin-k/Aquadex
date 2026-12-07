@@ -157,6 +157,12 @@ function uniformBackground(photo, darkOnly) {
       + .13 * Math.abs(lightness(red, green, blue) - backgroundLightness);
   }
   const nearBlack = Math.max(...color) <= 22;
+  const darkBackdrop = nearBlack || !strongHue && backgroundLightness <= 40;
+  // A dark backdrop gets darker, never brighter, in the specimen's shadow, so only brightness above it counts.
+  const fillDistance = darkBackdrop ? index => {
+    const offset = index * 4;
+    return Math.hypot(...color.map((channel, at) => Math.max(0, data[offset + at] - channel)));
+  } : distance;
   const borderTolerance = nearBlack ? 18 : strongHue ? 43 : 31;
   const edgeDistances = edge.map(distance).sort((a, b) => a - b);
   const backgroundNoise = edgeDistances[Math.floor(edgeDistances.length * .9)];
@@ -169,7 +175,7 @@ function uniformBackground(photo, darkOnly) {
   const queue = new Int32Array(mask.length);
   let end = 0;
   function visit(index) {
-    if (mask[index] === 0 || distance(index) > fillTolerance) return;
+    if (mask[index] === 0 || fillDistance(index) > fillTolerance) return;
     mask[index] = 0;
     queue[end++] = index;
   }
@@ -182,18 +188,20 @@ function uniformBackground(photo, darkOnly) {
     if (index >= width) visit(index - width);
     if (index + width < mask.length) visit(index + width);
   }
-  const enclosed = nearBlack ? removeBlackPockets(mask, width, distance, backgroundNoise, queue) : 0;
+  // Large enclosed shadows, such as the gap between a claw and the body, are backdrop too; eyes are far smaller.
+  const enclosed = (nearBlack ? removeBlackPockets(mask, width, distance, backgroundNoise, queue, .00007) : 0)
+    + (darkBackdrop ? removeBlackPockets(mask, width, fillDistance, backgroundNoise, queue, .0015) : 0);
   const kept = 1 - (end + enclosed) / mask.length;
   const matte = nearBlack || !strongHue
-    ? { color, distance, low: fillTolerance, high: nearBlack ? Math.max(34, fillTolerance * 2) : 76 }
+    ? { color, distance: fillDistance, low: fillTolerance, high: nearBlack ? Math.max(34, fillTolerance * 2) : 76 }
     : undefined;
   return kept >= .012 && kept <= .94 ? { confidence: mask, isolate: true, preserveDetails: nearBlack, matte } : null;
 }
 
-function removeBlackPockets(mask, width, distance, backgroundNoise, queue) {
+function removeBlackPockets(mask, width, distance, backgroundNoise, queue, minimumShare) {
   // Strip enclosed patches of the same black as the backdrop, while keeping small dark markings.
   const tolerance = Math.min(6, backgroundNoise + 2);
-  const minimumArea = Math.max(12, Math.round(mask.length * .00007));
+  const minimumArea = Math.max(12, Math.round(mask.length * minimumShare));
   const visited = new Uint8Array(mask.length);
   let removed = 0;
   let end = 0;

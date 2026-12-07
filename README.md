@@ -26,10 +26,6 @@
 | :---: | :---: | :---: |
 | ![담수 수조](docs/screenshots/freshwater.jpg) | ![기수 수조](docs/screenshots/brackish.jpg) | ![해수 수조](docs/screenshots/marine.jpg) |
 
-### 연구자 카드
-
-![기본 보안경 아바타가 표시된 예시 연구자 카드](docs/screenshots/researcher-card.png)
-
 ### 표본 도감과 사진 팝업
 
 ![국명·학명 검색창과 서식지별 표본 카드가 보이는 데스크톱 표본 도감](docs/screenshots/catalog.jpg)
@@ -119,8 +115,8 @@ AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 | 기수 | 길게 | [국립해양생물자원관 · MABIK CR00247543](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000010131) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용. 사진에서 몸통과 떨어져 놓인 다리는 배경 제거 때 빠짐 |
 | 기수 | 붉은줄참새우 | [국립해양생물자원관 · MABIK CR00248052](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000012578) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
 | 해수 | 무늬발게 | [국립해양생물자원관 · MABIK CR00247501](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000008130) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
-| 해수 | 납작게 | [국립해양생물자원관 · MABIK CR00247529](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000006936) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
 | 해수 | 풀게 | [국립해양생물자원관 · MABIK CR00247539](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000008129) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
 | 해수 | 넓적뿔꼬마새우 | [국립해양생물자원관 · MABIK CR00248060](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000009307) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
+| 해수 | 큰손딱총새우 | [국립해양생물자원관 · MABIK CR00248315](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000000662) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변을 자르고 머리가 왼쪽을 향하도록 좌우 반전 |
 
 MABIK 자원번호가 있는 8종의 사진은 [MBRIS](https://www.mbris.kr) 종 정보에 공개된 국립해양생물자원관 소장 표본 사진입니다. 표의 자원번호로 [MBRIS 자원검색](https://www.mbris.kr/pub/parcel/search/parcelSearch.do)에서 같은 표본을 찾을 수 있습니다. 새뱅이는 파리 자연사박물관(MNHN) 소장 표본 사진입니다. CC BY-SA 사진에서 만든 도트는 원본 사진과 같은 라이선스를 따릅니다. 상세 수정 캡처의 칠게 사진은 썸네일로 표시했습니다.

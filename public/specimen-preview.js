@@ -1,4 +1,4 @@
-import { speciesCatalog, tankNames } from './specimen-catalog.js?v=6ff45586bf88';
+import { speciesCatalog, tankNames } from './specimen-catalog.js?v=d74577760815';
 
 export function previewSpecimenHref(record, tank, returnTo) {
   const params = new URLSearchParams({ from: tank, id: record.id, preview: 'catalog' });

@@ -1,5 +1,5 @@
-import { speciesCatalog } from './specimen-catalog.js?v=6ff45586bf88';
-import { previewSpecimenHref } from './specimen-preview.js?v=bd490989f63a';
+import { speciesCatalog } from './specimen-catalog.js?v=d74577760815';
+import { previewSpecimenHref } from './specimen-preview.js?v=b176f3f365c1';
 
 export async function readViewerPhoto(token, revision, index, signal) {
   const response = await fetch(`/api/viewer/photos/${revision}/${index}`, {

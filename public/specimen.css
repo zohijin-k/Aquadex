@@ -56,20 +56,35 @@
   grid-template-columns: max-content max-content;
   align-items: start;
   justify-content: center;
-  gap: 8px;
+  justify-self: center;
+  gap: 4px 12px;
   margin: 0 9px clamp(9px, 2vw, 15px);
+  padding: 4px 8px;
+  border: 1px solid #819597;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
 }
+/* 수조 크기와 도트 해상도는 한 카드 안에서 세로 구분선으로만 나눕니다. */
 .edit-stage-controls .preview-controls,
 .dot-editor {
   display: grid;
   align-items: center;
   justify-items: center;
   gap: var(--control-gap);
-  padding: 4px;
-  border: 1px solid #819597;
-  border-radius: 12px;
-  background: var(--paper);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
+}
+.dot-editor { position: relative; }
+.dot-editor::before {
+  content: "";
+  position: absolute;
+  inset-block: 2px;
+  inset-inline-start: -7px;
+  border-inline-start: 1px solid #b8c6c6;
 }
 .edit-stage-controls .preview-controls {
   grid-template-areas: "label label" "size rotation";
@@ -215,15 +230,11 @@
 
 @container (max-width: 454px) {
   .edit-stage-controls {
-    --icon-button-width: clamp(30px, calc((100cqw - 188px) / 2), var(--control-height));
-    column-gap: 6px;
+    --icon-button-width: clamp(30px, calc((100cqw - 212px) / 2), var(--control-height));
+    column-gap: 10px;
+    padding-inline: 6px;
   }
-  .edit-stage-controls .preview-controls,
-  .dot-editor {
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
+  .dot-editor::before { inset-inline-start: -6px; }
   .edit-stage-controls .preview-controls {
     grid-template-areas: "label" "size" "rotation";
   }
