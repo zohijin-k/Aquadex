@@ -134,7 +134,7 @@ export function mountResearcherCard(card, titleAction, defaultAvatar = researche
   };
 }
 
-export function mountResearcherProfile(button, { demo = false } = {}) {
+export function mountResearcherProfile(button, { demo = false, anchor = null } = {}) {
   const dialog = document.createElement('dialog');
   dialog.id = 'researcher-profile-dialog';
   dialog.className = 'researcher-profile';
@@ -144,12 +144,41 @@ export function mountResearcherProfile(button, { demo = false } = {}) {
   const { show, resetEmailFeedback } = mountResearcherCard(dialog, closeForm, demo ? demoAvatar : researcherAvatar);
   document.body.append(dialog);
 
+  const viewport = window.visualViewport;
+  function positionInTank() {
+    if (!anchor || !dialog.open) return;
+    const tank = anchor.getBoundingClientRect();
+    const panel = dialog.getBoundingClientRect();
+    const left = viewport?.offsetLeft ?? 0;
+    const top = viewport?.offsetTop ?? 0;
+    const width = viewport?.width ?? document.documentElement.clientWidth;
+    const height = viewport?.height ?? document.documentElement.clientHeight;
+    const margin = 8;
+    const x = Math.min(width / 2, panel.width / 2 + margin);
+    const y = Math.min(height / 2, panel.height / 2 + margin);
+    const centerX = Math.max(left + x, Math.min(tank.x + tank.width / 2, left + width - x));
+    const centerY = Math.max(top + y, Math.min(tank.y + tank.height / 2, top + height - y));
+    dialog.style.setProperty('--researcher-center-x', centerX + 'px');
+    dialog.style.setProperty('--researcher-center-y', centerY + 'px');
+  }
+
+  if (anchor) {
+    const resize = new ResizeObserver(positionInTank);
+    resize.observe(anchor);
+    resize.observe(dialog);
+    window.addEventListener('resize', positionInTank);
+    window.addEventListener('scroll', positionInTank, { passive: true });
+    viewport?.addEventListener('resize', positionInTank);
+    viewport?.addEventListener('scroll', positionInTank);
+  }
+
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-controls', dialog.id);
   button.hidden = false;
   button.addEventListener('click', () => {
     resetEmailFeedback();
     dialog.showModal();
+    positionInTank();
   });
   dialog.addEventListener('close', resetEmailFeedback);
 

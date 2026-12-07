@@ -1,6 +1,37 @@
 .catalog-water-filter,
 .catalog-shared-empty { display: none; }
 
+.shared-view .researcher-profile {
+  position: fixed;
+  inset: var(--researcher-center-y, 50%) auto auto var(--researcher-center-x, 50%);
+  width: min(280px, calc(100% - 48px));
+  max-height: calc(100dvh - 24px);
+  margin: 0;
+  border-width: 3px;
+  translate: -50% -50%;
+  overscroll-behavior: contain;
+}
+.shared-view .researcher-titlebar { position: sticky; top: 0; z-index: 1; padding: 2px 6px 2px 9px; }
+.shared-view .researcher-title { font-size: .875rem; }
+.shared-view .researcher-close { width: 44px; height: 44px; min-height: 44px; }
+.shared-view .researcher-content { padding: 10px; }
+.shared-view .researcher-summary { gap: 8px; }
+.shared-view .researcher-avatar { width: 48px; }
+.shared-view .researcher-avatar img { width: 100%; }
+.shared-view .researcher-identity h2 { font-size: 1.25rem; }
+.shared-view .researcher-contacts { gap: 5px; margin-top: 7px; padding-top: 6px; }
+.shared-view .researcher-contacts > :is(a, button) { gap: 2px; min-height: 44px; padding: 3px 2px; font-size: .75rem; }
+.shared-view .researcher-contacts svg { width: 16px; }
+.shared-view .researcher-email-address { font-size: 1rem; }
+.shared-view .researcher-email-status {
+  position: static;
+  width: auto;
+  max-width: none;
+  margin: 0 10px 10px;
+  translate: none;
+}
+.shared-view .researcher-email-status:empty { display: none; }
+
 @media (max-width: 650px) {
   .shared-view.tank-page {
     min-height: 100dvh;
@@ -28,27 +59,7 @@
   .shared-view.tank-page .tank-view[data-expanded="viewport"] { height: 100dvh; }
   .shared-view .tank-fullscreen-exit { width: 44px; min-height: 44px; }
 
-  .shared-view .researcher-profile {
-    position: fixed;
-    inset: auto 0 max(16px, env(safe-area-inset-bottom));
-    width: min(420px, calc(100% - 28px));
-    max-height: calc(100dvh - 32px);
-    margin: 0 auto;
-    overscroll-behavior: contain;
-  }
   .shared-view .researcher-profile::backdrop { background: #172a3466; }
-  .shared-view .researcher-titlebar { position: sticky; top: 0; z-index: 1; }
-  .shared-view .researcher-close { width: 44px; height: 44px; min-height: 44px; }
-  .shared-view .researcher-identity p { font-size: .875rem; }
-  .shared-view .researcher-contacts > :is(a, button) { min-height: 62px; }
-  .shared-view .researcher-email-status {
-    position: static;
-    width: auto;
-    max-width: none;
-    margin: 0 14px 14px;
-    translate: none;
-  }
-  .shared-view .researcher-email-status:empty { display: none; }
 
   .shared-view.catalog-page .catalog { width: calc(100% - 28px); }
   .shared-view .catalog-bar { min-height: 72px; }

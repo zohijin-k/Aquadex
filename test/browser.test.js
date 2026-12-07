@@ -236,6 +236,23 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.equal(await profile.getByRole('link', { name: '인스타' }).getAttribute('href'), 'https://www.instagram.com/example_profile/');
   assert.equal(await visitor.getByText(accounts.alice.email).count(), 0);
   await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();
+  const initialViewport = visitor.viewportSize();
+  await visitor.setViewportSize({ width: 390, height: 660 });
+  const researcherButton = visitor.getByRole('button', { name: '연구자', exact: true });
+  await researcherButton.click();
+  for (const viewport of [{ width: 390, height: 660 }, { width: 320, height: 520 }]) {
+    await visitor.setViewportSize(viewport);
+    await visitor.waitForFunction(() => {
+      const tank = document.getElementById('tank-view').getBoundingClientRect();
+      const dialog = document.getElementById('researcher-profile-dialog').getBoundingClientRect();
+      return dialog.width <= 280 && dialog.height < tank.height &&
+        Math.abs(dialog.x + dialog.width / 2 - tank.x - tank.width / 2) < 1 &&
+        Math.abs(dialog.y + dialog.height / 2 - tank.y - tank.height / 2) < 1;
+    });
+  }
+  await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();
+  assert.ok(await researcherButton.evaluate(button => button === document.activeElement));
+  await visitor.setViewportSize(initialViewport);
   await visitor.getByRole('button', { name: '테스트 줄새우 사진 보기' }).click();
   const dialog = visitor.getByRole('dialog', { name: '테스트 줄새우' });
   await dialog.getByRole('img', { name: '테스트 줄새우 표본 사진 1' }).waitFor();

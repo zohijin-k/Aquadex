@@ -2,7 +2,7 @@ import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=d9b16285ad50';
 import { mountAquarium } from './aquarium-live.js?v=13c1bd09d6d9';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
-import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=51cef6750719';
+import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=d3cc7cc360d3';
 import { mountViewerPhotos } from './viewer-photos.js?v=dda7d913b41e';
 
 const aquarium = document.querySelector('.aquarium');
@@ -28,7 +28,10 @@ const isViewer = viewerToken !== null;
 const isPreview = !isViewer && initialParams.get('preview') === 'aquarium';
 const viewerHash = isViewer ? '#' + new URLSearchParams({ view: viewerToken }) : '';
 const viewerPhotos = isViewer ? mountViewerPhotos(viewerToken, tankView) : null;
-const researcherProfile = mountResearcherProfile(document.getElementById('tank-researcher'), { demo: isPreview });
+const researcherProfile = mountResearcherProfile(document.getElementById('tank-researcher'), {
+  demo: isPreview,
+  anchor: isViewer ? tankView : null,
+});
 if (!isViewer) researcherProfile.show(demoResearcher);
 const defaultTitle = 'My Aquadex';
 let pendingArrival = isViewer || isPreview ? null : initialParams.get('added');
