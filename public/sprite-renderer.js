@@ -451,9 +451,10 @@ export function pixelateOutline(cutout) {
   return result;
 }
 
-// Turn a cutout into a cel-shaded drawing: broad colour fields from the photo, three tones of light and
-// shade from its larger forms, and an inked silhouette. Every colour and stroke comes from the photo.
-export function illustrateCutout(cutout, maxEdge = 240) {
+// Turn a cutout into an inked drawing: paint the photo into calm patches that keep its edges, add light
+// and shade from the larger forms, then ink the silhouette and the strongest inner edges. Limbs too thin
+// to hold an outline become single dark strokes. Every colour and line comes from the photo.
+export function illustrateCutout(cutout, maxEdge = 480) {
   const scale = Math.min(1, maxEdge / Math.max(cutout.width, cutout.height));
   const width = Math.max(1, Math.round(cutout.width * scale));
   const height = Math.max(1, Math.round(cutout.height * scale));
@@ -465,6 +466,8 @@ export function illustrateCutout(cutout, maxEdge = 240) {
   const image = context.getImageData(0, 0, width, height);
   const { data } = image;
   const count = width * height;
+  // Sizes below are tuned at 240 px and grow with the drawing.
+  const unit = Math.max(width, height) / 240;
   const solid = new Uint8Array(count);
   for (let index = 0; index < count; index++) solid[index] = Number(data[index * 4 + 3] >= 64);
   let area = solid.reduce((sum, value) => sum + value, 0);
@@ -473,12 +476,11 @@ export function illustrateCutout(cutout, maxEdge = 240) {
   clearSmallRegions(solid, width, Math.max(8, area * .004));
   area = solid.reduce((sum, value) => sum + value, 0);
 
-  const channel = offset => Float32Array.from({ length: count }, (_, index) => data[index * 4 + offset]);
+  for (let pass = 0; pass < 2; pass++) paintPatches(data, solid, width, height, Math.max(1, Math.round(1.5 * unit)));
   const shade = Float32Array.from({ length: count }, (_, index) =>
     lightness(data[index * 4], data[index * 4 + 1], data[index * 4 + 2]));
-  const base = [0, 1, 2].map(offset => maskedBlur(channel(offset), solid, width, height, 4));
-  const form = maskedBlur(shade, solid, width, height, 3);
-  const surroundings = maskedBlur(shade, solid, width, height, 14);
+  const form = maskedBlur(shade, solid, width, height, Math.round(3 * unit));
+  const surroundings = maskedBlur(shade, solid, width, height, Math.round(14 * unit));
 
   // -1 shadow, 0 base colour, 1 highlight; then let each pixel follow its neighbours to drop speckles.
   const tone = new Int8Array(count);
@@ -490,41 +492,133 @@ export function illustrateCutout(cutout, maxEdge = 240) {
   // Small flecks of light or shade read as noise in a drawing; keep only the broader shapes.
   clearSmallRegions(tone, width, Math.max(12, area * .006));
 
-  const neighbours = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const rim = new Uint8Array(count);
-  for (let index = 0; index < count; index++) {
-    if (!solid[index]) continue;
-    const x = index % width;
-    const y = (index - x) / width;
-    for (const [dx, dy] of neighbours) {
-      const nx = x + dx;
-      const ny = y + dy;
-      if (nx < 0 || ny < 0 || nx >= width || ny >= height || !solid[ny * width + nx]) rim[index] = 1;
+  // How far each pixel sits inside the subject, and how thick the subject is around it.
+  const depth = edgeDepth(solid, width, height);
+  const thickness = spreadMax(depth, width, height, Math.round(2 * unit) + 2);
+  // The outline is a third of the local thickness, up to a weight that still reads at tank size.
+  const rimLimit = Math.max(1, Math.round(2 * unit));
+  const rim = index => Math.min(rimLimit, Math.floor(thickness[index] / 3));
+
+  // Inner lines where the painted lightness changes sharply, such as joints, eyes and segment borders.
+  const lines = new Uint8Array(count);
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const index = y * width + x;
+      if (!solid[index] || thickness[index] <= 2 || depth[index] <= rim(index) + 1) continue;
+      const at = (dx, dy) => shade[index + dy * width + dx];
+      const across = at(1, -1) + 2 * at(1, 0) + at(1, 1) - at(-1, -1) - 2 * at(-1, 0) - at(-1, 1);
+      const down = at(-1, 1) + 2 * at(0, 1) + at(1, 1) - at(-1, -1) - 2 * at(0, -1) - at(1, -1);
+      lines[index] = Number(Math.hypot(across, down) / 4 > 34);
     }
   }
-  // Thicken the ink to two pixels so it still reads when the tank shows the drawing at about 100 px.
-  const outer = Uint8Array.from(rim);
-  for (let index = 0; index < count; index++) {
-    if (!solid[index] || outer[index]) continue;
-    const x = index % width;
-    if ((x > 0 && outer[index - 1]) || (x + 1 < width && outer[index + 1]) || outer[index - width] || outer[index + width]) rim[index] = 1;
-  }
+  clearSmallRegions(lines, width, Math.round(14 * unit));
+
   for (let index = 0; index < count; index++) {
     const offset = index * 4;
     if (!solid[index]) {
       data[offset + 3] = 0;
       continue;
     }
-    let color = base.map(values => values[index]);
+    let color = [data[offset], data[offset + 1], data[offset + 2]];
     const value = lightness(...color);
-    color = color.map(part => Math.max(0, Math.min(255, (value + (part - value) * 1.6 - 128) * 1.1 + 134)));
-    if (tone[index] < 0) color = color.map(part => part * .7);
-    else if (tone[index] > 0) color = color.map(part => part + (255 - part) * .28);
-    if (rim[index]) color = [32, 27, 25];
+    color = color.map(part => Math.max(0, Math.min(255, (value + (part - value) * 1.5 - 128) * 1.08 + 134)));
+    if (tone[index] < 0) color = color.map(part => part * .78);
+    else if (tone[index] > 0) color = color.map(part => part + (255 - part) * .2);
+    const thin = thickness[index] <= 2;
+    if (thin) color = color.map(part => part * .6);
+    else if (depth[index] <= rim(index)) color = [32, 27, 25];
+    else if (lines[index]) color = color.map(part => part * .5);
     for (let part = 0; part < 3; part++) data[offset + part] = Math.round(color[part]);
     data[offset + 3] = 255;
   }
   return image;
+}
+
+function paintPatches(data, solid, width, height, radius) {
+  // Kuwahara filter: each pixel takes the mean of its calmest neighbouring quadrant, so texture
+  // flattens into patches while edges stay where they are.
+  const source = Float32Array.from(data);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const index = y * width + x;
+      if (!solid[index]) continue;
+      let calmest = Infinity;
+      let mean;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        let red = 0;
+        let green = 0;
+        let blue = 0;
+        let sum = 0;
+        let squares = 0;
+        let samples = 0;
+        for (let a = 0; a <= radius; a++) {
+          for (let b = 0; b <= radius; b++) {
+            const px = x + sx * a;
+            const py = y + sy * b;
+            if (px < 0 || py < 0 || px >= width || py >= height || !solid[py * width + px]) continue;
+            const offset = (py * width + px) * 4;
+            const value = lightness(source[offset], source[offset + 1], source[offset + 2]);
+            red += source[offset];
+            green += source[offset + 1];
+            blue += source[offset + 2];
+            sum += value;
+            squares += value * value;
+            samples++;
+          }
+        }
+        if (!samples) continue;
+        const variance = squares / samples - (sum / samples) ** 2;
+        if (variance < calmest) {
+          calmest = variance;
+          mean = [red / samples, green / samples, blue / samples];
+        }
+      }
+      if (mean) data.set(mean.map(Math.round), index * 4);
+    }
+  }
+}
+
+function edgeDepth(solid, width, height) {
+  // City-block distance to the nearest pixel outside the subject; the picture's border counts as outside.
+  const depth = new Uint16Array(solid.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const index = y * width + x;
+      if (solid[index]) depth[index] = Math.min(x ? depth[index - 1] : 0, y ? depth[index - width] : 0) + 1;
+    }
+  }
+  for (let y = height - 1; y >= 0; y--) {
+    for (let x = width - 1; x >= 0; x--) {
+      const index = y * width + x;
+      if (!solid[index]) continue;
+      const after = Math.min(x + 1 < width ? depth[index + 1] : 0, y + 1 < height ? depth[index + width] : 0) + 1;
+      if (after < depth[index]) depth[index] = after;
+    }
+  }
+  return depth;
+}
+
+function spreadMax(values, width, height, radius) {
+  // The largest value within `radius` pixels, one axis at a time.
+  let current = values;
+  for (const horizontal of [true, false]) {
+    const next = new Uint16Array(current.length);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        let best = 0;
+        for (let step = -radius; step <= radius; step++) {
+          const px = horizontal ? x + step : x;
+          const py = horizontal ? y : y + step;
+          if (px < 0 || py < 0 || px >= width || py >= height) continue;
+          const value = current[py * width + px];
+          if (value > best) best = value;
+        }
+        next[y * width + x] = best;
+      }
+    }
+    current = next;
+  }
+  return current;
 }
 
 function maskedBlur(values, solid, width, height, radius) {

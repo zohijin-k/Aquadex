@@ -1,6 +1,6 @@
 import { clamp, placeActor, steerActors } from './aquarium-spacing.js?v=9f36b8d0b834';
 import { normalizeDisplaySize, populationScale } from './display-size.js?v=3b5f6a53fcea';
-import { faceLeft } from './sprite-renderer.js?v=de140ae59663';
+import { faceLeft } from './sprite-renderer.js?v=6fe578144ecf';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=d74577760815';
 
 export function mountAquarium(aquarium, { isActive = () => true, specimenReturn, readOnly = false, photos, specimenHref } = {}) {

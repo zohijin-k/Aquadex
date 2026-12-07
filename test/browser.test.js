@@ -71,8 +71,8 @@ test('registration and editing preserve the cutout and pixelate only the outline
     for (let i = 0; i < data.length; i += 4) inked += Number(data[i] === 32 && data[i + 1] === 27 && data[i + 2] === 25);
     return { width, height, corner: at(0, 0), centre: at(width >> 1, height >> 1), nearCentre: at((width >> 1) + 9, (height >> 1) + 6), inked };
   });
-  // 일러스트는 240 px 안에서 윤곽선을 잉크색으로 그리고, 안쪽은 넓은 한 가지 색으로 칠합니다.
-  assert.ok(Math.max(drawing.width, drawing.height) <= 240);
+  // 일러스트는 480 px 안에서 윤곽선을 잉크색으로 그리고, 안쪽은 넓은 한 가지 색으로 칠합니다.
+  assert.ok(Math.max(drawing.width, drawing.height) <= 480);
   assert.equal(drawing.corner[3], 0);
   assert.ok(drawing.inked > 2 * (drawing.width + drawing.height));
   assert.deepEqual(drawing.centre, drawing.nearCentre);

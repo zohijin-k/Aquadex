@@ -1,6 +1,6 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=dbfc8252a12c';
-import { mountAquarium } from './aquarium-live.js?v=3d0957ebacdf';
+import { mountAquarium } from './aquarium-live.js?v=d0dda3e3258b';
 import { previewStock } from './specimen-preview.js?v=b176f3f365c1';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=c620ba858068';
 import { mountSpecimenPhotos } from './viewer-photos.js?v=aa9f5bc6a17e';
