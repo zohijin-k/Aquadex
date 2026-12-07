@@ -1,3 +1,5 @@
+import { spread } from './matte.js?v=d56fbd9a3cfd';
+
 function lightness(red, green, blue) {
   return .213 * red + .715 * green + .072 * blue;
 }
@@ -288,45 +290,140 @@ function removeBlackPockets(mask, width, distance, backgroundNoise, queue, minim
   return removed;
 }
 
-export function subjectPixels(confidence, overrides, threshold, connectedWidth) {
-  const subject = Uint8Array.from(confidence, (value, index) => {
-    if (overrides?.[index]) return Number(overrides[index] === 2);
-    return Number(value >= threshold);
-  });
-  if (!connectedWidth) return subject;
+// Which pixels belong to the specimen. `overrides` holds the editor's brush strokes: 1 erases, 2 restores.
+// With `softEdges` the confidence is a matte, so a pixel at half the threshold still counts where it is
+// part of something thin, like a feeler, or lies along the specimen's edge. With `isolate` only the
+// specimen is kept, together with loose pieces beside it and anything the editor restored by hand.
+export function subjectPixels(confidence, { overrides, threshold, width, isolate = false, softEdges = false }) {
+  const height = confidence.length / width;
+  const subject = new Uint8Array(confidence.length);
+  const floor = softEdges ? threshold / 2 : threshold;
+  let faint = 0;
+  for (let index = 0; index < subject.length; index++) {
+    if (overrides?.[index]) subject[index] = Number(overrides[index] === 2);
+    else if (confidence[index] >= threshold) subject[index] = 1;
+    else if (confidence[index] >= floor) {
+      subject[index] = 2;
+      faint++;
+    }
+  }
+  if (faint) {
+    // A wide faint patch is haze the model was unsure about; opening the mask finds those.
+    const any = Uint8Array.from(subject, value => Number(value > 0));
+    const broad = spread(spread(any, width, height, 2, false), width, height, 2);
+    const rim = spread(Uint8Array.from(subject, value => Number(value === 1)), width, height, 2);
+    for (let index = 0; index < subject.length; index++) {
+      if (subject[index] === 2) subject[index] = Number(!broad[index] || rim[index]);
+    }
+  }
+  if (!isolate) return subject;
 
-  const claimed = new Uint8Array(subject.length);
+  const label = new Int32Array(subject.length);
   const queue = new Int32Array(subject.length);
-  let largest = new Int32Array(0);
+  const pieces = [];
   for (let start = 0; start < subject.length; start++) {
-    if (!subject[start] || claimed[start]) continue;
-    claimed[start] = 1;
+    if (!subject[start] || label[start]) continue;
+    const piece = { id: pieces.length + 1, area: 0, x: 0, y: 0, xx: 0, yy: 0, xy: 0, restored: false };
+    label[start] = piece.id;
     queue[0] = start;
     let tail = 1;
     for (let head = 0; head < tail; head++) {
       const index = queue[head];
-      const x = index % connectedWidth;
+      const x = index % width;
+      const y = (index - x) / width;
+      piece.x += x;
+      piece.y += y;
+      piece.xx += x * x;
+      piece.yy += y * y;
+      piece.xy += x * y;
+      piece.restored ||= overrides?.[index] === 2;
       // Diagonal links preserve slender legs that otherwise break apart.
       for (let dy = -1; dy <= 1; dy++) {
         for (let dx = -1; dx <= 1; dx++) {
-          if (x + dx < 0 || x + dx >= connectedWidth) continue;
-          const neighbor = index + dy * connectedWidth + dx;
-          if (neighbor < 0 || neighbor >= subject.length || !subject[neighbor] || claimed[neighbor]) continue;
-          claimed[neighbor] = 1;
+          if (x + dx < 0 || x + dx >= width) continue;
+          const neighbor = index + dy * width + dx;
+          if (neighbor < 0 || neighbor >= subject.length || !subject[neighbor] || label[neighbor]) continue;
+          label[neighbor] = piece.id;
           queue[tail++] = neighbor;
         }
       }
     }
-    if (tail > largest.length) largest = queue.slice(0, tail);
+    piece.area = tail;
+    piece.x /= tail;
+    piece.y /= tail;
+    // The spread of the piece along its long and short axes.
+    const a = piece.xx / tail - piece.x * piece.x;
+    const b = piece.xy / tail - piece.x * piece.y;
+    const c = piece.yy / tail - piece.y * piece.y;
+    const mean = (a + c) / 2;
+    const swing = Math.hypot((a - c) / 2, b);
+    piece.long = mean + swing;
+    piece.short = Math.max(1 / 12, mean - swing);
+    piece.angle = Math.atan2(2 * b, a - c) / 2;
+    pieces.push(piece);
   }
-  subject.fill(0);
-  for (const index of largest) subject[index] = 1;
-  // Explicit corrections still count if the photographed appendage is partly hidden.
-  if (overrides) {
-    for (let index = 0; index < overrides.length; index++) {
-      if (overrides[index] === 2) subject[index] = 1;
+  if (pieces.length < 2) return subject;
+
+  // A scale bar or ruler is a long filled rectangle: its area matches its spread exactly and its
+  // mass is even from end to end. A fish or a straight shrimp tapers, so it never passes both tests.
+  const bars = pieces.filter(piece => piece.area >= 60 && piece.long / piece.short >= 9
+    && Math.abs(piece.area / (12 * Math.sqrt(piece.long * piece.short)) - .97) <= .08);
+  if (bars.length) {
+    const fourth = new Float64Array(pieces.length + 1);
+    const candidate = new Uint8Array(pieces.length + 1);
+    for (const bar of bars) candidate[bar.id] = 1;
+    for (let index = 0; index < label.length; index++) {
+      if (!candidate[label[index]]) continue;
+      const piece = pieces[label[index] - 1];
+      const x = index % width;
+      const along = (x - piece.x) * Math.cos(piece.angle) + ((index - x) / width - piece.y) * Math.sin(piece.angle);
+      fourth[piece.id] += along ** 4;
     }
+    for (const bar of bars) bar.bar = fourth[bar.id] / bar.area / (bar.long * bar.long) < 1.9;
   }
+
+  const middle = [(width - 1) / 2, (height - 1) / 2];
+  const reach = Math.hypot(...middle);
+  let main = null;
+  for (const piece of pieces) {
+    piece.score = piece.area * (1 - .5 * Math.hypot(piece.x - middle[0], piece.y - middle[1]) / reach) * (piece.bar ? .03 : 1);
+    if (!main || piece.score > main.score) main = piece;
+  }
+  const kept = new Uint8Array(pieces.length + 1);
+  kept[main.id] = 1;
+  // A leg lying apart from the body in the photo is still the specimen.
+  const gap = Math.max(2, Math.round(Math.max(width, height) * .008));
+  // Specks are not legs: a loose piece has to be a visible share of the specimen.
+  const least = Math.max(6, main.area * .002);
+  const loose = pieces.filter(piece => piece !== main && !piece.bar && piece.area >= least && piece.area <= main.area * .35);
+  for (let round = 0; round < 2 && loose.length; round++) {
+    const beside = new Uint8Array(pieces.length + 1);
+    const wanted = new Uint8Array(pieces.length + 1);
+    for (const piece of loose) wanted[piece.id] = Number(!kept[piece.id]);
+    for (let index = 0; index < label.length; index++) {
+      const id = label[index];
+      if (!wanted[id] || beside[id]) continue;
+      const x = index % width;
+      const y = (index - x) / width;
+      search: for (let ny = Math.max(0, y - gap); ny <= Math.min(height - 1, y + gap); ny++) {
+        for (let nx = Math.max(0, x - gap); nx <= Math.min(width - 1, x + gap); nx++) {
+          if (!kept[label[ny * width + nx]]) continue;
+          beside[id] = 1;
+          break search;
+        }
+      }
+    }
+    let joined = false;
+    for (const piece of loose) {
+      if (!beside[piece.id]) continue;
+      kept[piece.id] = 1;
+      joined = true;
+    }
+    if (!joined) break;
+  }
+  // Painting over another piece, such as the specimen itself when a ruler was picked, brings all of it back.
+  for (const piece of pieces) kept[piece.id] ||= Number(piece.restored);
+  for (let index = 0; index < subject.length; index++) subject[index] = kept[label[index]];
   return subject;
 }
 
@@ -347,11 +444,17 @@ function removeEdgeMatte(data, offset, subject, index, x, width, matte) {
   }
 }
 
+// `colours`, when the cutout came from the segmentation model, is the photo with the backdrop already
+// taken out of its edge pixels; the specimen is painted from it instead of the photo.
 export function renderSprite(photo, confidence, {
-  threshold, overrides, pixels, isolate, preserveDetails = false, matte, softEdges = false,
+  threshold, overrides, pixels, isolate, preserveDetails = false, matte, softEdges = false, colours,
 }) {
-  const { data, width } = photo;
-  const subject = subjectPixels(confidence, overrides, threshold, isolate ? width : 0);
+  const { width } = photo;
+  const data = colours ?? photo.data;
+  const subject = subjectPixels(confidence, { overrides, threshold, width, isolate, softEdges });
+  // The threshold slider leaves a matte as it is at the midpoint, trims its faint fringe above, and firms it below.
+  const trim = Math.max(0, 2 * (threshold - 128));
+  const gain = Math.max(1, 128 / Math.max(1, threshold));
   let left = width;
   let top = photo.height;
   let right = -1;
@@ -385,7 +488,7 @@ export function renderSprite(photo, confidence, {
           result.data[offset + 3] = 0;
         } else if (!overrides?.[index]) {
           if (matte) removeEdgeMatte(result.data, offset, subject, index, left + x, width, matte);
-          if (softEdges) result.data[offset + 3] *= Math.min(1, (confidence[index] - threshold) / 64);
+          if (softEdges) result.data[offset + 3] *= Math.min(1, Math.max(0, (confidence[index] - trim) / (255 - trim)) * gain);
         }
         visible += Number(result.data[offset + 3] > 0);
       }

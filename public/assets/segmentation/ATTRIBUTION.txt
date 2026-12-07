@@ -3,14 +3,14 @@ Copyright (c) Microsoft Corporation. MIT License.
 https://github.com/microsoft/onnxruntime
 See ORT-LICENSE and ORT-ThirdPartyNotices.txt.
 
-U²-Net-P by Xuebin Qin, Zichen Zhang, Chenyang Huang, Masood Dehghan,
-Osmar Zaiane and Martin Jagersand. Apache License 2.0.
-https://github.com/xuebinqin/U-2-Net
-Unmodified ONNX export distributed by the rembg project.
-https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
-
-SlimSAM 77 uniform by Zigeng Chen and collaborators, Apache License 2.0.
-Quantized ONNX export from the Xenova model repository, boxes revision.
-https://huggingface.co/Xenova/slimsam-77-uniform/tree/boxes
-The two unmodified files are served here as sam-encoder.onnx and sam-decoder.onnx.
-See the included Apache License 2.0 text in U2-NET-LICENSE.txt.
+IS-Net (general use) by Xuebin Qin, Hang Dai, Xiaobin Hu, Deng-Ping Fan,
+Ling Shao and Luc Van Gool. Apache License 2.0.
+https://github.com/xuebinqin/DIS
+ONNX export distributed by the rembg project.
+https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx
+isnet-general-use.onnx here is a modified copy of that file: the side outputs
+used only in training are removed, and each convolution's weights are stored
+as 8-bit values per output channel that the runtime expands back to floating
+point when the model loads. tools/compress-isnet.py in this repository makes
+it from the original.
+See the included Apache License 2.0 text in APACHE-LICENSE-2.0.txt.
