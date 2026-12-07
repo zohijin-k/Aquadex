@@ -8,7 +8,7 @@
 
 현재 한 명의 연구자가 수조와 표본을 관리하는 개인 도감으로 운영하고 있습니다. 연구자가 공유한 수조에서는 로그인 없이 담수·기수·해수를 전환하고, 움직이는 개체를 눌러 표본 사진과 이름을 볼 수 있습니다. 사진 팝업의 도감 아이콘이나 표본 도감의 카드를 누르면 읽기 전용 상세 페이지가 열립니다. 표본 도감에서는 공유된 개체를 국명이나 학명으로 검색할 수 있습니다. 수조 화면의 사람 아이콘을 누르면 연구자가 공개한 프로필이 열립니다.
 
-공유 링크 없이 방문하면 예시 수조와 도감을 둘러볼 수 있습니다.
+공유 링크 없이 방문하면 [예시 수조 뷰어](https://aquadex-three.vercel.app/?preview=aquarium)에서 수조와 도감을 둘러볼 수 있습니다.
 
 <!-- 소유자가 발급한 실제 수조 공유 링크를 여기에 추가합니다. -->
 
@@ -28,7 +28,7 @@
 
 ### 연구자 카드
 
-![수조 위에 열린 예시 연구자 카드와 잠수 헬멧 프로필 이미지](docs/screenshots/researcher-card.png)
+![예시 연구자 카드와 잠수 헬멧 프로필 이미지 확대 화면](docs/screenshots/researcher-card.png)
 
 ### 표본 도감과 사진 팝업
 
@@ -38,9 +38,9 @@
 
 ### 개체 추가
 
-![줄새우 원본 사진과 배경을 제거한 96px 도트 미리보기, PNG 저장 버튼](docs/screenshots/specimen-conversion.jpg)
+![해수 수조를 선택한 무늬발게 원본 사진과 배경을 제거한 96px 도트 미리보기, PNG 저장 버튼](docs/screenshots/specimen-conversion.jpg)
 
-![미리보기 옆에 표본 정보 입력란과 상세 사진 선택 버튼이 정렬된 등록 화면](docs/screenshots/specimen-registration.jpg)
+![무늬발게 도트 미리보기와 표본 정보를 확인하고 해수 수조에 넣는 등록 화면](docs/screenshots/specimen-registration.jpg)
 
 ### 개체 상세 수정
 
@@ -104,4 +104,4 @@ AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 
 [ONNX Runtime 및 모델 출처·라이선스](public/assets/segmentation/ATTRIBUTION.txt) · [Pixelify Sans 라이선스](public/assets/fonts/OFL-Pixelify-Sans.txt) · [Galmuri 라이선스](public/assets/fonts/OFL-Galmuri.md)
 
-[예시 화면의 표본 사진 출처 · Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6)
+[줄새우 사진 · Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6) · [무늬발게 사진 · Daniel J. Drew, Yale Peabody Museum, CC0](https://commons.wikimedia.org/wiki/File:Hemigrapsus_sanguineus_%28YPM_IZ_067918%29_02.jpeg)
