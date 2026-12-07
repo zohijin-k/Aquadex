@@ -45,7 +45,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.getByRole('button', { name: '수조 문구 저장' }).click();
   await owner.getByText('수조 문구를 저장했어요.', { exact: true }).waitFor();
   await owner.getByRole('link', { name: '표본 도감' }).click();
-  await owner.getByText('등록한 개체가 없어요.', { exact: true }).first().waitFor();
+  await owner.locator('.catalog-empty:visible').first().waitFor();
   assert.equal(await owner.locator('.catalog-specimen').count(), 0);
   await owner.locator('#catalog-add').click();
   await owner.locator('#specimen-photo').setInputFiles(fileURLToPath(
@@ -101,8 +101,26 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.equal(savedFields.displaySize, 105);
   assert.equal(savedFields.sprite, leftDot);
   await owner.waitForURL('**/?tank=freshwater**');
-  await owner.locator('#tank-freshwater a.creature-link').waitFor();
-  await owner.getByRole('button', { name: '연구자', exact: true }).waitFor();
+  const editorSpecimen = owner.getByRole('button', { name: '테스트 줄새우 사진 보기' });
+  await editorSpecimen.waitFor();
+  const registeredDetails = await owner.getByRole('link', { name: '상세 보기', exact: true }).getAttribute('href');
+  await owner.setViewportSize({ width: 390, height: 660 });
+  await owner.getByRole('button', { name: '연구자', exact: true }).click();
+  assert.equal((await owner.locator('#researcher-profile-dialog').boundingBox()).width, 280);
+  await owner.getByRole('button', { name: '연구자 정보 닫기' }).click();
+  await editorSpecimen.click();
+  const editorPhotos = owner.getByRole('dialog', { name: '테스트 줄새우' });
+  await editorPhotos.getByRole('img', { name: '테스트 줄새우 표본 사진 1' }).waitFor();
+  await owner.waitForFunction(() => document.querySelector('#viewer-photo-gallery img')?.naturalWidth > 0);
+  const editorPhotoDetails = editorPhotos.getByRole('link', { name: '표본 상세 페이지 보기' });
+  assert.equal(registeredDetails, await editorPhotoDetails.getAttribute('href'));
+  await editorPhotoDetails.locator('.icon-book').waitFor();
+  assert.equal(await editorPhotos.getByRole('button', { name: '사진 닫기' }).textContent(), 'X');
+  await editorPhotoDetails.click();
+  await owner.getByRole('button', { name: '정보 수정' }).waitFor();
+  await owner.getByRole('link', { name: '수조 홈' }).click();
+  await editorSpecimen.waitFor();
+  await owner.setViewportSize({ width: 1280, height: 720 });
 
   await signIn(secondDevice, origin, accounts.alice);
   assert.notEqual(
@@ -206,6 +224,12 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.equal(await owner.getByRole('button', { name: '연구자', exact: true }).count(), 0);
   await owner.locator('#catalog-mine .icon-settings').waitFor();
   const editorCatalog = await owner.locator('.catalog').boundingBox();
+  await owner.setViewportSize({ width: 390, height: 660 });
+  const editorFilter = owner.getByRole('group', { name: '서식지별 표본 보기' });
+  await editorFilter.getByRole('button', { name: '기수' }).click();
+  await owner.getByRole('region', { name: '기수', exact: true }).getByText('등록한 개체가 없어요.').waitFor();
+  await owner.getByRole('link', { name: '개체 추가' }).waitFor();
+  await owner.setViewportSize(wideViewport);
   await owner.getByRole('link', { name: '마이페이지' }).click();
   await owner.locator('#mine-share-toggle').click();
   await owner.locator('#mine-share-url').waitFor({ state: 'visible' });
@@ -263,7 +287,8 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const viewerHash = new URL(sharedUrl).hash;
   const popupDetail = dialog.getByRole('link', { name: '표본 상세 페이지 보기' });
   assert.equal((await popupDetail.textContent()).trim(), '');
-  await popupDetail.locator('svg').waitFor();
+  await popupDetail.locator('.icon-book').waitFor();
+  assert.equal(await dialog.getByRole('button', { name: '사진 닫기' }).textContent(), 'X');
   await popupDetail.click();
   await visitor.waitForURL(url => url.pathname === '/specimen.html' && url.hash === viewerHash);
   await visitor.getByRole('heading', { name: '테스트 줄새우' }).waitFor();

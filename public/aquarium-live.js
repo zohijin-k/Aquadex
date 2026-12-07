@@ -3,7 +3,7 @@ import { normalizeDisplaySize, populationScale } from './display-size.js?v=3b5f6
 import { faceLeft } from './sprite-renderer.js?v=32f9984f34f5';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=61c803f87555';
 
-export function mountAquarium(aquarium, { isActive = () => true, specimenReturn, readOnly = false, showPhotos, specimenHref } = {}) {
+export function mountAquarium(aquarium, { isActive = () => true, specimenReturn, readOnly = false, photos, specimenHref } = {}) {
   const initialAspect = parseFloat(getComputedStyle(aquarium).getPropertyValue('--tank-aspect')) || 1.5;
   const tanks = Object.entries(tankNames).map(([key, name]) => ({
     key,
@@ -119,7 +119,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       const x = clamp(center + randomBetween(-cell / 5, cell / 5), from, to);
       const y = swimmer ? clamp(baseHeight + row * rowHeight + randomBetween(0, 4), low, high) : randomBetween(low, high);
       const heading = x < 50 ? 1 : -1;
-      const opensPhotos = readOnly && showPhotos && record.photoCount > 0;
+      const opensPhotos = photos?.hasPhotos(record);
       const passive = readOnly && !specimenHref;
       const link = document.createElement(opensPhotos ? 'button' : passive ? 'span' : 'a');
       link.style.visibility = 'hidden';
@@ -129,7 +129,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
         link.setAttribute('aria-haspopup', 'dialog');
         link.title = specimenName(record) + ' 사진 보기';
         link.setAttribute('aria-label', link.title);
-        link.addEventListener('click', () => showPhotos(record, key));
+        link.addEventListener('click', () => photos.show(record, key));
       } else if (passive) {
         link.setAttribute('role', 'img');
         link.setAttribute('aria-label', specimenName(record));

@@ -1,9 +1,9 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readStock, readViewer } from './specimen-storage.js?v=d9b16285ad50';
-import { mountAquarium } from './aquarium-live.js?v=13c1bd09d6d9';
+import { mountAquarium } from './aquarium-live.js?v=47a2e3c9da53';
 import { previewStock } from './specimen-preview.js?v=99fdcb46ce62';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=d3cc7cc360d3';
-import { mountViewerPhotos } from './viewer-photos.js?v=dda7d913b41e';
+import { mountSpecimenPhotos } from './viewer-photos.js?v=13eb18a16877';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');
@@ -27,10 +27,10 @@ const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
 const isViewer = viewerToken !== null;
 const isPreview = !isViewer && initialParams.get('preview') === 'aquarium';
 const viewerHash = isViewer ? '#' + new URLSearchParams({ view: viewerToken }) : '';
-const viewerPhotos = isViewer ? mountViewerPhotos(viewerToken, tankView) : null;
+const specimenPhotos = isPreview ? null : mountSpecimenPhotos(viewerToken, tankView);
 const researcherProfile = mountResearcherProfile(document.getElementById('tank-researcher'), {
   demo: isPreview,
-  anchor: isViewer ? tankView : null,
+  anchor: isPreview ? null : tankView,
 });
 if (!isViewer) researcherProfile.show(demoResearcher);
 const defaultTitle = 'My Aquadex';
@@ -38,18 +38,21 @@ let pendingArrival = isViewer || isPreview ? null : initialParams.get('added');
 let highlighted;
 const { tanks, renderStock, refresh, specimenName } = mountAquarium(aquarium, {
   readOnly: isViewer || isPreview,
-  showPhotos: viewerPhotos?.show,
+  photos: specimenPhotos,
+  specimenHref: isViewer ? undefined : specimenPhotos?.specimenHref,
 });
 if (isViewer || isPreview) {
   photoAdd.remove();
   mineLink.remove();
 }
-if (isViewer) {
-  document.body.classList.add('shared-view');
+if (!isPreview) {
+  document.body.classList.add('online-layout');
   for (const { scene } of tanks) {
     const background = scene.querySelector('.scene-background');
     scene.style.setProperty('--tank-art', `url("${background.src}")`);
   }
+}
+if (isViewer) {
   catalogLink.classList.add('pixel-outline', 'pixel-icon-button');
   catalogLink.setAttribute('aria-label', '표본 도감');
   catalogLink.title = '표본 도감';
@@ -173,7 +176,7 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !viewerPhotos?.dialog.open && tankView.dataset.expanded === 'viewport') {
+  if (event.key === 'Escape' && !specimenPhotos?.dialog.open && tankView.dataset.expanded === 'viewport') {
     event.preventDefault();
     setExpanded(null);
   }
@@ -192,7 +195,7 @@ function showArrival() {
 
   highlighted = actor.link;
   highlighted.classList.add('new-specimen');
-  arrivalDetails.href = highlighted.href;
+  arrivalDetails.href = specimenPhotos.specimenHref(record, tank.key);
   arrival.hidden = false;
   arrivalMessage.textContent = specimenName(record)
     + ' · ' + tank.name + ' 수조에 등록했어요.';
@@ -219,7 +222,7 @@ async function syncViewer(revision) {
   try {
     const { title, stock, researcher } = await readViewer(viewerToken);
     if (revision !== stockRevision) return;
-    viewerPhotos.sync(stock);
+    specimenPhotos.sync(stock);
     showTitle(title);
     researcherProfile.show(researcher);
     viewerStatus.hidden = true;
@@ -228,7 +231,7 @@ async function syncViewer(revision) {
     refresh();
   } catch (error) {
     if (revision !== stockRevision) return;
-    viewerPhotos.sync();
+    specimenPhotos.sync();
     researcherProfile.close();
     showTitle('');
     renderStock(makeInitialStock());
@@ -258,10 +261,12 @@ async function syncStock() {
   try {
     const stock = await readStock();
     if (revision !== stockRevision) return;
+    specimenPhotos.sync(stock);
     renderStock(stock);
     showArrival();
   } catch {
     if (revision !== stockRevision) return;
+    specimenPhotos.sync();
     renderStock(makeInitialStock());
     showArrival();
   }

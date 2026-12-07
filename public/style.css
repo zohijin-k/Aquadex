@@ -458,28 +458,27 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   display: inline-grid;
   place-items: center;
   flex: none;
-  width: 32px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border: 1px solid #889a9d;
   border-radius: 5px;
   background: #f9fbfa;
   color: var(--ink);
 }
-.viewer-photo-detail svg { width: 19px; height: 19px; }
+.viewer-photo-detail .icon-book { width: 22px; height: 22px; }
 .viewer-photo-detail:hover { background: #e3edea; }
 .viewer-photo-detail:focus-visible { outline: 2px solid #257c86; outline-offset: 1px; }
 .photo-dialog-close {
   display: grid;
   place-items: center;
-  width: 38px;
-  min-height: 38px;
+  width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   border-radius: 6px;
   background: transparent;
   color: inherit;
-  font-size: 1.4rem;
-  line-height: 1;
+  font: 400 1.375rem/1 Galmuri11, 'Pixelify Sans', monospace;
 }
 .photo-dialog-close:hover { background: #809a9e33; }
 .photo-dialog-close:focus-visible { outline: 2px solid #257c86; outline-offset: 1px; }
