@@ -1,6 +1,6 @@
 import { clamp, placeActor, steerActors } from './aquarium-spacing.js?v=9f36b8d0b834';
 import { normalizeDisplaySize, populationScale } from './display-size.js?v=3b5f6a53fcea';
-import { faceLeft } from './sprite-renderer.js?v=d5ca43607c0f';
+import { faceLeft } from './sprite-renderer.js?v=de140ae59663';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=d74577760815';
 
 export function mountAquarium(aquarium, { isActive = () => true, specimenReturn, readOnly = false, photos, specimenHref } = {}) {
@@ -149,7 +149,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       link.style.setProperty('--preview-scale', displayScale);
       const sprite = document.createElement('img');
       sprite.className = 'creature';
-      sprite.toggleAttribute('data-sprite-photo', ['photo', 'outline'].includes(record.spriteMode));
+      sprite.toggleAttribute('data-sprite-photo', ['photo', 'outline', 'illustration'].includes(record.spriteMode));
       sprite.alt = '';
       sprite.draggable = false;
       link.append(sprite, specimenTag(record));

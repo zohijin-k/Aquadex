@@ -1,4 +1,4 @@
-import { encodeSprite, encodeSpriteImage, findPhotoCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=d5ca43607c0f';
+import { encodeSprite, encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=de140ae59663';
 import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=dbfc8252a12c';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=d74577760815';
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
@@ -109,11 +109,18 @@ function enableCutout(specimen, cutout) {
   specimen.useCutout = true;
 }
 
+// 테두리만과 일러스트는 배경을 제거한 개체에서만 만들 수 있습니다.
+function needsCutout() {
+  return ['outline', 'illustration'].includes(pixelSize.value);
+}
+
 function updatePreview() {
   frame = 0;
   if (!active) return;
   const outline = pixelSize.value === 'outline';
-  const pixels = outline ? 0 : Number(pixelSize.value);
+  const illustration = pixelSize.value === 'illustration';
+  const traced = outline || illustration;
+  const pixels = traced ? 0 : Number(pixelSize.value);
   const placeholder = document.getElementById('sprite-empty');
   let dots;
   let message = '';
@@ -121,16 +128,16 @@ function updatePreview() {
     try {
       dots = renderCutout(pixels);
     } catch {
-      if (!outline) {
+      if (!traced) {
         active.useCutout = false;
         syncCutoutControls();
         message = '배경을 분리하기 어려워 원래 배경을 표시했어요.';
       }
     }
   }
-  spriteTitle.textContent = outline ? '테두리만 픽셀화' : pixels === 0 ? '등록 미리보기' : '변환된 도트';
+  spriteTitle.textContent = illustration ? '일러스트' : outline ? '테두리만 픽셀화' : pixels === 0 ? '등록 미리보기' : '변환된 도트';
   renderOriginal();
-  if (outline && !dots) {
+  if (traced && !dots) {
     sprite.hidden = true;
     placeholder.hidden = false;
     place.disabled = next.disabled = download.disabled = true;
@@ -138,9 +145,10 @@ function updatePreview() {
     return;
   }
   if (outline) dots = pixelateOutline(dots);
+  else if (illustration) dots = illustrateCutout(dots);
 
   dots ??= renderPixelPhoto(active.photo, pixels);
-  sprite.setAttribute('aria-label', outline ? '테두리만 픽셀화한 이미지' : pixels === 0 ? '등록할 사진 미리보기' : '도트 미리보기');
+  sprite.setAttribute('aria-label', illustration ? '일러스트로 바꾼 이미지' : outline ? '테두리만 픽셀화한 이미지' : pixels === 0 ? '등록할 사진 미리보기' : '도트 미리보기');
   sprite.toggleAttribute('data-sprite-photo', pixels === 0);
   sprite.width = dots.width;
   sprite.height = dots.height;
@@ -186,7 +194,7 @@ cutoutToggle.addEventListener('click', () => {
     separateBackground(active);
     return;
   }
-  if (pixelSize.value === 'outline') pixelSize.value = '0';
+  if (needsCutout()) pixelSize.value = '0';
   active.useCutout = false;
   syncCutoutControls();
   updatePreview();
@@ -226,7 +234,7 @@ async function convert(file) {
     if (cutout) enableCutout(active, cutout);
     syncCutoutControls();
     editor.hidden = tools.hidden = false;
-    if (pixelSize.value === 'outline' && !active.useCutout) separateBackground(active);
+    if (needsCutout() && !active.useCutout) separateBackground(active);
     else updatePreview();
   } catch (error) {
     if (id === serial) setStatus(error.message || '사진 변환 중 문제가 생겼습니다.', true);
@@ -279,7 +287,7 @@ drop.addEventListener('drop', event => {
 });
 
 pixelSize.addEventListener('change', () => {
-  if (pixelSize.value === 'outline' && !active?.useCutout) separateBackground(active);
+  if (needsCutout() && !active?.useCutout) separateBackground(active);
   else queuePreview();
 });
 strength.addEventListener('input', queuePreview);
@@ -407,7 +415,7 @@ function showInformation(enabled) {
   photoStep.hidden = enabled;
   registration.hidden = !enabled;
   if (enabled) {
-    registrationDot.toggleAttribute('data-sprite-photo', pixelSize.value === '0' || pixelSize.value === 'outline');
+    registrationDot.toggleAttribute('data-sprite-photo', pixelSize.value === '0' || needsCutout());
     registrationDot.alt = '등록할 개체 이미지';
     registrationDot.src = registrationSprite();
     showRegistrationSize();
@@ -433,7 +441,7 @@ download.addEventListener('click', () => {
   flushPreview();
   if (download.disabled) return;
   const link = document.createElement('a');
-  link.download = pixelSize.value === 'outline' ? 'aquadex-outline.png' : pixelSize.value === '0' ? 'aquadex-photo.png' : 'aquadex-dot.png';
+  link.download = pixelSize.value === 'illustration' ? 'aquadex-illustration.png' : pixelSize.value === 'outline' ? 'aquadex-outline.png' : pixelSize.value === '0' ? 'aquadex-photo.png' : 'aquadex-dot.png';
   link.href = sprite.toDataURL('image/png');
   document.body.append(link);
   link.click();
@@ -488,12 +496,12 @@ registration.addEventListener('submit', async event => {
       try {
         cutout = encodeSpriteImage(renderCutout(0));
       } catch (error) {
-        if (pixelSize.value === 'outline' || pixelSize.value === '0') throw error;
+        if (needsCutout() || pixelSize.value === '0') throw error;
       }
     }
     const { tank, id } = await savePhotoSpecimen(selected, dots, originalPhoto, {
       ...details, detailPhoto, useOriginal, displaySize,
-      spriteMode: pixelSize.value === 'outline' ? 'outline' : pixelSize.value === '0' ? 'photo' : undefined,
+      spriteMode: needsCutout() ? pixelSize.value : pixelSize.value === '0' ? 'photo' : undefined,
       cutout,
     });
     window.location.replace('./?' + new URLSearchParams({ tank, added: id }));

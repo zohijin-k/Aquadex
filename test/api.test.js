@@ -95,6 +95,18 @@ test('verified email sessions isolate titles, specimens and photos between accou
   assert.deepEqual((await details(bob)).map(item => item.id), [b.id]);
 });
 
+test('specimens keep the illustration sprite mode and reject unknown modes', async t => {
+  const { api, login } = await startFixture(t);
+  const alice = await login(accounts.alice);
+  const drawn = { ...specimen('일러스트 표본'), spriteMode: 'illustration' };
+  assert.equal((await api('specimens', { cookie: alice, method: 'POST', data: drawn })).status, 201);
+  const unknown = { ...specimen('모르는 방식'), spriteMode: 'sketch' };
+  assert.equal((await api('specimens', { cookie: alice, method: 'POST', data: unknown })).status, 400);
+  const [record] = (await (await api('specimens', { cookie: alice })).json()).freshwater;
+  assert.equal(record.id, drawn.id);
+  assert.equal(record.spriteMode, 'illustration');
+});
+
 test('a single permitted editor can share photos, and other emails and old sessions cannot edit', async t => {
   const { api, db, login } = await startFixture(t, { editorEmails: ' ' + accounts.alice.email.toUpperCase() + ' ' });
   const alice = await login({ email: ' ' + accounts.alice.email.toUpperCase() + ' ' });

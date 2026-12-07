@@ -127,7 +127,7 @@ function fields(body, { legacy = false, previous = {} } = {}) {
   const { headDirection, displaySize, spriteMode = previous.spriteMode ?? 'pixel' } = body;
   if (
     !['none', 'left', 'right', 'top', 'bottom'].includes(headDirection) ||
-    !['pixel', 'photo', 'outline'].includes(spriteMode) ||
+    !['pixel', 'photo', 'outline', 'illustration'].includes(spriteMode) ||
     !Number.isInteger(displaySize) || displaySize < 50 || displaySize > 150
   ) throw new RequestError(400, invalid);
 

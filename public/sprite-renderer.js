@@ -450,3 +450,151 @@ export function pixelateOutline(cutout) {
   }
   return result;
 }
+
+// Turn a cutout into a cel-shaded drawing: broad colour fields from the photo, three tones of light and
+// shade from its larger forms, and an inked silhouette. Every colour and stroke comes from the photo.
+export function illustrateCutout(cutout, maxEdge = 240) {
+  const scale = Math.min(1, maxEdge / Math.max(cutout.width, cutout.height));
+  const width = Math.max(1, Math.round(cutout.width * scale));
+  const height = Math.max(1, Math.round(cutout.height * scale));
+  const source = new OffscreenCanvas(cutout.width, cutout.height);
+  source.getContext('2d').putImageData(cutout, 0, 0);
+  const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(source, 0, 0, width, height);
+  const image = context.getImageData(0, 0, width, height);
+  const { data } = image;
+  const count = width * height;
+  const solid = new Uint8Array(count);
+  for (let index = 0; index < count; index++) solid[index] = Number(data[index * 4 + 3] >= 64);
+  let area = solid.reduce((sum, value) => sum + value, 0);
+  if (!area) throw new Error('No subject');
+  // Crumbs split off from the subject would turn into blots of ink, so leave them out of the drawing.
+  clearSmallRegions(solid, width, Math.max(8, area * .004));
+  area = solid.reduce((sum, value) => sum + value, 0);
+
+  const channel = offset => Float32Array.from({ length: count }, (_, index) => data[index * 4 + offset]);
+  const shade = Float32Array.from({ length: count }, (_, index) =>
+    lightness(data[index * 4], data[index * 4 + 1], data[index * 4 + 2]));
+  const base = [0, 1, 2].map(offset => maskedBlur(channel(offset), solid, width, height, 4));
+  const form = maskedBlur(shade, solid, width, height, 3);
+  const surroundings = maskedBlur(shade, solid, width, height, 14);
+
+  // -1 shadow, 0 base colour, 1 highlight; then let each pixel follow its neighbours to drop speckles.
+  const tone = new Int8Array(count);
+  for (let index = 0; index < count; index++) {
+    const difference = form[index] - surroundings[index];
+    tone[index] = !solid[index] ? 0 : difference < -18 ? -1 : difference > 18 ? 1 : 0;
+  }
+  for (let pass = 0; pass < 3; pass++) settleTones(tone, solid, width, height);
+  // Small flecks of light or shade read as noise in a drawing; keep only the broader shapes.
+  clearSmallRegions(tone, width, Math.max(12, area * .006));
+
+  const neighbours = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const rim = new Uint8Array(count);
+  for (let index = 0; index < count; index++) {
+    if (!solid[index]) continue;
+    const x = index % width;
+    const y = (index - x) / width;
+    for (const [dx, dy] of neighbours) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height || !solid[ny * width + nx]) rim[index] = 1;
+    }
+  }
+  // Thicken the ink to two pixels so it still reads when the tank shows the drawing at about 100 px.
+  const outer = Uint8Array.from(rim);
+  for (let index = 0; index < count; index++) {
+    if (!solid[index] || outer[index]) continue;
+    const x = index % width;
+    if ((x > 0 && outer[index - 1]) || (x + 1 < width && outer[index + 1]) || outer[index - width] || outer[index + width]) rim[index] = 1;
+  }
+  for (let index = 0; index < count; index++) {
+    const offset = index * 4;
+    if (!solid[index]) {
+      data[offset + 3] = 0;
+      continue;
+    }
+    let color = base.map(values => values[index]);
+    const value = lightness(...color);
+    color = color.map(part => Math.max(0, Math.min(255, (value + (part - value) * 1.6 - 128) * 1.1 + 134)));
+    if (tone[index] < 0) color = color.map(part => part * .7);
+    else if (tone[index] > 0) color = color.map(part => part + (255 - part) * .28);
+    if (rim[index]) color = [32, 27, 25];
+    for (let part = 0; part < 3; part++) data[offset + part] = Math.round(color[part]);
+    data[offset + 3] = 255;
+  }
+  return image;
+}
+
+function maskedBlur(values, solid, width, height, radius) {
+  // Box blur that only averages the subject, so the backdrop never tints its edges.
+  let current = values;
+  for (const horizontal of [true, false]) {
+    const next = new Float32Array(current.length);
+    for (let line = 0; line < (horizontal ? height : width); line++) {
+      const length = horizontal ? width : height;
+      const at = step => horizontal ? line * width + step : step * width + line;
+      let sum = 0;
+      let samples = 0;
+      for (let step = -radius; step < length + radius; step++) {
+        const entering = step + radius;
+        const leaving = step - radius - 1;
+        if (entering < length && solid[at(entering)]) {
+          sum += current[at(entering)];
+          samples++;
+        }
+        if (leaving >= 0 && solid[at(leaving)]) {
+          sum -= current[at(leaving)];
+          samples--;
+        }
+        if (step >= 0 && step < length) next[at(step)] = samples ? sum / samples : current[at(step)];
+      }
+    }
+    current = next;
+  }
+  return current;
+}
+
+function clearSmallRegions(values, width, limit) {
+  // Zero every 4-connected region of one non-zero value that covers fewer than `limit` pixels.
+  const seen = new Uint8Array(values.length);
+  const queue = new Int32Array(values.length);
+  for (let seed = 0; seed < values.length; seed++) {
+    if (!values[seed] || seen[seed]) continue;
+    const value = values[seed];
+    let end = 0;
+    queue[end++] = seed;
+    seen[seed] = 1;
+    for (let start = 0; start < end; start++) {
+      const index = queue[start];
+      const x = index % width;
+      for (const next of [x > 0 ? index - 1 : -1, x + 1 < width ? index + 1 : -1, index - width, index + width]) {
+        if (next < 0 || next >= values.length || seen[next] || values[next] !== value) continue;
+        seen[next] = 1;
+        queue[end++] = next;
+      }
+    }
+    if (end < limit) for (let at = 0; at < end; at++) values[queue[at]] = 0;
+  }
+}
+
+function settleTones(tone, solid, width, height) {
+  const before = Int8Array.from(tone);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const index = y * width + x;
+      if (!solid[index]) continue;
+      const votes = [0, 0, 0];
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const px = x + dx;
+          const py = y + dy;
+          if (px >= 0 && py >= 0 && px < width && py < height && solid[py * width + px]) votes[before[py * width + px] + 1]++;
+        }
+      }
+      const winner = votes.indexOf(Math.max(...votes)) - 1;
+      if (votes[winner + 1] >= 5) tone[index] = winner;
+    }
+  }
+}

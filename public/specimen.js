@@ -1,5 +1,5 @@
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
-import { encodeSpriteImage, findPhotoCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=d5ca43607c0f';
+import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=de140ae59663';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=d74577760815';
 import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=dbfc8252a12c';
 import { previewStock } from './specimen-preview.js?v=b176f3f365c1';
@@ -111,7 +111,7 @@ async function showSpecimen() {
   get('specimen-display').toggleAttribute('data-registered', Boolean(record));
   const sprite = get('specimen-dots');
   sprite.src = record?.sprite ?? ('assets/specimens/' + species + '.png');
-  const photoMode = ['photo', 'outline'].includes(record?.spriteMode);
+  const photoMode = ['photo', 'outline', 'illustration'].includes(record?.spriteMode);
   sprite.toggleAttribute('data-sprite-photo', photoMode);
   sprite.alt = name + (photoMode ? ' 표본 이미지' : ' 도트 표본');
 
@@ -435,12 +435,12 @@ function setupRecord(record, details, gallery, stock) {
       replacementCutout = preparedPhoto = undefined;
       rotation = 0;
       editorSprite.src = record.sprite;
-      const photoMode = ['photo', 'outline'].includes(record.spriteMode);
+      const photoMode = ['photo', 'outline', 'illustration'].includes(record.spriteMode);
       editorSprite.toggleAttribute('data-sprite-photo', photoMode);
       editorSprite.alt = photoMode ? '편집 중인 개체 이미지' : '편집 중인 도트';
       const currentSprite = get('specimen-dots');
       const edge = Math.max(currentSprite.naturalWidth, currentSprite.naturalHeight) || 160;
-      if (record.spriteMode === 'outline') draftResolution = 'outline';
+      if (['outline', 'illustration'].includes(record.spriteMode)) draftResolution = record.spriteMode;
       else if (record.spriteMode === 'photo') draftResolution = '0';
       else draftResolution = String(dotSizes.reduce((closest, size) =>
         Math.abs(size - edge) < Math.abs(closest - edge) ? size : closest));
@@ -541,7 +541,8 @@ function setupRecord(record, details, gallery, stock) {
     if (busy || !source) return;
     const selected = resolution.value;
     const outline = selected === 'outline';
-    const photoMode = outline || selected === '0';
+    const illustration = selected === 'illustration';
+    const photoMode = outline || illustration || selected === '0';
     const control = event.currentTarget;
     setBusy(true);
     announce(photoMode ? '사진의 배경을 분리하는 중입니다.' : '사진에서 도트를 만드는 중입니다.', imageNotice);
@@ -556,6 +557,7 @@ function setupRecord(record, details, gallery, stock) {
       const { photo, cutout, stored } = preparedPhoto;
       let image;
       if (outline) image = pixelateOutline(cutout);
+      else if (illustration) image = illustrateCutout(cutout);
       else if (photoMode) image = cutout;
       else if (cutout) image = renderCutoutDots(cutout, Number(selected));
       else image = renderPixelPhoto(photo, Number(selected));
@@ -604,7 +606,7 @@ function setupRecord(record, details, gallery, stock) {
       }
       await updatePhotoSpecimen(record, {
         name, scientific, taxonomy, traits, headDirection, displaySize, gallery,
-        spriteMode: replacement ? (draftResolution === 'outline' ? 'outline' : draftResolution === '0' ? 'photo' : 'pixel') : undefined,
+        spriteMode: replacement ? (['outline', 'illustration'].includes(draftResolution) ? draftResolution : draftResolution === '0' ? 'photo' : 'pixel') : undefined,
         cutout: replacementCutout,
       }, sprite);
       location.reload();

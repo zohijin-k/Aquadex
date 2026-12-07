@@ -1,4 +1,4 @@
-import { mountAquarium } from './aquarium-live.js?v=e1132dc60269';
+import { mountAquarium } from './aquarium-live.js?v=3d0957ebacdf';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=d74577760815';
 import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=dbfc8252a12c';
 import { previewSpecimenHref, previewStock } from './specimen-preview.js?v=b176f3f365c1';
@@ -93,7 +93,7 @@ function specimenCard({ tank, record, commonName, scientific }, highlight) {
   card.querySelector('a').href = catalogSpecimenHref(record, tank);
   const image = card.querySelector('img');
   image.src = record.sprite;
-  image.toggleAttribute('data-sprite-photo', ['photo', 'outline'].includes(record.spriteMode));
+  image.toggleAttribute('data-sprite-photo', ['photo', 'outline', 'illustration'].includes(record.spriteMode));
   const title = card.querySelector('h3');
   if (commonName && highlight) appendHighlightedName(title, name, highlight);
   else title.textContent = name;
