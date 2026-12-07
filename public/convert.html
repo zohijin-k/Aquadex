@@ -7,7 +7,7 @@
   <title>개체 추가 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=ee3c1485be25">
   <link rel="stylesheet" href="lab.css?v=216b5aa56673">
-  <link rel="stylesheet" href="convert.css?v=b58bdfc5084c">
+  <link rel="stylesheet" href="convert.css?v=fb3cbc509530">
   <script type="module" src="convert.js?v=6ff8228679f5"></script>
 </head>
 <body class="lab-page atlas-page">
@@ -143,8 +143,10 @@
           </div>
           <fieldset class="detail-choice">
             <legend>상세 사진</legend>
-            <label><input type="radio" name="detailMode" value="original" checked> 변환에 쓴 원본 사용</label>
-            <label><input type="radio" name="detailMode" value="separate"> 별도 상세 사진 올리기</label>
+            <div class="detail-options">
+              <label><input type="radio" name="detailMode" value="original" checked> 변환에 쓴 원본 사용</label>
+              <label><input type="radio" name="detailMode" value="separate"> 별도 상세 사진 올리기</label>
+            </div>
             <label id="detail-upload" hidden>상세 사진 파일
               <input type="file" id="detail-photo" accept="image/*" aria-describedby="detail-file-hint">
               <span class="field-hint" id="detail-file-hint">이미지 파일 · 최대 20 MB</span>
