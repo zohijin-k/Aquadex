@@ -1,7 +1,7 @@
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
-import { encodeSprite, findPhotoCutout, readPhoto, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=2b05e3fb073b';
+import { encodeSpriteImage, findPhotoCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=7daa453b2044';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=e70b055d85ee';
-import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=d80c25e3674b';
+import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=73e064f5dfb2';
 import { previewStock } from './specimen-preview.js?v=0800e8a29cfd';
 import { readViewerPhoto } from './viewer-photos.js?v=4efb6bfa8ea6';
 import { segmentPhoto } from './segment-photo.js?v=fb23a1ec1ee9';
@@ -111,7 +111,7 @@ async function showSpecimen() {
   get('specimen-display').toggleAttribute('data-registered', Boolean(record));
   const sprite = get('specimen-dots');
   sprite.src = record?.sprite ?? ('assets/specimens/' + species + '.png');
-  const photoMode = record?.spriteMode === 'photo';
+  const photoMode = ['photo', 'outline'].includes(record?.spriteMode);
   sprite.toggleAttribute('data-sprite-photo', photoMode);
   sprite.alt = name + (photoMode ? ' 표본 이미지' : ' 도트 표본');
 
@@ -290,6 +290,29 @@ function photoButton(url, name, index, description) {
   return button;
 }
 
+async function loadImage(source, maxEdge) {
+  if (!source) throw new Error('사진을 찾을 수 없어요.');
+  const response = await fetch(source);
+  if (!response.ok) throw new Error('사진을 불러올 수 없어요.');
+  return readPhoto(await response.blob(), maxEdge);
+}
+
+async function prepareCutout(photo, required) {
+  const mask = findPhotoCutout(photo);
+  if (mask) {
+    try {
+      const threshold = mask.preserveAlpha ? 1 : 97;
+      return renderSprite(photo, mask.confidence, { ...mask, threshold, pixels: 0 });
+    } catch {
+      // A backdrop mask can fail when the subject blends into the background.
+    }
+  }
+  if (required) {
+    const confidence = await segmentPhoto(photo);
+    return renderSprite(photo, confidence, { threshold: 115, pixels: 0, isolate: true, softEdges: true });
+  }
+}
+
 function setupRecord(record, details, gallery, stock) {
   const form = get('specimen-editor');
   const fields = form.elements;
@@ -310,6 +333,8 @@ function setupRecord(record, details, gallery, stock) {
   const specimenLabel = details.name || details.scientific;
   const originalGallery = gallery.map((url, index) => ({ url, index }));
   let replacement;
+  let replacementCutout;
+  let preparedPhoto;
   let rotation;
   let draftGallery;
   let draftSize;
@@ -333,7 +358,7 @@ function setupRecord(record, details, gallery, stock) {
   }
 
   function syncDotControls() {
-    const hasPhoto = Boolean(record.photo || draftGallery?.length);
+    const hasPhoto = Boolean(record.cutout || record.photo || draftGallery?.length);
     resolution.disabled = rebuild.disabled = busy || !hasPhoto;
     get('dot-photo-needed').hidden = hasPhoto;
   }
@@ -407,15 +432,19 @@ function setupRecord(record, details, gallery, stock) {
       fields.name.setCustomValidity('');
       draftSize = normalizeDisplaySize(record.displaySize);
       replacement = undefined;
+      replacementCutout = preparedPhoto = undefined;
       rotation = 0;
       editorSprite.src = record.sprite;
-      editorSprite.toggleAttribute('data-sprite-photo', record.spriteMode === 'photo');
-      editorSprite.alt = record.spriteMode === 'photo' ? '편집 중인 개체 이미지' : '편집 중인 도트';
+      const photoMode = ['photo', 'outline'].includes(record.spriteMode);
+      editorSprite.toggleAttribute('data-sprite-photo', photoMode);
+      editorSprite.alt = photoMode ? '편집 중인 개체 이미지' : '편집 중인 도트';
       const currentSprite = get('specimen-dots');
       const edge = Math.max(currentSprite.naturalWidth, currentSprite.naturalHeight) || 160;
-      draftResolution = record.spriteMode === 'photo' ? 0 : dotSizes.reduce((closest, size) =>
-        Math.abs(size - edge) < Math.abs(closest - edge) ? size : closest);
-      resolution.value = String(draftResolution);
+      if (record.spriteMode === 'outline') draftResolution = 'outline';
+      else if (record.spriteMode === 'photo') draftResolution = '0';
+      else draftResolution = String(dotSizes.reduce((closest, size) =>
+        Math.abs(size - edge) < Math.abs(closest - edge) ? size : closest));
+      resolution.value = draftResolution;
       resetDraftPhotos();
       renderEditorGallery();
       renderEditorSize(draftSize);
@@ -507,46 +536,40 @@ function setupRecord(record, details, gallery, stock) {
   });
 
   async function rebuildSprite(event) {
-    const source = record.photo || draftGallery?.[0]?.url;
+    const original = record.photo || draftGallery?.[0]?.url;
+    const source = record.cutout || original;
     if (busy || !source) return;
-    const pixels = Number(resolution.value);
-    const photoMode = pixels === 0;
+    const selected = resolution.value;
+    const outline = selected === 'outline';
+    const photoMode = outline || selected === '0';
     const control = event.currentTarget;
     setBusy(true);
     announce(photoMode ? '사진의 배경을 분리하는 중입니다.' : '사진에서 도트를 만드는 중입니다.', imageNotice);
     try {
-      const response = await fetch(source);
-      if (!response.ok) throw new Error('사진을 불러올 수 없어요.');
-      const photo = await readPhoto(await response.blob());
-      const cutout = findPhotoCutout(photo);
+      if (preparedPhoto?.source !== source || (photoMode && !preparedPhoto.cutout)) {
+        // Stored cutouts may include a transparent pixel on each side of a 960 px photo.
+        const stored = record.cutout ? await loadImage(record.cutout, 962).catch(() => null) : null;
+        const photo = stored ?? await loadImage(original);
+        const cutout = stored ?? await prepareCutout(photo, photoMode);
+        preparedPhoto = { source, photo, cutout, stored };
+      }
+      const { photo, cutout, stored } = preparedPhoto;
       let image;
-      if (cutout) {
-        try {
-          const threshold = photoMode && cutout.preserveAlpha ? 1 : 97;
-          image = renderSprite(photo, cutout.confidence, { ...cutout, threshold, pixels });
-        } catch {
-          // A backdrop mask can fail when the subject blends into the background.
-        }
-      }
-      if (!image && photoMode) {
-        const confidence = await segmentPhoto(photo);
-        image = renderSprite(photo, confidence, { threshold: 115, pixels, isolate: true, softEdges: true });
-      }
-      const hasCutout = Boolean(image);
-      image ??= renderPixelPhoto(photo, pixels);
-      const canvas = document.createElement('canvas');
-      canvas.width = image.width;
-      canvas.height = image.height;
-      canvas.getContext('2d').putImageData(image, 0, 0);
-      replacement = encodeSprite(canvas);
-      draftResolution = pixels;
+      if (outline) image = pixelateOutline(cutout);
+      else if (photoMode) image = cutout;
+      else if (cutout) image = renderCutoutDots(cutout, Number(selected));
+      else image = renderPixelPhoto(photo, Number(selected));
+      const encoded = encodeSpriteImage(image);
+      replacementCutout = cutout && !stored ? encodeSpriteImage(cutout) : undefined;
+      replacement = encoded;
+      draftResolution = selected;
       rotation = 0;
       editorSprite.src = replacement;
       editorSprite.toggleAttribute('data-sprite-photo', photoMode);
       editorSprite.alt = photoMode ? '편집 중인 개체 이미지' : '편집 중인 도트';
-      announce(hasCutout ? '새 이미지를 확인한 뒤 저장해 주세요.' : '배경을 포함해 도트를 만들었어요. 미리보기를 확인해 주세요.', imageNotice);
+      announce(cutout ? '새 이미지를 확인한 뒤 저장해 주세요.' : '배경을 포함해 도트를 만들었어요. 미리보기를 확인해 주세요.', imageNotice);
     } catch {
-      resolution.value = String(draftResolution);
+      resolution.value = draftResolution;
       announce(photoMode ? '배경을 분리하지 못했어요. 기존 개체 이미지를 유지했어요.' : '사진에서 개체 이미지를 만들지 못했어요.', imageNotice);
     } finally {
       setBusy(false);
@@ -581,7 +604,8 @@ function setupRecord(record, details, gallery, stock) {
       }
       await updatePhotoSpecimen(record, {
         name, scientific, taxonomy, traits, headDirection, displaySize, gallery,
-        spriteMode: replacement ? (draftResolution === 0 ? 'photo' : 'pixel') : undefined,
+        spriteMode: replacement ? (draftResolution === 'outline' ? 'outline' : draftResolution === '0' ? 'photo' : 'pixel') : undefined,
+        cutout: replacementCutout,
       }, sprite);
       location.reload();
     } catch (error) {

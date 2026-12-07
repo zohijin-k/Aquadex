@@ -21,8 +21,8 @@ async function signIn(page, origin, account) {
   await page.locator('#mine-email-logout').waitFor({ state: 'visible' });
 }
 
-test('registering a cutout without dots preserves its colors and transparent background in the shared tank', { timeout: 40_000 }, async t => {
-  const { origin } = await startFixture(t);
+test('registration and editing preserve the cutout and pixelate only the outline on request', { timeout: 40_000 }, async t => {
+  const { origin, api, login } = await startFixture(t);
   const browser = await openBrowser(t);
   const owner = await browser.newPage({ viewport: { width: 390, height: 740 } });
   await signIn(owner, origin, accounts.alice);
@@ -44,6 +44,10 @@ test('registering a cutout without dots preserves its colors and transparent bac
   await owner.locator('#manual-tools summary').click();
   const resolution = owner.getByLabel('도트 해상도');
   const preview = owner.locator('#sprite');
+  const previewPixels = points => preview.evaluate((canvas, coordinates) => {
+    const context = canvas.getContext('2d');
+    return coordinates.map(([x, y]) => [...context.getImageData(x, y, 1, 1).data]);
+  }, points);
   const downloadPreview = async filename => {
     const [download] = await Promise.all([
       owner.waitForEvent('download'), owner.getByRole('button', { name: 'PNG 저장' }).click(),
@@ -53,6 +57,11 @@ test('registering a cutout without dots preserves its colors and transparent bac
     assert.equal((await readFile(await download.path())).toString('base64'), expected);
   };
   await downloadPreview('aquadex-dot.png');
+  await resolution.selectOption({ label: '테두리만', exact: true });
+  await owner.getByRole('heading', { name: '테두리만 픽셀화' }).waitFor();
+  assert.deepEqual(await previewPixels([[0, 0], [3, 3], [20, 20]]),
+    [[0, 0, 0, 0], [45, 120, 210, 255], [43, 117, 203, 255]]);
+  await downloadPreview('aquadex-outline.png');
   await resolution.selectOption({ label: '도트 없음' });
   const water = owner.getByLabel('넣을 수조');
   await water.selectOption('brackish');
@@ -70,13 +79,17 @@ test('registering a cutout without dots preserves its colors and transparent bac
     assert.ok(await owner.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     registrationStyles.push(await resolution.evaluate(selectAppearance));
   }
-  await owner.getByRole('button', { name: '배경 제거', exact: true }).click();
   await owner.waitForFunction(() => document.querySelector('#sprite').width === 352);
-  assert.deepEqual(await preview.evaluate(canvas => {
-    const context = canvas.getContext('2d');
-    return [Array.from(context.getImageData(0, 0, 1, 1).data), Array.from(context.getImageData(10, 10, 1, 1).data)];
-  }), [[0, 0, 0, 0], [43, 117, 203, 255]]);
+  assert.deepEqual(await previewPixels([[0, 0], [10, 10]]), [[0, 0, 0, 0], [43, 117, 203, 255]]);
+  await owner.getByRole('button', { name: '영역 지우기' }).click();
+  const original = owner.locator('#original');
+  const bounds = await original.boundingBox();
+  await original.click({ position: { x: bounds.width / 2, y: bounds.height / 2 } });
+  await owner.waitForFunction(() => document.querySelector('#sprite').getContext('2d').getImageData(176, 101, 1, 1).data[3] === 0);
   await downloadPreview('aquadex-photo.png');
+  await resolution.selectOption('outline');
+  await owner.getByRole('heading', { name: '테두리만 픽셀화' }).waitFor();
+  const outlineWidth = await preview.evaluate(canvas => canvas.width);
 
   await owner.getByRole('button', { name: '표본 정보 입력' }).click();
   await owner.locator('input[name=name]').fill('누끼 표본');
@@ -87,14 +100,14 @@ test('registering a cutout without dots preserves its colors and transparent bac
   const image = owner.locator('#tank-brackish .creature');
   await image.waitFor();
   assert.equal(await image.evaluate(element => getComputedStyle(element).imageRendering), 'auto');
-  assert.equal(await image.evaluate(element => element.naturalWidth), 352);
+  assert.equal(await image.evaluate(element => element.naturalWidth), outlineWidth);
 
   await owner.getByRole('link', { name: '상세 보기', exact: true }).click();
   const edit = owner.getByRole('button', { name: '정보 수정', exact: true });
   const resolutionInEditor = owner.getByLabel('도트 해상도');
   const save = owner.locator('#save-specimen');
   await edit.click();
-  assert.equal(await resolutionInEditor.inputValue(), '0');
+  assert.equal(await resolutionInEditor.inputValue(), 'outline');
   for (const [index, size] of sizes.entries()) {
     await owner.setViewportSize(size);
     assert.deepEqual(await resolutionInEditor.evaluate(selectAppearance), registrationStyles[index]);
@@ -104,6 +117,35 @@ test('registering a cutout without dots preserves its colors and transparent bac
   await owner.locator('#edit-sprite:not([data-sprite-photo])').waitFor();
   await save.click();
   await owner.locator('#specimen-dots:not([data-sprite-photo])').waitFor();
+  await edit.click();
+  await owner.route('**/api/specimens/*/photo', route => route.abort());
+  await resolutionInEditor.selectOption({ label: '도트 없음' });
+  await owner.locator('#edit-sprite[data-sprite-photo]').waitFor();
+  await owner.waitForFunction(async () => {
+    const image = document.querySelector('#edit-sprite');
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return image.naturalWidth === 352 && context.getImageData(176, 101, 1, 1).data[3] === 0
+      && context.getImageData(10, 10, 1, 1).data[3] === 255;
+  });
+  await owner.unroute('**/api/specimens/*/photo');
+  await resolutionInEditor.selectOption('outline');
+  await owner.waitForFunction(width => document.querySelector('#edit-sprite').naturalWidth === width, outlineWidth);
+  await save.click();
+  await owner.locator('#specimen-dots[data-sprite-photo]').waitFor();
+
+  const legacyId = crypto.randomUUID();
+  const originalPng = 'data:image/png;base64,' + source;
+  const prior = await api('specimens', {
+    cookie: await login(accounts.alice), method: 'POST', data: {
+      id: legacyId, tank: 'marine', sprite: originalPng, photo: originalPng, headDirection: 'none', displaySize: 100,
+      details: { name: '이전 표본', scientific: '', taxonomy: [], traits: [] },
+    },
+  });
+  assert.equal(prior.status, 201);
+  await owner.goto(origin + '/specimen.html?from=marine&id=' + legacyId);
   await edit.click();
   const dotSprite = await owner.locator('#edit-sprite').getAttribute('src');
   const dotResolution = await resolutionInEditor.inputValue();
@@ -178,6 +220,7 @@ test('registering a cutout without dots preserves its colors and transparent bac
   const sharedImage = viewer.locator('#tank-brackish .creature');
   await sharedImage.waitFor();
   assert.equal(await sharedImage.evaluate(element => getComputedStyle(element).imageRendering), 'auto');
+  assert.equal(await sharedImage.evaluate(element => element.naturalWidth), outlineWidth);
   await viewer.getByRole('link', { name: '표본 도감' }).click();
   const catalogImage = viewer.getByRole('link', { name: '누끼 표본' }).locator('img');
   assert.equal(await catalogImage.evaluate(element => getComputedStyle(element).imageRendering), 'auto');

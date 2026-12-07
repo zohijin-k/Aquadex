@@ -46,7 +46,8 @@ test('verified email sessions isolate titles, specimens and photos between accou
   assert.equal((await api('aquarium', { cookie: alice, method: 'PUT', data: { title: '앨리스의 수조', owner: accounts.bob.id } })).status, 200);
   assert.equal((await (await api('aquarium', { cookie: bob })).json()).title, '기존 수조');
 
-  const a = { ...specimen('앨리스 표본'), detailPhoto: dataURL(bobPhoto), owner: accounts.bob.id };
+  const a = { ...specimen('앨리스 표본'), detailPhoto: dataURL(bobPhoto), cutout: dataURL(alicePhoto),
+    spriteMode: 'outline', owner: accounts.bob.id };
   const b = specimen('밥 표본', bobPhoto);
   assert.equal((await api('specimens', { cookie: alice, method: 'POST', data: a })).status, 201);
   assert.equal((await api('specimens', { cookie: bob, method: 'POST', data: b })).status, 201);
@@ -54,13 +55,14 @@ test('verified email sessions isolate titles, specimens and photos between accou
   const [record] = await details(alice);
   assert.deepEqual((await details(bob)).map(item => item.id), [b.id]);
   assert.equal(record.id, a.id);
-  const photoPaths = [record.photo, record.details.detailPhoto, ...record.gallery].map(path => path.slice('/api/'.length));
+  const photoPaths = [record.photo, record.details.detailPhoto, record.cutout, ...record.gallery].map(path => path.slice('/api/'.length));
   for (const path of photoPaths) {
     assert.equal((await api(path)).status, 401);
     assert.equal((await api(path, { cookie: bob })).status, 404);
   }
   const path = 'specimens/' + a.id;
-  const update = { ...a, revision: record.revision, details: { ...a.details, name: '수정한 표본' }, gallery: [1] };
+  const update = { ...a, cutout: undefined, spriteMode: undefined, revision: record.revision,
+    details: { ...a.details, name: '수정한 표본' }, gallery: [1] };
   assert.equal((await api(path, { cookie: bob, method: 'PUT', data: update })).status, 404);
   assert.equal((await api(path, { cookie: bob, method: 'DELETE', headers: { 'If-Match': record.revision } })).status, 404);
 
@@ -78,6 +80,9 @@ test('verified email sessions isolate titles, specimens and photos between accou
   assert.equal(updated.details.name, '수정한 표본');
   assert.equal(updated.details.collectionLocation, a.details.collectionLocation);
   assert.equal(updated.gallery.length, 1);
+  assert.equal(updated.spriteMode, 'outline');
+  assert.equal(updated.cutout, record.cutout);
+  assert.deepEqual(Buffer.from(await (await api(photoPaths[2], { cookie: alice })).arrayBuffer()), alicePhoto);
   assert.equal((await api(photoPaths[1], { cookie: alice })).status, 404);
 
   assert.equal((await api('auth/logout', { cookie: alice, method: 'POST' })).status, 200);
@@ -85,6 +90,7 @@ test('verified email sessions isolate titles, specimens and photos between accou
   assert.equal((await api(photoPaths[0], { cookie: newBrowser })).status, 200);
   assert.equal((await api(path, { cookie: newBrowser, method: 'DELETE', headers: { 'If-Match': updated.revision } })).status, 200);
   assert.equal((await api(photoPaths[0], { cookie: newBrowser })).status, 404);
+  assert.equal((await api(photoPaths[2], { cookie: newBrowser })).status, 404);
   assert.deepEqual(await details(newBrowser), []);
   assert.deepEqual((await details(bob)).map(item => item.id), [b.id]);
 });

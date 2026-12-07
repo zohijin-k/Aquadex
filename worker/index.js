@@ -127,7 +127,7 @@ function fields(body, { legacy = false, previous = {} } = {}) {
   const { headDirection, displaySize, spriteMode = previous.spriteMode ?? 'pixel' } = body;
   if (
     !['none', 'left', 'right', 'top', 'bottom'].includes(headDirection) ||
-    !['pixel', 'photo'].includes(spriteMode) ||
+    !['pixel', 'photo', 'outline'].includes(spriteMode) ||
     !Number.isInteger(displaySize) || displaySize < 50 || displaySize > 150
   ) throw new RequestError(400, invalid);
 
@@ -143,10 +143,10 @@ function fields(body, { legacy = false, previous = {} } = {}) {
     typeof scientific !== 'string' || scientific.length > 160 ||
     (!legacy && !name.trim() && !scientific.trim())
   ) throw new RequestError(400, invalid);
-  return JSON.stringify({
+  return {
     displaySize,
     headDirection,
-    ...(spriteMode === 'photo' && { spriteMode }),
+    ...(spriteMode !== 'pixel' && { spriteMode }),
     details: {
       name: name.trim(),
       scientific: scientific.trim(),
@@ -156,7 +156,7 @@ function fields(body, { legacy = false, previous = {} } = {}) {
       collector: collectionText(collector, 80),
       collectionLocation: collectionText(collectionLocation, 160),
     },
-  });
+  };
 }
 
 function scope(db, owner, id) {
@@ -170,12 +170,13 @@ function galleryKeys(row) {
 }
 
 function assignedPhotoKeys(row) {
-  return row && !row.deleted ? new Set([row.original_key, row.detail_key, ...galleryKeys(row)]) : new Set();
+  if (!row || row.deleted) return new Set();
+  return new Set([row.original_key, row.detail_key, JSON.parse(row.metadata).cutoutKey, ...galleryKeys(row)]);
 }
 
 function serialize(row) {
   const photos = '/api/specimens/' + row.id;
-  const { details, displaySize, headDirection, spriteMode } = JSON.parse(row.metadata);
+  const { details, displaySize, headDirection, spriteMode, cutoutKey } = JSON.parse(row.metadata);
   return {
     id: row.id,
     sprite: row.sprite,
@@ -184,6 +185,7 @@ function serialize(row) {
     spriteMode,
     revision: row.revision,
     photo: row.original_key ? photos + '/photo' : null,
+    ...(cutoutKey && { cutout: photos + '/cutout' }),
     gallery: galleryKeys(row).map(key => photos + '/gallery/' + key.split('/').at(-1)),
     details: { ...details, detailPhoto: row.detail_key ? photos + '/detail?rev=' + row.revision : null },
   };
@@ -370,19 +372,21 @@ async function create(request, env, owner, importing) {
   const metadata = fields(body, { legacy });
   const original = legacy && body.photo == null ? null : image(body.photo, maxPhotoBytes);
   const detail = body.detailPhoto == null ? null : image(body.detailPhoto, maxPhotoBytes);
+  const cutout = body.cutout === undefined ? null : image(body.cutout, maxSpriteBytes, true);
   const written = [];
   let saved;
   try {
     const originalKey = await putPhoto(env.BUCKET, original, written);
     const detailKey = await putPhoto(env.BUCKET, detail, written);
+    if (cutout) metadata.cutoutKey = await putPhoto(env.BUCKET, cutout, written);
     saved = await env.DB.prepare(
       'INSERT INTO specimens (owner, id, tank, sprite, metadata, original_key, detail_key, revision, created_at) ' +
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (owner, id) DO NOTHING'
-    ).bind(owner, body.id, body.tank, body.sprite, metadata, originalKey, detailKey, crypto.randomUUID(), Date.now()).run();
+    ).bind(owner, body.id, body.tank, body.sprite, JSON.stringify(metadata), originalKey, detailKey, crypto.randomUUID(), Date.now()).run();
   } catch (error) {
     // A write can succeed even if its reply is lost. Keep anything the row references.
-    const row = await scope(env.DB, owner, body.id).first();
-    await cleanup(env.BUCKET, written.filter(key => key !== row?.original_key && key !== row?.detail_key));
+    const current = assignedPhotoKeys(await scope(env.DB, owner, body.id).first());
+    await cleanup(env.BUCKET, written.filter(key => !current.has(key)));
     throw error;
   }
   if (!saved.meta.changes) await cleanup(env.BUCKET, written);
@@ -391,7 +395,9 @@ async function create(request, env, owner, importing) {
 
 function photoResponse(bucket, row, field) {
   const key = field === 'photo' ? row.original_key
-    : field === 'detail' ? row.detail_key : galleryKeys(row).find(item => item === 'specimen-photos/' + field);
+    : field === 'detail' ? row.detail_key
+      : field === 'cutout' ? JSON.parse(row.metadata).cutoutKey
+        : galleryKeys(row).find(item => item === 'specimen-photos/' + field);
   return storedPhotoResponse(bucket, key);
 }
 
@@ -410,7 +416,9 @@ function verifyRevision(row, revision) {
 async function update(request, env, owner, row) {
   const body = await readBody(request);
   verifyRevision(row, body.revision);
-  const metadata = fields(body, { previous: JSON.parse(row.metadata) });
+  const previousMetadata = JSON.parse(row.metadata);
+  const metadata = fields(body, { previous: previousMetadata });
+  const cutout = body.cutout === undefined ? null : image(body.cutout, maxSpriteBytes, true);
   const previous = galleryKeys(row);
   let photos;
   if (body.gallery !== undefined) {
@@ -433,6 +441,8 @@ async function update(request, env, owner, row) {
   let galleryColumn = row.gallery_keys;
   const revision = crypto.randomUUID();
   try {
+    const cutoutKey = cutout ? await putPhoto(env.BUCKET, cutout, written) : previousMetadata.cutoutKey;
+    if (cutoutKey) metadata.cutoutKey = cutoutKey;
     if (photos) {
       nextGallery = [];
       for (const photo of photos) {
@@ -448,7 +458,7 @@ async function update(request, env, owner, row) {
     saved = await env.DB.prepare(
       'UPDATE specimens SET sprite = ?, metadata = ?, detail_key = ?, gallery_keys = ?, revision = ? ' +
       'WHERE owner = ? AND id = ? AND revision = ? AND deleted = 0'
-    ).bind(body.sprite, metadata, detailKey, galleryColumn, revision, owner, row.id, row.revision).run();
+    ).bind(body.sprite, JSON.stringify(metadata), detailKey, galleryColumn, revision, owner, row.id, row.revision).run();
   } catch (error) {
     const current = assignedPhotoKeys(await scope(env.DB, owner, row.id).first());
     await cleanup(env.BUCKET, written.filter(key => !current.has(key)));
@@ -458,7 +468,7 @@ async function update(request, env, owner, row) {
     await cleanup(env.BUCKET, written);
     throw new RequestError(409, changed);
   }
-  const retained = new Set([row.original_key, detailKey, ...nextGallery]);
+  const retained = new Set([row.original_key, detailKey, metadata.cutoutKey, ...nextGallery]);
   await cleanup(env.BUCKET, [...assignedPhotoKeys(row)].filter(key => !retained.has(key)));
   return json({ id: row.id, revision });
 }
@@ -510,7 +520,7 @@ async function api(request, env, url) {
   }
   if (pathname === '/api/specimens/import' && method === 'POST') return create(request, env, owner, true);
 
-  const match = /^\/api\/specimens\/([^/]+)(?:\/(photo|detail|gallery\/[0-9a-f-]{36}))?$/.exec(pathname);
+  const match = /^\/api\/specimens\/([^/]+)(?:\/(photo|detail|cutout|gallery\/[0-9a-f-]{36}))?$/.exec(pathname);
   if (match && specimenID.test(match[1])) {
     const [, id, field] = match;
     const row = await scope(env.DB, owner, id).first();

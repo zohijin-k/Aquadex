@@ -1,5 +1,5 @@
-import { encodeSprite, findPhotoCutout, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=4b578b8dc3c1';
-import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=d80c25e3674b';
+import { encodeSprite, encodeSpriteImage, findPhotoCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=7daa453b2044';
+import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=73e064f5dfb2';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=e70b055d85ee';
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
 import { segmentPhoto } from './segment-photo.js?v=fb23a1ec1ee9';
@@ -82,7 +82,15 @@ function renderOriginal() {
 }
 
 function threshold() {
+  if (active?.preserveAlpha) return Math.max(1, Math.round((Number(strength.value) - Number(strength.defaultValue)) * 2.55));
   return Math.round(Number(strength.value) * 2.55);
+}
+
+function renderCutout(pixels) {
+  const { photo, confidence, overrides, isolate, preserveDetails, matte, softEdges } = active;
+  return renderSprite(photo, confidence, {
+    threshold: threshold(), overrides, isolate, preserveDetails, matte, softEdges, pixels,
+  });
 }
 
 function syncCutoutControls() {
@@ -104,44 +112,49 @@ function enableCutout(specimen, cutout) {
 function updatePreview() {
   frame = 0;
   if (!active) return;
-  const pixels = Number(pixelSize.value);
-  const photoMode = pixels === 0;
-  spriteTitle.textContent = photoMode ? '등록 미리보기' : '변환된 도트';
-  sprite.setAttribute('aria-label', photoMode ? '등록할 사진 미리보기' : '도트 미리보기');
-  sprite.toggleAttribute('data-sprite-photo', photoMode);
+  const outline = pixelSize.value === 'outline';
+  const pixels = outline ? 0 : Number(pixelSize.value);
+  const placeholder = document.getElementById('sprite-empty');
   let dots;
   let message = '';
   if (active.useCutout) {
     try {
-      dots = renderSprite(active.photo, active.confidence, {
-        threshold: threshold(),
-        overrides: active.overrides,
-        isolate: active.isolate,
-        preserveDetails: active.preserveDetails,
-        pixels,
-      });
+      dots = renderCutout(pixels);
     } catch {
-      active.useCutout = false;
-      syncCutoutControls();
-      message = '배경을 분리하기 어려워 원래 배경을 표시했어요.';
+      if (!outline) {
+        active.useCutout = false;
+        syncCutoutControls();
+        message = '배경을 분리하기 어려워 원래 배경을 표시했어요.';
+      }
     }
   }
-  dots ??= renderPixelPhoto(active.photo, pixels);
+  spriteTitle.textContent = outline ? '테두리만 픽셀화' : pixels === 0 ? '등록 미리보기' : '변환된 도트';
   renderOriginal();
+  if (outline && !dots) {
+    sprite.hidden = true;
+    placeholder.hidden = false;
+    place.disabled = next.disabled = download.disabled = true;
+    setStatus(active.removingBackground ? '배경을 분리하는 중입니다.' : '테두리를 찾기 어려워요. 배경을 제거하거나 윤곽을 보정해 주세요.', !active.removingBackground);
+    return;
+  }
+  if (outline) dots = pixelateOutline(dots);
+
+  dots ??= renderPixelPhoto(active.photo, pixels);
+  sprite.setAttribute('aria-label', outline ? '테두리만 픽셀화한 이미지' : pixels === 0 ? '등록할 사진 미리보기' : '도트 미리보기');
+  sprite.toggleAttribute('data-sprite-photo', pixels === 0);
   sprite.width = dots.width;
   sprite.height = dots.height;
   resultContext.putImageData(dots, 0, 0);
   sprite.hidden = false;
-  document.getElementById('sprite-empty').hidden = true;
+  placeholder.hidden = true;
   place.disabled = next.disabled = download.disabled = saving || Boolean(active.removingBackground);
   setStatus(message || (active.removingBackground ? '배경을 분리하는 중입니다.' : ''));
 }
 
-cutoutToggle.addEventListener('click', async () => {
-  const specimen = active;
+async function separateBackground(specimen) {
   if (!specimen || specimen.removingBackground) return;
   if (specimen.confidence) {
-    specimen.useCutout = !specimen.useCutout;
+    specimen.useCutout = true;
     syncCutoutControls();
     updatePreview();
     return;
@@ -149,24 +162,34 @@ cutoutToggle.addEventListener('click', async () => {
 
   specimen.removingBackground = true;
   syncCutoutControls();
-  place.disabled = next.disabled = download.disabled = true;
-  setStatus('배경을 분리하는 중입니다.');
+  updatePreview();
+  let failed = false;
   try {
     const { photo } = specimen;
-    const cutout = findPhotoCutout(photo) ?? { confidence: await segmentPhoto(photo), isolate: true };
+    const cutout = findPhotoCutout(photo) ?? { confidence: await segmentPhoto(photo), isolate: true, softEdges: true };
     if (active !== specimen) return;
     enableCutout(specimen, cutout);
   } catch {
-    if (active !== specimen) return;
-    setStatus('배경을 분리하기 어려워 원래 배경을 표시했어요.');
+    failed = true;
   } finally {
     if (active === specimen) {
       specimen.removingBackground = false;
       syncCutoutControls();
-      if (specimen.useCutout) updatePreview();
-      else place.disabled = next.disabled = download.disabled = false;
+      updatePreview();
+      if (failed) setStatus('배경을 분리하지 못했어요. 다른 사진으로 다시 시도해 주세요.', true);
     }
   }
+}
+
+cutoutToggle.addEventListener('click', () => {
+  if (!active?.useCutout) {
+    separateBackground(active);
+    return;
+  }
+  if (pixelSize.value === 'outline') pixelSize.value = '0';
+  active.useCutout = false;
+  syncCutoutControls();
+  updatePreview();
 });
 
 function queuePreview() {
@@ -203,7 +226,8 @@ async function convert(file) {
     if (cutout) enableCutout(active, cutout);
     syncCutoutControls();
     editor.hidden = tools.hidden = false;
-    updatePreview();
+    if (pixelSize.value === 'outline' && !active.useCutout) separateBackground(active);
+    else updatePreview();
   } catch (error) {
     if (id === serial) setStatus(error.message || '사진 변환 중 문제가 생겼습니다.', true);
   }
@@ -254,7 +278,10 @@ drop.addEventListener('drop', event => {
   convert(event.dataTransfer.files[0]);
 });
 
-pixelSize.addEventListener('change', queuePreview);
+pixelSize.addEventListener('change', () => {
+  if (pixelSize.value === 'outline' && !active?.useCutout) separateBackground(active);
+  else queuePreview();
+});
 strength.addEventListener('input', queuePreview);
 for (const button of brushes) {
   button.addEventListener('click', () => {
@@ -380,8 +407,8 @@ function showInformation(enabled) {
   photoStep.hidden = enabled;
   registration.hidden = !enabled;
   if (enabled) {
-    registrationDot.toggleAttribute('data-sprite-photo', pixelSize.value === '0');
-    registrationDot.alt = pixelSize.value === '0' ? '등록할 개체 사진' : '등록할 개체의 도트';
+    registrationDot.toggleAttribute('data-sprite-photo', pixelSize.value === '0' || pixelSize.value === 'outline');
+    registrationDot.alt = '등록할 개체 이미지';
     registrationDot.src = registrationSprite();
     showRegistrationSize();
     stepPhoto.removeAttribute('aria-current');
@@ -406,7 +433,7 @@ download.addEventListener('click', () => {
   flushPreview();
   if (download.disabled) return;
   const link = document.createElement('a');
-  link.download = pixelSize.value === '0' ? 'aquadex-photo.png' : 'aquadex-dot.png';
+  link.download = pixelSize.value === 'outline' ? 'aquadex-outline.png' : pixelSize.value === '0' ? 'aquadex-photo.png' : 'aquadex-dot.png';
   link.href = sprite.toDataURL('image/png');
   document.body.append(link);
   link.click();
@@ -456,9 +483,18 @@ registration.addEventListener('submit', async event => {
         return;
       }
     }
+    let cutout;
+    if (active.useCutout) {
+      try {
+        cutout = encodeSpriteImage(renderCutout(0));
+      } catch (error) {
+        if (pixelSize.value === 'outline' || pixelSize.value === '0') throw error;
+      }
+    }
     const { tank, id } = await savePhotoSpecimen(selected, dots, originalPhoto, {
       ...details, detailPhoto, useOriginal, displaySize,
-      spriteMode: pixelSize.value === '0' ? 'photo' : undefined,
+      spriteMode: pixelSize.value === 'outline' ? 'outline' : pixelSize.value === '0' ? 'photo' : undefined,
+      cutout,
     });
     window.location.replace('./?' + new URLSearchParams({ tank, added: id }));
     return;

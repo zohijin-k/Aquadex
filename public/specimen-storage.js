@@ -171,7 +171,7 @@ export async function savePhotoSpecimen(tank, sprite, originalPhoto, details) {
     encodeUpload(details.useOriginal ? null : details.detailPhoto),
   ]);
   const id = crypto.randomUUID();
-  await api('specimens', { method: 'POST', data: { id, tank, ...fields, photo, detailPhoto } });
+  await api('specimens', { method: 'POST', data: { id, tank, ...fields, photo, detailPhoto, cutout: details.cutout } });
   return { tank, id };
 }
 
@@ -181,7 +181,7 @@ export async function updatePhotoSpecimen(record, details, replacementSprite) {
     typeof item === 'number' ? item : encodeUpload(item)));
   return api('specimens/' + record.id, {
     method: 'PUT',
-    data: { ...fields, gallery, revision: record.revision },
+    data: { ...fields, gallery, cutout: details.cutout, revision: record.revision },
   });
 }
 

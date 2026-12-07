@@ -79,6 +79,14 @@ export function encodeSprite(canvas) {
   return encoded;
 }
 
+export function encodeSpriteImage(image) {
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  canvas.getContext('2d').putImageData(image, 0, 0);
+  return encodeSprite(canvas);
+}
+
 export function renderPixelPhoto(photo, pixels) {
   if (pixels === 0) return photo;
   const scale = Math.min(1, pixels / Math.max(photo.width, photo.height));
@@ -110,6 +118,11 @@ export function existingAlpha(photo) {
     solid += Number(alpha > 120);
   }
   return clear >= Math.max(16, opacity.length * .006) && solid > 0 ? opacity : null;
+}
+
+export function renderCutoutDots(photo, pixels) {
+  const confidence = Uint8Array.from({ length: photo.width * photo.height }, (_, index) => photo.data[index * 4 + 3]);
+  return renderSprite(photo, confidence, { threshold: 96, pixels, preserveDetails: true });
 }
 
 export function findPhotoCutout(photo, { darkOnly = false } = {}) {
@@ -171,7 +184,9 @@ function uniformBackground(photo, darkOnly) {
   }
   const enclosed = nearBlack ? removeBlackPockets(mask, width, distance, backgroundNoise, queue) : 0;
   const kept = 1 - (end + enclosed) / mask.length;
-  const matte = nearBlack ? { color, distance, low: fillTolerance, high: Math.max(34, fillTolerance * 2) } : undefined;
+  const matte = nearBlack || !strongHue
+    ? { color, distance, low: fillTolerance, high: nearBlack ? Math.max(34, fillTolerance * 2) : 76 }
+    : undefined;
   return kept >= .012 && kept <= .94 ? { confidence: mask, isolate: true, preserveDetails: nearBlack, matte } : null;
 }
 
@@ -382,5 +397,48 @@ export function renderSprite(photo, confidence, {
     }
   }
   if (!visible) throw new Error('윤곽이 너무 가늘게 잡혔습니다. 더 큰 도트 크기를 선택해 주세요.');
+  return result;
+}
+
+export function pixelateOutline(cutout) {
+  const step = Math.max(2, Math.round(Math.max(cutout.width, cutout.height) / 112));
+  // Pad to complete blocks so even an edge at the tips of an antenna can step outward.
+  const width = Math.ceil((cutout.width + step * 2) / step) * step;
+  const height = Math.ceil((cutout.height + step * 2) / step) * step;
+  const result = new ImageData(width, height);
+  const { data } = result;
+  for (let y = 0; y < cutout.height; y++) {
+    const start = y * cutout.width * 4;
+    data.set(cutout.data.subarray(start, start + cutout.width * 4), ((y + step) * width + step) * 4);
+  }
+
+  for (let top = 0; top < height; top += step) {
+    for (let left = 0; left < width; left += step) {
+      let filled = 0;
+      let alpha = 0;
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+      for (let y = top; y < top + step; y++) {
+        for (let x = left; x < left + step; x++) {
+          const offset = (y * width + x) * 4;
+          const opacity = data[offset + 3];
+          filled += Number(opacity >= 96);
+          alpha += opacity;
+          red += data[offset] * opacity;
+          green += data[offset + 1] * opacity;
+          blue += data[offset + 2] * opacity;
+        }
+      }
+      if (!alpha || filled === step * step) continue;
+      // Keep all fully covered blocks at photo resolution. Only tiles across the silhouette change.
+      const block = filled >= Math.ceil(step * .8)
+        ? [red, green, blue].map(channel => Math.round(channel / alpha / 15) * 15).concat(255)
+        : [0, 0, 0, 0];
+      for (let y = top; y < top + step; y++) {
+        for (let x = left; x < left + step; x++) data.set(block, (y * width + x) * 4);
+      }
+    }
+  }
   return result;
 }
