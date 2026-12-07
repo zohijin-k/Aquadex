@@ -9,6 +9,7 @@ const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');
 const title = document.getElementById('tank-owner-title');
 const plate = document.getElementById('tank-plate-frame');
+const loading = document.getElementById('tank-loading');
 const viewerStatus = document.getElementById('tank-viewer-status');
 const controls = document.getElementById('tank-controls');
 const fullscreenButton = document.getElementById('tank-fullscreen');
@@ -19,7 +20,7 @@ const mineLink = document.getElementById('mine-link');
 const signIn = document.getElementById('tank-sign-in');
 const menu = document.getElementById('tank-menu');
 const menuToggle = menu.querySelector('summary');
-const tankButtons = [...aquarium.querySelectorAll('.tank-selector button')];
+const tankButtons = [...controls.querySelectorAll('.tank-selector button')];
 const arrival = document.getElementById('tank-arrival');
 const arrivalMessage = document.getElementById('arrival-message');
 const arrivalDetails = document.getElementById('arrival-details');
@@ -27,9 +28,7 @@ const initialParams = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
 const isViewer = viewerToken !== null;
 const isPreview = !isViewer && initialParams.get('preview') === 'aquarium';
-controls.hidden = tankView.hidden = plate.hidden = true;
-viewerStatus.textContent = '수조를 불러오는 중이에요.';
-viewerStatus.hidden = false;
+if (isPreview) document.body.classList.remove('online-layout');
 const editorSession = isViewer || isPreview ? null : await readSession().catch(() => null);
 const isEditor = editorSession?.authenticated === true;
 const isExample = !isViewer && !isEditor;
@@ -49,7 +48,6 @@ const { tanks, renderStock, refresh, specimenName } = mountAquarium(aquarium, {
   specimenHref: isEditor ? specimenPhotos.specimenHref : undefined,
 });
 if (!isPreview) {
-  document.body.classList.add('online-layout');
   for (const { scene } of tanks) {
     const background = scene.querySelector('.scene-background');
     scene.style.setProperty('--tank-art', `url("${background.src}")`);
@@ -223,6 +221,7 @@ function showTitle(value) {
 }
 
 function showStock(stock) {
+  loading.remove();
   viewerStatus.hidden = true;
   controls.hidden = tankView.hidden = plate.hidden = false;
   signIn.hidden = !isExample;
@@ -234,6 +233,7 @@ function showLoadError(message) {
   specimenPhotos.sync();
   researcherProfile.close();
   renderStock(makeInitialStock());
+  loading.remove();
   controls.hidden = tankView.hidden = plate.hidden = true;
   viewerStatus.textContent = message;
   viewerStatus.hidden = false;

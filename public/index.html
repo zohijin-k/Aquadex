@@ -8,13 +8,25 @@
   <meta name="theme-color" content="#e1e5e4">
   <title>아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=05f76a304508">
-  <link rel="stylesheet" href="viewer.css?v=2b9498f5d257">
-  <script type="module" src="aquarium.js?v=c09a1cebe59e"></script>
+  <link rel="stylesheet" href="viewer.css?v=d2c68cd8c1e3">
+  <script type="module" src="aquarium.js?v=e150b80a2ee5"></script>
 </head>
-<body class="tank-page">
+<body class="tank-page online-layout">
   <main class="aquarium" aria-label="아쿠아덱스 (Aquadex)">
-    <p id="tank-viewer-status" class="tank-viewer-status" role="status" hidden></p>
-    <div class="controls" id="tank-controls">
+    <p id="tank-viewer-status" class="tank-viewer-status" role="status">수조를 불러오는 중이에요.</p>
+    <div id="tank-loading" class="tank-loading" aria-hidden="true">
+      <div class="controls">
+        <div class="tank-selector"><span></span><span></span><span></span></div>
+        <div class="tank-actions">
+          <span class="pixel-icon-button"></span>
+          <span class="pixel-icon-button"></span>
+          <span class="pixel-icon-button"></span>
+        </div>
+      </div>
+      <div class="tank-view"><div class="scene"></div></div>
+      <div class="tank-plate-frame"><span class="aquadex-plate"></span></div>
+    </div>
+    <div class="controls" id="tank-controls" hidden>
       <div class="tank-selector" role="group" aria-label="수조 전환">
         <button type="button" data-tank="freshwater" data-water="freshwater" aria-controls="tank-freshwater" aria-pressed="true"><span class="water-dot" aria-hidden="true"></span>담수</button>
         <button type="button" data-tank="brackish" data-water="brackish" aria-controls="tank-brackish" aria-pressed="false"><span class="water-dot" aria-hidden="true"></span>기수</button>
@@ -36,7 +48,7 @@
       </div>
     </div>
 
-    <div class="tank-view" id="tank-view">
+    <div class="tank-view" id="tank-view" hidden>
       <div id="tank-freshwater" role="region" class="scene scene-freshwater" aria-label="담수 수조" tabindex="0">
         <img class="scene-background" src="assets/freshwater.webp?v=724a7096a563" alt="수초와 자갈이 있는 담수 저수지의 도트 수조" width="1536" height="1024" fetchpriority="high">
       </div>
@@ -61,7 +73,7 @@
         <span class="bubble" style="--x:95%; --size:10px; --drift:-10px; --time:11.4s; --delay:-1.3s"></span>
       </div>
     </div>
-    <footer class="tank-plate-frame" id="tank-plate-frame">
+    <footer class="tank-plate-frame" id="tank-plate-frame" hidden>
       <h1 class="aquadex-plate" id="tank-owner-title" dir="auto">My Aquadex</h1>
     </footer>
     <a id="tank-sign-in" class="tank-sign-in" href="mine.html" hidden>편집자 로그인</a>

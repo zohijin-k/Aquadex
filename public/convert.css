@@ -116,7 +116,6 @@
 }
 .manual-tools summary { cursor: pointer; color: var(--ink); font-weight: 700; }
 .manual-tools .editor-options { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; }
-.editor-options label { display: flex; align-items: center; gap: 8px; font-size: .9rem; font-weight: 660; }
 .manual-tools p { margin: 8px 0; color: var(--muted); font-size: .9rem; }
 #cutout-controls .strength-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; }
 #edge-strength { width: min(150px, 40vw); accent-color: var(--accent); }
@@ -136,36 +135,6 @@
   font-weight: 400;
   line-height: 1.45;
 }
-.converter-select { position: relative; display: inline-grid; }
-.converter-select::after {
-  position: absolute;
-  inset-block-start: calc(50% - 5px);
-  inset-inline-end: 13px;
-  width: 7px;
-  height: 7px;
-  border: solid var(--ink);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
-  pointer-events: none;
-  content: "";
-}
-.converter-select select {
-  appearance: none;
-  min-inline-size: 7rem;
-  min-height: 44px;
-  padding: 6px 32px 6px 12px;
-  border: 1px solid var(--ink);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
-  font-size: 1rem;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-.converter-select select:enabled:hover { background: #e6efef; }
-.converter-select select:focus-visible { outline: 2px solid #287b80; outline-offset: -2px; }
-.converter-select select:disabled { cursor: default; opacity: .65; }
 .registration {
   --label-gap: 8px;
   --field-gap: 16px;

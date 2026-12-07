@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#e1e5e4">
   <title>개체 추가 · 아쿠아덱스 (Aquadex)</title>
   <link rel="stylesheet" href="style.css?v=ee3c1485be25">
-  <link rel="stylesheet" href="lab.css?v=216b5aa56673">
-  <link rel="stylesheet" href="convert.css?v=fb3cbc509530">
+  <link rel="stylesheet" href="lab.css?v=043121181771">
+  <link rel="stylesheet" href="convert.css?v=6bf1c8b9f12d">
   <script type="module" src="convert.js?v=ab14da16554c"></script>
 </head>
 <body class="lab-page atlas-page">
@@ -27,7 +27,7 @@
       <div class="photo-toolbar">
         <div class="tank-picker">
           <label for="target-tank">넣을 수조</label>
-          <span class="converter-select">
+          <span class="lab-select">
             <select id="target-tank">
               <option value="freshwater">담수</option>
               <option value="brackish">기수</option>
@@ -67,8 +67,8 @@
       <details id="manual-tools" class="manual-tools" hidden>
         <summary>도트 다듬기</summary>
         <div class="editor-options" id="editor-options" hidden>
-          <label>도트 해상도
-            <span class="converter-select">
+          <label class="lab-select-label">도트 해상도
+            <span class="lab-select">
               <select id="pixel-size">
                 <option value="96">96 px</option>
                 <option value="128" selected>128 px</option>

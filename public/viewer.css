@@ -1,6 +1,56 @@
 .catalog-water-filter,
 .catalog-stock-empty { display: none; }
 
+.tank-loading { display: contents; }
+.tank-page .aquarium:has(.tank-loading) .tank-viewer-status {
+  grid-area: view;
+  place-self: center;
+  z-index: 5;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid #a6bfc4;
+  border-radius: 6px;
+  background: #eaf2f3;
+  color: #35494b;
+  font-size: .9rem;
+}
+.tank-loading :is(.tank-selector, .tank-view, .tank-plate-frame, .tank-actions) {
+  --tank-frame-color: #9cacae;
+}
+.tank-loading .tank-selector { border-color: var(--tank-frame-color); background: #d4dfdf; }
+.tank-loading .tank-selector span {
+  display: grid;
+  place-items: center;
+  width: 75px;
+  min-height: 35px;
+}
+.tank-loading .tank-selector span::before,
+.tank-loading .tank-actions span::before {
+  width: 60%;
+  height: 9px;
+  border-radius: 2px;
+  background: #b6c6c9;
+  content: "";
+}
+.tank-loading .tank-actions .pixel-icon-button { display: grid; place-items: center; }
+.tank-loading .tank-actions span::before { width: 16px; height: 12px; }
+.tank-loading .scene { background: #cadcdf; }
+.tank-loading .tank-plate-frame { background: var(--tank-frame-color); }
+.tank-loading .tank-plate-frame::after { background: #889b9d; }
+.tank-loading .aquadex-plate { width: 88px; min-height: 18px; border-color: #aabbbf; background: #b6c6c9; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tank-loading .scene {
+    background-image: linear-gradient(105deg, transparent 38%, #edf5f6a6 49%, transparent 60%);
+    background-size: 220% 100%;
+    animation: tank-loading-sweep 2s ease-in-out infinite;
+  }
+}
+@keyframes tank-loading-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
 .online-layout .researcher-profile {
   position: fixed;
   inset: var(--researcher-center-y, 50%) auto auto var(--researcher-center-x, 50%);
@@ -46,6 +96,10 @@
     padding-bottom: 8px;
   }
   .online-layout .tank-selector { margin: 0; }
+  .online-layout .tank-loading .tank-selector span {
+    width: calc(14px + 1.75rem + clamp(8px, 3vw, 20px));
+    min-height: 40px;
+  }
   .online-layout .tank-selector button {
     gap: 4px;
     min-height: 40px;
@@ -120,6 +174,7 @@
 }
 
 @media (max-width: 350px) {
+  .online-layout .tank-loading .tank-selector span { width: calc(19px + 1.625rem); }
   .online-layout .tank-selector button { gap: 3px; padding-inline: 3px; font-size: .8125rem; }
 }
 

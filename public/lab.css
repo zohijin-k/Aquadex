@@ -17,6 +17,37 @@
 .lab-page a { color: var(--accent); text-underline-offset: .18em; }
 .lab-page a:hover { color: var(--ink); }
 .lab-page :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.lab-select-label { display: flex; align-items: center; gap: 8px; font-size: .9rem; font-weight: 660; }
+.lab-select { position: relative; display: inline-grid; }
+.lab-select::after {
+  position: absolute;
+  inset-block-start: calc(50% - 5px);
+  inset-inline-end: 13px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+  content: "";
+}
+.lab-select select {
+  appearance: none;
+  min-inline-size: 7rem;
+  min-height: 44px;
+  padding: 6px 32px 6px 12px;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: #f4f6f5;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.lab-select select:enabled:hover { background: #e6efef; }
+.lab-select select:focus-visible { outline: 2px solid #287b80; outline-offset: -2px; }
+.lab-select select:disabled { cursor: default; opacity: .65; }
 .lab-header a { font-size: .92rem; }
 .lab-header a:not(.action-link) { padding-block: 7px; }
 .lab-header .action-link { min-height: 37px; }

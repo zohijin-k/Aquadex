@@ -56,10 +56,19 @@ test('registering a cutout without dots preserves its colors and transparent bac
   await resolution.selectOption({ label: '도트 없음' });
   const water = owner.getByLabel('넣을 수조');
   await water.selectOption('brackish');
-  for (const size of [{ width: 390, height: 740 }, { width: 1440, height: 900 }]) {
+  const sizes = [{ width: 390, height: 740 }, { width: 1440, height: 900 }];
+  const selectAppearance = select => {
+    const style = getComputedStyle(select);
+    const arrow = getComputedStyle(select.parentElement, '::after');
+    return [style.width, style.height, style.font, style.padding, style.border, style.borderRadius,
+      style.backgroundColor, arrow.insetInlineEnd, arrow.borderWidth];
+  };
+  const registrationStyles = [];
+  for (const size of sizes) {
     await owner.setViewportSize(size);
     assert.equal((await water.boundingBox()).height, (await resolution.boundingBox()).height);
     assert.ok(await owner.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+    registrationStyles.push(await resolution.evaluate(selectAppearance));
   }
   await owner.getByRole('button', { name: '배경 제거', exact: true }).click();
   await owner.waitForFunction(() => document.querySelector('#sprite').width === 352);
@@ -82,10 +91,15 @@ test('registering a cutout without dots preserves its colors and transparent bac
 
   await owner.getByRole('link', { name: '상세 보기', exact: true }).click();
   const edit = owner.getByRole('button', { name: '정보 수정', exact: true });
-  const resolutionInEditor = owner.locator('#edit-dot-resolution');
+  const resolutionInEditor = owner.getByLabel('도트 해상도');
   const save = owner.locator('#save-specimen');
   await edit.click();
   assert.equal(await resolutionInEditor.inputValue(), '0');
+  for (const [index, size] of sizes.entries()) {
+    await owner.setViewportSize(size);
+    assert.deepEqual(await resolutionInEditor.evaluate(selectAppearance), registrationStyles[index]);
+    assert.ok(await owner.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
+  }
   await resolutionInEditor.selectOption('128');
   await owner.locator('#edit-sprite:not([data-sprite-photo])').waitFor();
   await save.click();
@@ -514,6 +528,47 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.getByRole('button', { name: '로그인', exact: true }).waitFor();
   assert.equal(await owner.locator('#mine-aquarium').isVisible(), false);
   assert.equal(await researcherCard.isVisible(), false);
+});
+
+test('the aquarium skeleton holds the tank space until stock loads or sharing fails', { timeout: 20_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const skeleton = page.locator('#tank-loading .tank-view');
+  const tank = page.locator('#tank-view');
+  const status = page.locator('#tank-viewer-status');
+
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 740 }]) {
+    const stockReady = Promise.withResolvers();
+    await page.route(origin + '/api/viewer', async route => {
+      await stockReady.promise;
+      await route.fulfill({ json: {
+        stock: { freshwater: [], brackish: [], marine: [] },
+        researcher: { name: '테스트 연구자' },
+      } });
+    }, { times: 1 });
+    await page.setViewportSize(viewport);
+    await page.goto(origin + '/?tank=' + (viewport.width === 320 ? 'brackish' : 'freshwater') + '#view=' + 'a'.repeat(32));
+    await skeleton.waitFor();
+    assert.equal(await status.textContent(), '수조를 불러오는 중이에요.');
+    assert.equal(await tank.isVisible(), false);
+    assert.equal(await page.getByRole('button', { name: '수조 전체화면' }).isVisible(), false);
+    assert.equal(await skeleton.locator('.scene').evaluate(scene => getComputedStyle(scene).animationName), 'none');
+    const placeholder = await skeleton.boundingBox();
+    stockReady.resolve();
+    await tank.waitFor();
+    const rendered = await tank.boundingBox();
+    assert.equal(rendered.width, placeholder.width);
+    assert.equal(rendered.height, placeholder.height);
+    assert.ok(Math.abs(rendered.y - placeholder.y) <= 1);
+    assert.equal(await skeleton.isVisible(), false);
+    assert.equal(await status.isVisible(), false);
+  }
+
+  await page.goto(origin + '/?tank=marine#view=invalid');
+  await page.getByText('공유 링크를 사용할 수 없어요.').waitFor();
+  assert.equal(await skeleton.isVisible(), false);
+  assert.equal(await tank.isVisible(), false);
 });
 
 test('shared aquarium photos fit the dialog across photo shapes and viewport sizes', { timeout: 30_000 }, async t => {
