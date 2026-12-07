@@ -167,8 +167,9 @@ function wholeSpecimen(solid, backdrop, width) {
 // On a plain dark backdrop a see-through part of the specimen, such as the plates on a glass shrimp's
 // head, is as dark as the backdrop behind it, and so is backdrop caught between the legs where the
 // colour cutout did not reach. Cut out and put in a bright tank, either is a patch of black. A broad
-// patch that dark is let through as far as it is dark, if it opens onto the backdrop or is too large
-// to be an eye. Feelers and legs are too thin to count, however dim.
+// patch that dark is let through as far as it is dark, if most of it is truly the backdrop's black and
+// it opens onto the backdrop or is too large to be an eye. Feelers and legs are too thin to count,
+// however dim, and the dark shell of a crayfish is dim all over but seldom that black.
 function seeThrough(photo, confidence, colours, backdrop) {
   const { width, height, data } = photo;
   const count = confidence.length;
@@ -213,17 +214,21 @@ function seeThrough(photo, confidence, colours, backdrop) {
     queue[0] = start;
     let tail = 1;
     let open = false;
+    let black = 0;
     for (let head = 0; head < tail; head++) {
       const index = queue[head];
       const x = index % width;
       open ||= beside[index] === 1;
+      black += Number(lift(index) <= low + 10);
       for (const next of [x > 0 ? index - 1 : -1, x + 1 < width ? index + 1 : -1, index - width, index + width]) {
         if (next < 0 || next >= count || !dim[next] || !wide[next] || seen[next]) continue;
         seen[next] = 1;
         queue[tail++] = next;
       }
     }
-    if (!open && tail < count * .0015) continue;
+    // A dark shell is lit, however dimly, and only its creases are as black as the backdrop. Glass and
+    // caught backdrop are that black through most of the patch.
+    if (black < tail / 2 || !open && tail < count * .0015) continue;
     patches.push(queue.slice(0, tail));
     through += tail;
   }

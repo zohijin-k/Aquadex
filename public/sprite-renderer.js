@@ -1,4 +1,4 @@
-import { spread } from './matte.js?v=25eedd309a1f';
+import { spread } from './matte.js?v=fc1dfd4ef4e0';
 
 function lightness(red, green, blue) {
   return .213 * red + .715 * green + .072 * blue;
@@ -616,8 +616,8 @@ export function pixelateOutline(cutout) {
 
 // Turn a cutout into an inked drawing: paint the photo into calm patches that keep its edges, add light
 // and shade from the larger forms, then ink the silhouette and the strongest inner edges. A limb too thin
-// to hold the outline inside its edge is inked around it, so a leg reads as clearly as the shell at tank
-// size. Every colour and line comes from the photo.
+// to hold the outline inside its edge gets part of it outside, never more ink than half its thickness,
+// and a feeler becomes a single dark stroke. Every colour and line comes from the photo.
 export function illustrateCutout(cutout, maxEdge = 480) {
   // A slender subject with long feelers fills little of its frame, and at the usual size its body would be
   // a few pixels wide. Draw it larger, until the body is about as thick as a crab's would be.
@@ -630,7 +630,7 @@ export function illustrateCutout(cutout, maxEdge = 480) {
   const height = Math.max(1, Math.round(cutout.height * scale));
   // Sizes below are tuned at 240 px and grow with the drawing, but stay in proportion to a slender body.
   const unit = Math.max(1, Math.min(Math.max(width, height) / 240, body * scale / 23));
-  // The outline is as heavy on a leg as on the shell. A leg has no room for it inside, so the rest is
+  // The outline keeps its weight on a slender body. A leg has no room for all of it inside, so some is
   // drawn around the leg, and the drawing keeps a margin for that.
   const rimLimit = Math.max(2, Math.round(2 * unit));
   const outside = Math.ceil(rimLimit / 2);
@@ -681,8 +681,10 @@ export function illustrateCutout(cutout, maxEdge = 480) {
   // Inside the subject the outline takes a third of the local thickness, up to a weight that still reads
   // at tank size. What is missing from that weight on a slender part is inked outside its edge instead.
   const rim = index => Math.min(rimLimit, Math.max(Number(thickness[index] >= 3), Math.floor(thickness[index] / 3)));
-  // A hair gets a single pixel on each side, or a fringe of hairs would close up into a band of ink.
-  const ink = strokeAround(solid, width, height, index => Math.min(thickness[index] <= 2 ? 1 : outside, rimLimit - rim(index)));
+  // Ink never outweighs the limb it is on: with what lies inside, it stays within half the limb's thickness.
+  // A feeler or a hair gets none, or a fringe of hairs would close up into a band of ink.
+  const ink = strokeAround(solid, width, height, index =>
+    Math.min(outside, rimLimit - rim(index), (thickness[index] >> 1) - rim(index)));
 
   // Inner lines where the painted lightness changes sharply, such as joints, eyes and segment borders.
   const lines = new Uint8Array(count);
