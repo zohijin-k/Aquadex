@@ -1,4 +1,4 @@
-import { speciesCatalog, tankNames } from './specimen-catalog.js?v=d74577760815';
+import { speciesCatalog, tankNames } from './specimen-catalog.js?v=58c76493f52a';
 
 export function previewSpecimenHref(record, tank, returnTo) {
   const params = new URLSearchParams({ from: tank, id: record.id, preview: 'catalog' });
@@ -12,6 +12,7 @@ export function previewStock(count, { numbered = false } = {}) {
     const examples = entries.filter(([, species]) => species.water === tank).map(([species, entry], index) => ({
       species,
       sprite: 'assets/specimens/' + species + '.png',
+      spriteMode: entry.spriteMode,
       displaySize: [100, 86, 94][index % 3],
       details: { name: entry.name, scientific: entry.scientific },
     }));

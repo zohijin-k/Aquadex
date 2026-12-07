@@ -1,8 +1,8 @@
-import { mountAquarium } from './aquarium-live.js?v=1cf4f391a3c7';
-import { speciesCatalog, tankNames } from './specimen-catalog.js?v=d74577760815';
-import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=dbfc8252a12c';
-import { previewSpecimenHref, previewStock } from './specimen-preview.js?v=b176f3f365c1';
-import { viewerSpecimenHref } from './viewer-photos.js?v=aa9f5bc6a17e';
+import { mountAquarium } from './aquarium-live.js?v=2aaeed81bb43';
+import { speciesCatalog, tankNames } from './specimen-catalog.js?v=58c76493f52a';
+import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=e74427140d67';
+import { previewSpecimenHref, previewStock } from './specimen-preview.js?v=b11b0138acff';
+import { viewerSpecimenHref } from './viewer-photos.js?v=3c2776b68637';
 
 const params = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');

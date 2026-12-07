@@ -17,7 +17,7 @@
 
 <!-- 소유자가 발급한 실제 수조 공유 링크를 여기에 추가합니다. -->
 
-![담수·기수·해수 수조를 전환하며 도트 개체가 헤엄치는 Aquadex 화면](docs/screenshots/aquadex-motion.gif)
+![담수·기수·해수 수조를 전환하며 도트 게와 일러스트 새우가 헤엄치는 Aquadex 화면](docs/screenshots/aquadex-motion.gif)
 
 ## 표본을 기록하는 방법
 
@@ -120,11 +120,11 @@ AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 
 ### 예시 표본 이미지
 
-예시 수조와 표본 도감의 도트 12종(담수 5, 기수 3, 해수 4)은 각 표본 카드에 연결된 공개 사진을 이 앱의 **개체 추가** 화면에서 변환한 결과입니다. 사진을 표본 주변으로 자른 뒤 배경 제거와 160 px 도트 변환을 적용했고, 자동 배경 제거가 어려운 사진은 같은 화면의 배경 제거 강도와 영역 복원·지우기로 보정했습니다. 원본 사진에 없는 형태를 그리거나 다른 도구로 만든 이미지는 사용하지 않았습니다.
+예시 수조와 표본 도감의 12종(담수 5, 기수 3, 해수 4)은 각 표본 카드에 연결된 공개 사진을 이 앱의 **개체 추가** 화면에서 변환한 결과입니다. 사진을 표본 주변으로 자른 뒤 배경을 제거하고, 새우 5종은 일러스트로, 게 6종과 징거미새우는 160 px 도트로 변환했습니다. 징거미새우는 바위 위에서 찍은 사진이라 윤곽을 선으로 그리기 어려워 도트로 두었습니다. 자동 배경 제거가 어려운 사진은 같은 화면의 배경 제거 강도와 영역 복원·지우기로 보정했습니다. 원본 사진에 없는 형태를 그리거나 다른 도구로 만든 이미지는 사용하지 않았습니다.
 
 | 수조 | 표본 | 원본 사진 | 라이선스 | 변환할 때 한 보정 |
 | :--- | :--- | :--- | :--- | :--- |
-| 담수 | 줄새우 | [Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6) | CC BY | C 개체만 잘라 변환하고 90° 회전 |
+| 담수 | 줄새우 | [Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6) | CC BY | C 개체만 잘라 배경 제거 강도를 높여 변환하고 90° 회전 |
 | 담수 | 징거미새우 | [OpenCage](https://commons.wikimedia.org/wiki/File:Macrobrachium_nipponense_by_OpenCage.jpg) | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) | 반투명한 몸통을 영역 복원, 뒤쪽 바위를 영역 지우기 |
 | 담수 | 일본민물게 | [heikindai_87 · iNaturalist](https://commons.wikimedia.org/wiki/File:Geothelphusa_dehaani_121458431.jpg) | CC0 | 자르기만 적용 |
 | 담수 | 동남참게 | [국립해양생물자원관 · MABIK CR00248228](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000006230) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
@@ -137,4 +137,4 @@ AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 | 해수 | 넓적뿔꼬마새우 | [국립해양생물자원관 · MABIK CR00248060](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000009307) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |
 | 해수 | 큰손딱총새우 | [국립해양생물자원관 · MABIK CR00248315](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000000662) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변을 자르고 머리가 왼쪽을 향하도록 좌우 반전 |
 
-MABIK 자원번호가 있는 8종의 사진은 [MBRIS](https://www.mbris.kr) 종 정보에 공개된 국립해양생물자원관 소장 표본 사진입니다. 표의 자원번호로 [MBRIS 자원검색](https://www.mbris.kr/pub/parcel/search/parcelSearch.do)에서 같은 표본을 찾을 수 있습니다. 새뱅이는 파리 자연사박물관(MNHN) 소장 표본 사진입니다. CC BY-SA 사진에서 만든 도트는 원본 사진과 같은 라이선스를 따릅니다. 상세 수정 캡처의 칠게 사진은 썸네일로 표시했습니다.
+MABIK 자원번호가 있는 8종의 사진은 [MBRIS](https://www.mbris.kr) 종 정보에 공개된 국립해양생물자원관 소장 표본 사진입니다. 표의 자원번호로 [MBRIS 자원검색](https://www.mbris.kr/pub/parcel/search/parcelSearch.do)에서 같은 표본을 찾을 수 있습니다. 새뱅이는 파리 자연사박물관(MNHN) 소장 표본 사진입니다. CC BY-SA 사진에서 만든 이미지는 원본 사진과 같은 라이선스를 따릅니다. 상세 수정 캡처의 칠게 사진은 썸네일로 표시했습니다.
