@@ -84,6 +84,32 @@ test('registration and editing preserve the cutout and pixelate only the outline
   assert.deepEqual(drawing.centre, drawing.nearCentre);
   assert.ok(drawing.centre[2] > drawing.centre[0] + 60 && drawing.centre[3] === 255);
   await downloadPreview('aquadex-illustration.png');
+  // 가는 다리는 안쪽에 윤곽선을 둘 자리가 없어 바깥쪽에도 잉크를 두르고, 넓게 비쳐 보이는 곳은 그리지 않습니다.
+  const limb = await owner.evaluate(async () => {
+    const { illustrateCutout } = await import('./sprite-renderer.js');
+    const cutout = new ImageData(240, 160);
+    const paint = (left, top, right, bottom, alpha) => {
+      for (let y = top; y < bottom; y++) {
+        for (let x = left; x < right; x++) cutout.data.set([200, 120, 60, alpha], (y * 240 + x) * 4);
+      }
+    };
+    paint(40, 40, 140, 120, 255);
+    paint(140, 77, 230, 83, 255);
+    paint(70, 60, 100, 90, 70);
+    const { data, width, height } = illustrateCutout(cutout);
+    const column = Math.round(width * 190 / 240);
+    let inked = 0;
+    let coloured = 0;
+    for (let y = 0; y < height; y++) {
+      const offset = (y * width + column) * 4;
+      if (!data[offset + 3]) continue;
+      if (data[offset] === 32 && data[offset + 1] === 27 && data[offset + 2] === 25) inked++;
+      else coloured++;
+    }
+    return { inked, coloured, veil: data[(Math.round(height * 75 / 160) * width + Math.round(width * 85 / 240)) * 4 + 3] };
+  });
+  assert.ok(limb.inked >= 4 && limb.coloured >= 2, JSON.stringify(limb));
+  assert.equal(limb.veil, 0);
   await resolution.selectOption({ label: '도트 없음' });
   const water = owner.getByLabel('넣을 수조');
   await water.selectOption('brackish');

@@ -1,4 +1,4 @@
-import { spread } from './matte.js?v=a743e644c2bf';
+import { spread } from './matte.js?v=25eedd309a1f';
 
 function lightness(red, green, blue) {
   return .213 * red + .715 * green + .072 * blue;
@@ -615,8 +615,9 @@ export function pixelateOutline(cutout) {
 }
 
 // Turn a cutout into an inked drawing: paint the photo into calm patches that keep its edges, add light
-// and shade from the larger forms, then ink the silhouette and the strongest inner edges. Limbs too thin
-// to hold an outline become single dark strokes. Every colour and line comes from the photo.
+// and shade from the larger forms, then ink the silhouette and the strongest inner edges. A limb too thin
+// to hold the outline inside its edge is inked around it, so a leg reads as clearly as the shell at tank
+// size. Every colour and line comes from the photo.
 export function illustrateCutout(cutout, maxEdge = 480) {
   // A slender subject with long feelers fills little of its frame, and at the usual size its body would be
   // a few pixels wide. Draw it larger, until the body is about as thick as a crab's would be.
@@ -627,18 +628,28 @@ export function illustrateCutout(cutout, maxEdge = 480) {
   const scale = Math.max(Math.min(1, maxEdge / longest), Math.min(1.5, maxEdge * 2 / longest, 46 / Math.max(1, body)));
   const width = Math.max(1, Math.round(cutout.width * scale));
   const height = Math.max(1, Math.round(cutout.height * scale));
+  // Sizes below are tuned at 240 px and grow with the drawing, but stay in proportion to a slender body.
+  const unit = Math.max(1, Math.min(Math.max(width, height) / 240, body * scale / 23));
+  // The outline is as heavy on a leg as on the shell. A leg has no room for it inside, so the rest is
+  // drawn around the leg, and the drawing keeps a margin for that.
+  const rimLimit = Math.max(2, Math.round(2 * unit));
+  const outside = Math.ceil(rimLimit / 2);
+  const margin = Math.min(outside + 1, Math.floor((Math.min(width, height) - 1) / 2));
   const source = new OffscreenCanvas(cutout.width, cutout.height);
   source.getContext('2d').putImageData(cutout, 0, 0);
   const context = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
   context.imageSmoothingQuality = 'high';
-  context.drawImage(source, 0, 0, width, height);
+  context.drawImage(source, margin, margin, width - 2 * margin, height - 2 * margin);
   const image = context.getImageData(0, 0, width, height);
   const { data } = image;
   const count = width * height;
-  // Sizes below are tuned at 240 px and grow with the drawing, but stay in proportion to a slender body.
-  const unit = Math.max(1, Math.min(Math.max(width, height) / 240, body * scale / 23));
   const solid = new Uint8Array(count);
   for (let index = 0; index < count; index++) solid[index] = Number(data[index * 4 + 3] >= 24);
+  // A feeler may be faint in the cutout and is still drawn. A broad faint patch is the tank showing through
+  // the subject, as between the plates of a glass shrimp's head; inked, it would be a blot.
+  const faint = Uint8Array.from(solid, (value, index) => Number(value && data[index * 4 + 3] < 128));
+  const veil = spread(spread(faint, width, height, 2, false), width, height, 2);
+  for (let index = 0; index < count; index++) solid[index] &&= Number(!faint[index] || !veil[index]);
   let area = solid.reduce((sum, value) => sum + value, 0);
   if (!area) throw new Error('No subject');
   // Crumbs split off from the subject would turn into blots of ink, so leave them out of the drawing.
@@ -667,11 +678,11 @@ export function illustrateCutout(cutout, maxEdge = 480) {
   // How far each pixel sits inside the subject, and how thick the subject is around it.
   const depth = edgeDepth(solid, width, height);
   const thickness = spreadMax(depth, width, height, Math.round(2 * unit) + 2);
-  // The outline is a third of the local thickness, up to a weight that still reads at tank size.
-  // On a slender subject that weight would swallow the legs, so the outline thins with the body's share of the frame.
-  const weight = Math.max(.5, Math.min(1, body * scale / Math.max(width, height) / .09));
-  const rimLimit = Math.max(1, Math.round(2 * unit * weight));
-  const rim = index => Math.min(rimLimit, Math.max(Number(thickness[index] >= 3), Math.floor(thickness[index] * weight / 3)));
+  // Inside the subject the outline takes a third of the local thickness, up to a weight that still reads
+  // at tank size. What is missing from that weight on a slender part is inked outside its edge instead.
+  const rim = index => Math.min(rimLimit, Math.max(Number(thickness[index] >= 3), Math.floor(thickness[index] / 3)));
+  // A hair gets a single pixel on each side, or a fringe of hairs would close up into a band of ink.
+  const ink = strokeAround(solid, width, height, index => Math.min(thickness[index] <= 2 ? 1 : outside, rimLimit - rim(index)));
 
   // Inner lines where the painted lightness changes sharply, such as joints, eyes and segment borders.
   const lines = new Uint8Array(count);
@@ -715,7 +726,7 @@ export function illustrateCutout(cutout, maxEdge = 480) {
   for (let index = 0; index < count; index++) {
     const offset = index * 4;
     if (!solid[index]) {
-      data[offset + 3] = 0;
+      data.set(ink[index] ? [32, 27, 25, 255] : [0, 0, 0, 0], offset);
       continue;
     }
     let color = [data[offset], data[offset + 1], data[offset + 2]];
@@ -741,6 +752,40 @@ export function illustrateCutout(cutout, maxEdge = 480) {
     data[offset + 3] = 255;
   }
   return image;
+}
+
+function strokeAround(solid, width, height, reach) {
+  // The pixels outside the subject that lie within `reach(index)` of an edge pixel `index`. Each edge pixel
+  // carries its reach in half pixels; a step sideways costs two and a diagonal step three, so corners stay round.
+  const left = new Uint8Array(solid.length);
+  let most = 0;
+  for (let index = 0; index < solid.length; index++) {
+    if (!solid[index]) continue;
+    const x = index % width;
+    const edge = !x || x === width - 1 || index < width || index >= solid.length - width
+      || !solid[index - 1] || !solid[index + 1] || !solid[index - width] || !solid[index + width];
+    if (!edge) continue;
+    left[index] = Math.max(0, reach(index)) * 2 + 1;
+    most = Math.max(most, left[index]);
+  }
+  const visit = index => {
+    if (solid[index]) return;
+    const x = index % width;
+    let best = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const neighbor = index + dy * width + dx;
+        if (x + dx < 0 || x + dx >= width || neighbor < 0 || neighbor >= solid.length) continue;
+        best = Math.max(best, left[neighbor] - (dx && dy ? 3 : 2));
+      }
+    }
+    if (best > left[index]) left[index] = best;
+  };
+  for (let pass = 0; pass * 2 < most; pass++) {
+    for (let index = 0; index < solid.length; index++) visit(index);
+    for (let index = solid.length - 1; index >= 0; index--) visit(index);
+  }
+  return Uint8Array.from(left, (value, index) => Number(!solid[index] && value > 0));
 }
 
 function paintPatches(data, solid, width, height, radius) {

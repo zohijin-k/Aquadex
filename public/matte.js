@@ -164,6 +164,85 @@ function wholeSpecimen(solid, backdrop, width) {
   for (let index = 0; index < solid.length; index++) solid[index] ||= whole[label[index]];
 }
 
+// On a plain dark backdrop a see-through part of the specimen, such as the plates on a glass shrimp's
+// head, is as dark as the backdrop behind it, and so is backdrop caught between the legs where the
+// colour cutout did not reach. Cut out and put in a bright tank, either is a patch of black. A broad
+// patch that dark is let through as far as it is dark, if it opens onto the backdrop or is too large
+// to be an eye. Feelers and legs are too thin to count, however dim.
+function seeThrough(photo, confidence, colours, backdrop) {
+  const { width, height, data } = photo;
+  const count = confidence.length;
+  const base = [0, 0, 0];
+  let plain = 0;
+  for (let index = 0; index < count; index++) {
+    if (confidence[index] || backdrop[index]) continue;
+    plain++;
+    for (let channel = 0; channel < 3; channel++) base[channel] += data[index * 4 + channel];
+  }
+  if (!plain) return;
+  for (let channel = 0; channel < 3; channel++) base[channel] /= plain;
+  const above = (pixels, index) => Math.max(...base.map((level, channel) => Math.abs(pixels[index * 4 + channel] - level)));
+  const lift = index => above(colours, index);
+  // How far the backdrop itself strays from its colour sets where "as dark as the backdrop" ends.
+  const levels = new Uint32Array(256);
+  for (let index = 0; index < count; index++) {
+    if (!confidence[index] && !backdrop[index]) levels[Math.min(255, Math.round(above(data, index)))]++;
+  }
+  let noise = 0;
+  for (let below = levels[0]; below < plain * .95 && noise < 255;) below += levels[++noise];
+  const low = noise + 3;
+  const high = low + 40;
+
+  const dim = new Uint8Array(count);
+  const outside = new Uint8Array(count);
+  let specimen = 0;
+  for (let index = 0; index < count; index++) {
+    specimen += Number(confidence[index] > 0);
+    dim[index] = Number(confidence[index] > 0 && lift(index) < high);
+    outside[index] = Number(!confidence[index]);
+  }
+  const wide = spread(spread(dim, width, height, 2, false), width, height, 2);
+  const beside = spread(outside, width, height, 2);
+  const seen = new Uint8Array(count);
+  const queue = new Int32Array(count);
+  const patches = [];
+  let through = 0;
+  for (let start = 0; start < count; start++) {
+    if (!dim[start] || !wide[start] || seen[start]) continue;
+    seen[start] = 1;
+    queue[0] = start;
+    let tail = 1;
+    let open = false;
+    for (let head = 0; head < tail; head++) {
+      const index = queue[head];
+      const x = index % width;
+      open ||= beside[index] === 1;
+      for (const next of [x > 0 ? index - 1 : -1, x + 1 < width ? index + 1 : -1, index - width, index + width]) {
+        if (next < 0 || next >= count || !dim[next] || !wide[next] || seen[next]) continue;
+        seen[next] = 1;
+        queue[tail++] = next;
+      }
+    }
+    if (!open && tail < count * .0015) continue;
+    patches.push(queue.slice(0, tail));
+    through += tail;
+  }
+  // A specimen that dark all over is a dark animal, not a glass one.
+  if (through > specimen * .3) return;
+  for (const patch of patches) {
+    for (const index of patch) {
+      const share = Math.max(0, (lift(index) - low) / (high - low));
+      const value = Math.min(confidence[index], Math.round(share * 255));
+      confidence[index] = value < 10 ? 0 : value;
+      // What light there is belongs to the specimen; shown at part strength, it has to be that much brighter.
+      const gain = 1 / Math.max(share, .35);
+      for (let channel = 0; channel < 3; channel++) {
+        colours[index * 4 + channel] = base[channel] + (colours[index * 4 + channel] - base[channel]) * gain;
+      }
+    }
+  }
+}
+
 const smooth = (low, high, value) => {
   const t = Math.min(1, Math.max(0, (value - low) / (high - low)));
   return t * t * (3 - 2 * t);
@@ -171,7 +250,8 @@ const smooth = (low, high, value) => {
 
 // `photo` is an ImageData; `probability` holds the model's 0-255 foreground estimate per pixel.
 // `backdrop`, when the photo was shot on a plain dark backdrop, marks with 0 the pixels whose colour is
-// the backdrop's. The model fills the gaps between legs and feelers; those pixels say where they are.
+// the backdrop's. The model fills the gaps between legs and feelers; those pixels say where they are,
+// and the photo's darkness says where the specimen itself is see-through.
 // Returns the matte as 0-255 opacity and the photo's colours with the backdrop removed from edge pixels.
 export function refineMatte(photo, probability, backdrop) {
   const { width, height, data } = photo;
@@ -208,7 +288,11 @@ export function refineMatte(photo, probability, backdrop) {
     banded += band[index];
   }
   const colours = new Uint8ClampedArray(data);
-  if (!banded) return { confidence: Uint8Array.from(alpha, value => Math.round(value * 255)), colours };
+  const finish = confidence => {
+    if (backdrop) seeThrough(photo, confidence, colours, backdrop);
+    return { confidence, colours };
+  };
+  if (!banded) return finish(Uint8Array.from(alpha, value => Math.round(value * 255)));
 
   const radii = [Math.round(6 * scale), Math.round(24 * scale)];
   const sure = new Float32Array(count);
@@ -281,5 +365,5 @@ export function refineMatte(photo, probability, backdrop) {
       colours[index * 4 + channel] += trust[index] * (1 - value) * shift[index * 3 + channel];
     }
   }
-  return { confidence, colours };
+  return finish(confidence);
 }
