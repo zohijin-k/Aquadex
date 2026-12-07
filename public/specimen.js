@@ -330,6 +330,7 @@ function setupRecord(record, details, gallery, stock) {
   const save = get('save-specimen');
   const cancel = get('cancel-specimen-edit');
   const rebuild = get('rebuild-sprite');
+  const recut = get('recut-sprite');
   const resolution = get('edit-dot-resolution');
   const dotSizes = Array.from(resolution.options, option => Number(option.value)).filter(size => size > 0);
   const editorSprite = get('edit-sprite');
@@ -369,6 +370,7 @@ function setupRecord(record, details, gallery, stock) {
   function syncDotControls() {
     const hasPhoto = Boolean(record.cutout || record.photo || draftGallery?.length);
     resolution.disabled = rebuild.disabled = busy || !hasPhoto;
+    recut.disabled = busy || !(record.photo || draftGallery?.length);
     get('dot-photo-needed').hidden = hasPhoto;
   }
 
@@ -547,16 +549,21 @@ function setupRecord(record, details, gallery, stock) {
   async function rebuildSprite(event) {
     const original = record.photo || draftGallery?.[0]?.url;
     const source = record.cutout || original;
-    if (busy || !source) return;
+    const control = event.currentTarget;
+    // Cutting the background out again starts over from the photo, not from the cutout saved with the specimen.
+    const again = control === recut;
+    if (busy || !source || (again && !original)) return;
     const selected = resolution.value;
     const outline = selected === 'outline';
     const illustration = selected === 'illustration';
     const photoMode = outline || illustration || selected === '0';
-    const control = event.currentTarget;
     setBusy(true);
-    announce(photoMode ? '사진의 배경을 분리하는 중입니다.' : '사진에서 도트를 만드는 중입니다.', imageNotice);
+    announce(photoMode || again ? '사진의 배경을 분리하는 중입니다.' : '사진에서 도트를 만드는 중입니다.', imageNotice);
     try {
-      if (preparedPhoto?.source !== source || (photoMode && !preparedPhoto.cutout)) {
+      if (again) {
+        const photo = await loadImage(original);
+        preparedPhoto = { source, photo, cutout: await prepareCutout(photo, true) };
+      } else if (preparedPhoto?.source !== source || (photoMode && !preparedPhoto.cutout)) {
         // Stored cutouts may include a transparent pixel on each side of a 960 px photo.
         const stored = record.cutout ? await loadImage(record.cutout, 962).catch(() => null) : null;
         const photo = stored ?? await loadImage(original);
@@ -581,7 +588,7 @@ function setupRecord(record, details, gallery, stock) {
       announce(cutout ? '새 이미지를 확인한 뒤 저장해 주세요.' : '배경을 포함해 도트를 만들었어요. 미리보기를 확인해 주세요.', imageNotice);
     } catch {
       resolution.value = draftResolution;
-      announce(photoMode ? '배경을 분리하지 못했어요. 기존 개체 이미지를 유지했어요.' : '사진에서 개체 이미지를 만들지 못했어요.', imageNotice);
+      announce(photoMode || again ? '배경을 분리하지 못했어요. 기존 개체 이미지를 유지했어요.' : '사진에서 개체 이미지를 만들지 못했어요.', imageNotice);
     } finally {
       setBusy(false);
       if (!control.disabled) control.focus({ preventScroll: true });
@@ -589,6 +596,7 @@ function setupRecord(record, details, gallery, stock) {
   }
 
   rebuild.addEventListener('click', rebuildSprite);
+  recut.addEventListener('click', rebuildSprite);
   resolution.addEventListener('change', rebuildSprite);
 
   form.addEventListener('submit', async event => {
