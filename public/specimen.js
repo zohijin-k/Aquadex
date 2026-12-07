@@ -3,7 +3,7 @@ import { findPhotoCutout, readPhoto, renderPixelPhoto, renderSprite, rotateSprit
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=61c803f87555';
 import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=5fa9141986ec';
 import { catalogPreviewStock } from './catalog-preview.js?v=068681fabca9';
-import { readViewerPhoto } from './viewer-photos.js?v=13eb18a16877';
+import { readViewerPhoto } from './viewer-photos.js?v=b0da096358d4';
 
 const get = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -18,7 +18,17 @@ const home = get('specimen-home');
 const catalogLink = get('specimen-lab');
 const feedback = get('specimen-status');
 const galleryLimit = 3;
-const ranks = ['계', '문', '강', '목', '하목', '과', '속', '종', '아종'];
+const ranks = ['계', '문', '강', '목', '아목', '하목', '상과', '과', '속', '종', '아종'];
+const italicRanks = new Set(['속', '종', '아종']);
+const rankPrefix = new RegExp('^\\s*(' + ranks.join('|') + ')\\s*[:：]\\s*');
+const rankSuffixes = [...ranks].sort((first, second) => second.length - first.length);
+const scientificRanks = [
+  [/^(Pleocyemata|Dendrobranchiata)$/i, '아목'],
+  [/^[A-Za-z]+oidea$/i, '상과'],
+  [/^[A-Za-z]+idae$/i, '과'],
+  [/^[A-Z][a-z]+ [a-z-]+ [a-z-]+$/, '아종'],
+  [/^[A-Z][a-z]+ [a-z-]+$/, '종'],
+];
 const commonTaxa = new Map([
   ['동물계', 'Animalia'], ['절지동물문', 'Arthropoda'], ['연갑강', 'Malacostraca'],
   ['십각목', 'Decapoda'], ['게하목', 'Brachyura'], ['생이하목', 'Caridea'],
@@ -171,15 +181,14 @@ async function showSpecimen() {
 }
 
 function parseTaxon(raw) {
-  const explicit = /^\s*(하목|아종|계|문|강|목|과|속|종)\s*[:：]\s*/.exec(raw);
-  const value = explicit ? raw.slice(explicit[0].length) : raw;
+  const explicit = rankPrefix.exec(raw);
+  const value = raw.slice(explicit?.[0].length ?? 0).trim();
   const match = /^([^A-Za-z]+?)\s*(?:\(\s*([A-Za-z].*)\)|\s+([A-Za-z].*))$/.exec(value);
   const local = match ? match[1] : /^[A-Za-z]/.test(value) ? '' : value;
   const scientific = match ? (match[2] || match[3]) : local ? commonTaxa.get(local) ?? '' : value;
   const localForRank = local || [...commonTaxa].find(([, name]) => name.toLowerCase() === scientific.toLowerCase())?.[0] || '';
-  const scientificRank = /^[A-Z][a-z]+ [a-z-]+ [a-z-]+$/.test(scientific) ? '아종'
-    : /^[A-Z][a-z]+ [a-z-]+$/.test(scientific) ? '종' : undefined;
-  const suffixRank = [...ranks].sort((a, b) => b.length - a.length).find(item => localForRank.endsWith(item));
+  const scientificRank = scientificRanks.find(([pattern]) => pattern.test(scientific))?.[1];
+  const suffixRank = rankSuffixes.find(item => localForRank.endsWith(item));
   const rank = explicit?.[1] ?? suffixRank ?? scientificRank;
   return { raw, rank, local, scientific };
 }
@@ -201,12 +210,15 @@ function renderTaxonomy(container, values, editing, species) {
   }
 
   const taxa = [...slots, ...extras];
+  const firstColumnSize = Math.ceil(ranks.length / 2);
   container.replaceChildren();
   for (const [index, taxon] of taxa.entries()) {
     if (!editing && !taxon.local && !taxon.scientific) continue;
     const row = document.createElement(editing ? 'div' : 'li');
+    const italic = italicRanks.has(taxon.rank);
     row.className = 'taxonomy-row';
-    row.dataset.column = index < 4 ? 'a' : 'b';
+    row.dataset.column = index < firstColumnSize ? 'a' : 'b';
+    row.dataset.rank = taxon.rank ?? '';
     const rank = document.createElement('span');
     rank.textContent = taxon.rank ?? '분류';
     row.append(rank);
@@ -222,11 +234,12 @@ function renderTaxonomy(container, values, editing, species) {
         input.setAttribute('aria-label', rank.textContent + ' ' + title);
         row.append(input);
       }
-      row.dataset.rank = taxon.rank ?? '';
+      row.classList.toggle('taxonomy-italic', italic);
       row.dataset.original = taxon.raw ?? '';
     } else {
       const local = document.createElement('span');
-      const scientific = document.createElement('i');
+      const scientific = document.createElement(italic ? 'i' : 'span');
+      scientific.className = 'taxon-scientific';
       local.textContent = taxon.local ?? '';
       const latin = taxon.scientific ?? '';
       const words = latin.split(' ');

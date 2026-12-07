@@ -310,7 +310,7 @@ async function readViewer(db, token) {
     records.push({
       id: String(records.length), revision: row.revision, sprite: row.sprite, displaySize, headDirection, motionGroup,
       photoCount: row.viewer_photos ? galleryKeys(row).length : 0,
-      details: { name: details.name, scientific: details.scientific },
+      details: { name: details.name, scientific: details.scientific, taxonomy: details.taxonomy ?? [] },
     });
   }
   const { title, researcher_name, researcher_affiliation, researcher_website, researcher_email, researcher_instagram, researcher_avatar } = results[0];

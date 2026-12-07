@@ -152,7 +152,7 @@ test('viewer links allow only live shared galleries and never allow account oper
   assert.deepEqual(researcher, profile);
   assert.equal(stock.freshwater.length, 1);
   const [record] = stock.freshwater;
-  assert.deepEqual(record.details, { name: a.details.name, scientific: a.details.scientific });
+  assert.deepEqual(record.details, { name: a.details.name, scientific: a.details.scientific, taxonomy: a.details.taxonomy });
   assert.deepEqual(Object.keys(record).sort(), ['details', 'displaySize', 'headDirection', 'id', 'motionGroup', 'photoCount', 'revision', 'sprite']);
   assert.equal(record.motionGroup, 'Caridea');
   assert.equal(record.photoCount, 2);

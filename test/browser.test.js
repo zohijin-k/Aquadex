@@ -92,6 +92,10 @@ test('two independent browsers can sign in, register a photo and reopen the same
   }));
   await owner.locator('input[name=name]').fill('테스트 줄새우');
   await owner.locator('input[name=scientific]').fill('Palaemon paucidens');
+  await owner.locator('textarea[name=taxonomy]').fill([
+    '계: Animalia', '문: Arthropoda', '강: Malacostraca', '목: Decapoda', 'Pleocyemata', 'Caridea',
+    'Palaemonidae', '속: Palaemon', '종: Palaemon paucidens', '아종: Palaemon paucidens example',
+  ].join('\n'));
   await owner.locator('textarea[name=traits]').fill('비공개 동정 기록');
   const registrationRequest = owner.waitForRequest(request =>
     new URL(request.url()).pathname === '/api/specimens' && request.method() === 'POST');
@@ -115,7 +119,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const editorPhotoDetails = editorPhotos.getByRole('link', { name: '표본 상세 페이지 보기' });
   assert.equal(registeredDetails, await editorPhotoDetails.getAttribute('href'));
   await editorPhotoDetails.locator('.icon-book').waitFor();
-  assert.equal(await editorPhotos.getByRole('button', { name: '사진 닫기' }).textContent(), 'X');
+  await editorPhotos.getByRole('button', { name: '사진 닫기' }).locator('.icon-close').waitFor();
   await editorPhotoDetails.click();
   await owner.getByRole('button', { name: '정보 수정' }).waitFor();
   await owner.getByRole('link', { name: '수조 홈' }).click();
@@ -143,6 +147,16 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.match(await secondDevice.locator('#identity-points').textContent(), /비공개 동정 기록/);
   const editSpecimen = secondDevice.getByRole('button', { name: '정보 수정' });
   await editSpecimen.click();
+  const taxonomyFonts = (page, section) => page.locator(`#${section} .taxonomy-row`).evaluateAll(rows =>
+    Object.fromEntries(rows.map(row => [row.dataset.rank, getComputedStyle(row.querySelector('.taxon-scientific')).fontStyle])));
+  const expectedTaxonomyFonts = {
+    계: 'normal', 문: 'normal', 강: 'normal', 목: 'normal', 아목: 'normal', 하목: 'normal',
+    상과: 'normal', 과: 'normal', 속: 'italic', 종: 'italic', 아종: 'italic',
+  };
+  assert.deepEqual(await taxonomyFonts(secondDevice, 'edit-taxonomy'), expectedTaxonomyFonts);
+  assert.equal(await secondDevice.getByRole('textbox', { name: '아목 학명', exact: true }).inputValue(), 'Pleocyemata');
+  const superfamily = secondDevice.getByRole('textbox', { name: '상과 학명', exact: true });
+  assert.equal(await superfamily.inputValue(), '');
   const stage = secondDevice.locator('#edit-stage');
   const cancelEdit = stage.getByRole('button', { name: '취소' });
   const saveEdit = stage.getByRole('button', { name: '저장' });
@@ -159,11 +173,14 @@ test('two independent browsers can sign in, register a photo and reopen the same
   }
   await cancelEdit.click();
   await editSpecimen.click();
+  await superfamily.fill('Palaemonoidea');
   await stage.getByRole('button', { name: '오른쪽으로 90도 회전' }).click();
   await secondDevice.waitForFunction(src => document.querySelector('#edit-sprite').getAttribute('src') !== src, leftDot);
   const editedSprite = await stage.locator('#edit-sprite').getAttribute('src');
   await saveEdit.click();
   await secondDevice.waitForFunction(src => document.querySelector('#specimen-dots').getAttribute('src') === src, editedSprite);
+  await secondDevice.locator('#species-taxonomy [data-rank="상과"]').getByText('Palaemonoidea').waitFor();
+  assert.deepEqual(await taxonomyFonts(secondDevice, 'species-taxonomy'), expectedTaxonomyFonts);
 
   await signIn(otherAccount, origin, accounts.bob);
   await otherAccount.waitForFunction(() => document.querySelector('#mine-tank-title').value === '기존 수조');
@@ -288,10 +305,13 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const popupDetail = dialog.getByRole('link', { name: '표본 상세 페이지 보기' });
   assert.equal((await popupDetail.textContent()).trim(), '');
   await popupDetail.locator('.icon-book').waitFor();
-  assert.equal(await dialog.getByRole('button', { name: '사진 닫기' }).textContent(), 'X');
+  await dialog.getByRole('button', { name: '사진 닫기' }).locator('.icon-close').waitFor();
   await popupDetail.click();
   await visitor.waitForURL(url => url.pathname === '/specimen.html' && url.hash === viewerHash);
   await visitor.getByRole('heading', { name: '테스트 줄새우' }).waitFor();
+  await visitor.locator('#species-taxonomy [data-rank="아목"]').getByText('Pleocyemata').waitFor();
+  await visitor.locator('#species-taxonomy [data-rank="상과"]').getByText('Palaemonoidea').waitFor();
+  assert.deepEqual(await taxonomyFonts(visitor, 'species-taxonomy'), expectedTaxonomyFonts);
   assert.equal(await visitor.getByRole('button', { name: '정보 수정' }).count(), 0);
   await visitor.getByRole('link', { name: '수조 홈' }).click();
   await visitor.waitForURL(url => url.pathname === '/' && url.hash === viewerHash);
@@ -424,17 +444,21 @@ test('shared aquarium photos fit the dialog across photo shapes and viewport siz
   for (const viewport of [{ width: 1440, height: 900 }, { width: 320, height: 740 }, { width: 640, height: 360 }]) {
     await page.setViewportSize(viewport);
     await openPhotos.click();
-    assert.equal(await closePhotos.evaluate(button => getComputedStyle(button).borderTopWidth), '0px');
+    assert.match(await closePhotos.locator('.icon-close').evaluate(icon => getComputedStyle(icon).maskImage), /ui-close\.svg/);
     const images = dialog.getByRole('img');
     await images.nth(1).waitFor();
     const layout = await dialog.evaluate(async modal => {
       const gallery = modal.querySelector('.viewer-photo-gallery');
       const images = [...gallery.querySelectorAll('img')];
       await Promise.all(images.map(image => image.decode()));
-      const detail = modal.querySelector('.viewer-photo-detail').getBoundingClientRect();
-      const close = modal.querySelector('.photo-dialog-close').getBoundingClientRect();
+      const detailButton = modal.querySelector('.viewer-photo-detail');
+      const closeButton = modal.querySelector('.photo-dialog-close');
+      const detail = detailButton.getBoundingClientRect();
+      const close = closeButton.getBoundingClientRect();
       return {
         modal: modal.getBoundingClientRect().toJSON(),
+        actionSizes: [detail, close].map(({ width, height }) => [width, height]),
+        actionBorders: [detailButton, closeButton].map(button => getComputedStyle(button).borderTop),
         actionGap: close.left - detail.right,
         actionCenterOffset: Math.abs(detail.top + detail.height / 2 - (close.top + close.height / 2)),
         hasHorizontalScroll: modal.scrollWidth > modal.clientWidth || gallery.scrollWidth > gallery.clientWidth,
@@ -450,7 +474,10 @@ test('shared aquarium photos fit the dialog across photo shapes and viewport siz
     assert.ok(Math.abs(x + width / 2 - viewport.width / 2) < 1);
     assert.ok(Math.abs(y + height / 2 - viewport.height / 2) < 1);
     assert.ok(x >= 0 && y >= 0 && x + width <= viewport.width && y + height <= viewport.height);
-    assert.ok(layout.actionGap >= 10);
+    assert.deepEqual(layout.actionSizes, [[44, 44], [44, 44]]);
+    assert.equal(layout.actionBorders[0], layout.actionBorders[1]);
+    assert.match(layout.actionBorders[0], /^1px solid/);
+    assert.equal(layout.actionGap, 8);
     assert.ok(layout.actionCenterOffset < 1);
     assert.equal(layout.hasHorizontalScroll, false);
     assert.ok(layout.photos[0].originalRatio > 1 && layout.photos[1].originalRatio < 1);

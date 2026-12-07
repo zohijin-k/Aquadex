@@ -28,7 +28,7 @@ export function mountSpecimenPhotos(token, parent) {
           <span class="pixel-icon icon-book" aria-hidden="true"></span>
         </a>
         <form method="dialog">
-          <button class="photo-dialog-close" type="submit" aria-label="사진 닫기" autofocus>X</button>
+          <button class="photo-dialog-close" type="submit" aria-label="사진 닫기" autofocus><span class="pixel-icon icon-close" aria-hidden="true"></span></button>
         </form>
       </div>
     </header>

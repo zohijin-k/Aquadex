@@ -73,7 +73,7 @@ export function setupAquariumSettings() {
     shareState.toggleAttribute('data-active', Boolean(token));
     shareState.textContent = token ? '공유 중' : '공유 꺼짐';
     scope.textContent = token && !current.viewerPhotos
-      ? '이 링크에서는 수조 문구와 개체 도트를 볼 수 있어요. 사진도 공유하려면 링크를 끄고 새로 만들어 주세요.'
+      ? '이 링크에서는 수조와 개체 도트, 분류체계를 볼 수 있어요. 사진도 공유하려면 링크를 끄고 새로 만들어 주세요.'
       : photoScope;
     toggle.textContent = token ? '공유 링크 끄기' : '공유 링크 만들기';
     toggle.classList.toggle('mine-share-stop', Boolean(token));
