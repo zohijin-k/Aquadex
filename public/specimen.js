@@ -1,10 +1,10 @@
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
-import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=d67eee8cfeb5';
+import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=2b6c8a9db4ca';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=58c76493f52a';
 import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=e74427140d67';
 import { previewStock } from './specimen-preview.js?v=b11b0138acff';
 import { readViewerPhoto } from './viewer-photos.js?v=3c2776b68637';
-import { segmentPhoto } from './segment-photo.js?v=fb23a1ec1ee9';
+import { segmentPhoto } from './segment-photo.js?v=b895cd354e0e';
 
 const get = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -298,18 +298,27 @@ async function loadImage(source, maxEdge) {
 }
 
 async function prepareCutout(photo, required) {
-  const mask = findPhotoCutout(photo);
-  if (mask) {
+  const byColour = mask => {
     try {
       const threshold = mask.preserveAlpha ? 1 : 97;
       return renderSprite(photo, mask.confidence, { ...mask, threshold, pixels: 0 });
     } catch {
       // A backdrop mask can fail when the subject blends into the background.
     }
-  }
-  if (required) {
-    const confidence = await segmentPhoto(photo);
-    return renderSprite(photo, confidence, { threshold: 115, pixels: 0, isolate: true, softEdges: true });
+  };
+  const plain = findPhotoCutout(photo);
+  // A photo that already carries transparency, or a cutout nobody is waiting on, does not need the model.
+  if (!required || plain?.preserveAlpha) return plain && byColour(plain);
+  // The model tells the specimen from shadows and props that a plain backdrop still holds. On a dark
+  // backdrop the colour mask also shows it where the backdrop comes through between legs.
+  const dark = plain && findPhotoCutout(photo, { darkOnly: true });
+  try {
+    const matte = await segmentPhoto(photo, dark?.confidence);
+    return renderSprite(photo, matte.confidence, { ...matte, threshold: 128, pixels: 0, isolate: true, softEdges: true });
+  } catch (error) {
+    const cutout = plain && byColour(plain);
+    if (cutout) return cutout;
+    throw error;
   }
 }
 

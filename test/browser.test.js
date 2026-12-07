@@ -26,6 +26,11 @@ test('registration and editing preserve the cutout and pixelate only the outline
   const browser = await openBrowser(t);
   const owner = await browser.newPage({ viewport: { width: 390, height: 740 } });
   await signIn(owner, origin, accounts.alice);
+  // Without the segmentation model, a plain backdrop is still separated by colour.
+  await owner.route('**/segment-worker.js', route => route.fulfill({
+    contentType: 'application/javascript',
+    body: "self.onmessage = ({ data }) => self.postMessage({ id: data.id, error: 'No model' });",
+  }));
   await owner.goto(origin + '/convert.html');
   const source = await owner.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -59,6 +64,7 @@ test('registration and editing preserve the cutout and pixelate only the outline
   await downloadPreview('aquadex-dot.png');
   await resolution.selectOption({ label: '테두리만', exact: true });
   await owner.getByRole('heading', { name: '테두리만 픽셀화' }).waitFor();
+  await owner.locator('#toggle-cutout[aria-pressed=true]').waitFor();
   assert.deepEqual(await previewPixels([[0, 0], [3, 3], [20, 20]]),
     [[0, 0, 0, 0], [45, 120, 210, 255], [43, 117, 203, 255]]);
   await downloadPreview('aquadex-outline.png');
@@ -241,6 +247,51 @@ test('registration and editing preserve the cutout and pixelate only the outline
   await viewer.getByRole('link', { name: '표본 도감' }).click();
   const catalogImage = viewer.getByRole('link', { name: '누끼 표본' }).locator('img');
   assert.equal(await catalogImage.evaluate(element => getComputedStyle(element).imageRendering), 'auto');
+});
+
+test('the model cuts a specimen from a busy backdrop and redraws a dark-backdrop cutout', { timeout: 120_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const owner = await browser.newPage();
+  await signIn(owner, origin, accounts.alice);
+  await owner.goto(origin + '/convert.html');
+  const photo = name => fileURLToPath(new URL('../public/assets/photos/' + name, import.meta.url));
+  const cutout = () => owner.locator('#sprite').evaluate(canvas => {
+    const { data, width, height } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    let solid = 0;
+    let soft = 0;
+    for (let offset = 3; offset < data.length; offset += 4) {
+      solid += Number(data[offset] === 255);
+      soft += Number(data[offset] > 0 && data[offset] < 255);
+    }
+    return { width, height, solid: solid / (width * height), soft, corner: data[3], image: canvas.toDataURL() };
+  });
+
+  // A shrimp on a rock, feelers reaching the frame: nothing in the backdrop is plain.
+  await owner.getByLabel('사진 추가').setInputFiles(photo('nipponense.webp'));
+  await owner.locator('#manual-tools summary').click();
+  await owner.getByLabel('도트 해상도').selectOption({ label: '도트 없음' });
+  await owner.getByRole('button', { name: '배경 제거' }).click();
+  await owner.locator('#toggle-cutout[aria-pressed=true]:enabled').waitFor({ timeout: 90_000 });
+  const shrimp = await cutout();
+  assert.equal(shrimp.corner, 0);
+  // The feelers span the photo, the slender body covers little of that span, and its edge is soft.
+  assert.ok(shrimp.width > 780, 'feelers kept: ' + shrimp.width);
+  assert.ok(shrimp.solid > .08 && shrimp.solid < .3, 'rock left out: ' + shrimp.solid);
+  assert.ok(shrimp.soft > 500);
+
+  // On a black backdrop the colour cutout shows at once, and the model then redraws it.
+  await owner.getByLabel('사진 추가').setInputFiles(photo('planirostris.webp'));
+  await owner.getByText('가장자리를 다듬는 중입니다.', { exact: true }).waitFor();
+  await owner.locator('#toggle-cutout[aria-pressed=true]').waitFor({ state: 'attached' });
+  const quick = await cutout();
+  // The shrimp, not the ruler four times its size.
+  assert.ok(quick.width < 400 && quick.height < 200, `specimen picked: ${quick.width}x${quick.height}`);
+  await owner.waitForFunction(() => !document.querySelector('#converter-status').textContent, null, { timeout: 60_000 });
+  const redrawn = await cutout();
+  assert.notEqual(redrawn.image, quick.image);
+  assert.equal(redrawn.corner, 0);
+  assert.ok(redrawn.width < 400 && redrawn.height < 200 && redrawn.solid > .1);
 });
 
 test('two independent browsers can sign in, register a photo and reopen the same account records', { timeout: 60_000 }, async t => {

@@ -1,8 +1,8 @@
-import { encodeSprite, encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=d67eee8cfeb5';
+import { encodeSprite, encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=2b6c8a9db4ca';
 import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=e74427140d67';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=58c76493f52a';
 import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
-import { segmentPhoto } from './segment-photo.js?v=fb23a1ec1ee9';
+import { segmentPhoto } from './segment-photo.js?v=b895cd354e0e';
 
 const uploader = document.getElementById('specimen-photo');
 const drop = document.getElementById('photo-drop');
@@ -66,8 +66,8 @@ function renderOriginal() {
   if (!pendingPhoto) return;
   originalContext.putImageData(pendingPhoto, 0, 0);
   if (!brush || !active?.useCutout) return;
-  const { photo, confidence, overrides, isolate } = active;
-  const cutout = subjectPixels(confidence, overrides, threshold(), isolate ? photo.width : 0);
+  const { photo, confidence, overrides, isolate, softEdges } = active;
+  const cutout = subjectPixels(confidence, { overrides, threshold: threshold(), width: photo.width, isolate, softEdges });
   const overlay = originalContext.createImageData(photo.width, photo.height);
   for (let i = 0; i < cutout.length; i++) {
     if (cutout[i]) continue;
@@ -82,14 +82,17 @@ function renderOriginal() {
 }
 
 function threshold() {
-  if (active?.preserveAlpha) return Math.max(1, Math.round((Number(strength.value) - Number(strength.defaultValue)) * 2.55));
+  const change = Math.round((Number(strength.value) - Number(strength.defaultValue)) * 2.55);
+  if (active?.preserveAlpha) return Math.max(1, change);
+  // The model's matte is already an opacity, so the slider starts at its midpoint.
+  if (active?.softEdges) return 128 + change;
   return Math.round(Number(strength.value) * 2.55);
 }
 
 function renderCutout(pixels) {
-  const { photo, confidence, overrides, isolate, preserveDetails, matte, softEdges } = active;
+  const { photo, confidence, overrides, isolate, preserveDetails, matte, softEdges, colours } = active;
   return renderSprite(photo, confidence, {
-    threshold: threshold(), overrides, isolate, preserveDetails, matte, softEdges, pixels,
+    threshold: threshold(), overrides, isolate, preserveDetails, matte, softEdges, colours, pixels,
   });
 }
 
@@ -156,7 +159,36 @@ function updatePreview() {
   sprite.hidden = false;
   placeholder.hidden = true;
   place.disabled = next.disabled = download.disabled = saving || Boolean(active.removingBackground);
-  setStatus(message || (active.removingBackground ? '배경을 분리하는 중입니다.' : ''));
+  setStatus(message || (active.removingBackground ? '배경을 분리하는 중입니다.' : active.refining ? '가장자리를 다듬는 중입니다.' : ''));
+}
+
+// A dark backdrop separates cleanly by colour alone. Any other photo goes to the model, which tells the
+// specimen from shadows and props that a plain backdrop still holds. If the model cannot run, a plain
+// backdrop is still separated by colour.
+async function modelCutout(photo) {
+  try {
+    return { ...await segmentPhoto(photo), isolate: true, softEdges: true };
+  } catch (error) {
+    const plain = findPhotoCutout(photo);
+    if (plain) return plain;
+    throw error;
+  }
+}
+
+// A dark backdrop is cut by colour the moment the photo loads. The model then redraws that cutout with
+// soft edges and clean colours along them; brush strokes made in the meantime carry over.
+async function refineCutout(specimen) {
+  specimen.refining = true;
+  try {
+    const refined = await segmentPhoto(specimen.photo, specimen.confidence);
+    // The matte carries its own edge colours, so the colour cutout's fade toward black is dropped.
+    Object.assign(specimen, refined, { softEdges: true, matte: undefined });
+  } catch {
+    // The colour cutout stays.
+  } finally {
+    specimen.refining = false;
+    if (active === specimen) updatePreview();
+  }
 }
 
 async function separateBackground(specimen) {
@@ -174,7 +206,7 @@ async function separateBackground(specimen) {
   let failed = false;
   try {
     const { photo } = specimen;
-    const cutout = findPhotoCutout(photo) ?? { confidence: await segmentPhoto(photo), isolate: true, softEdges: true };
+    const cutout = await modelCutout(photo);
     if (active !== specimen) return;
     enableCutout(specimen, cutout);
   } catch {
@@ -232,6 +264,7 @@ async function convert(file) {
     strength.value = '38';
     const cutout = findPhotoCutout(photo, { darkOnly: true });
     if (cutout) enableCutout(active, cutout);
+    if (cutout && !cutout.preserveAlpha) refineCutout(active);
     syncCutoutControls();
     editor.hidden = tools.hidden = false;
     if (needsCutout() && !active.useCutout) separateBackground(active);
