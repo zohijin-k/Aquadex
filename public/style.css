@@ -381,7 +381,6 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .icon-person { --line-icon: url("assets/ui-person.svg"); }
 .icon-settings { background: currentColor; mask: url("assets/ui-settings.svg") center / contain no-repeat; }
 .fullscreen-icon { --line-icon: url("assets/ui-expand.svg"); width: 24px; height: 24px; }
-.fullscreen-icon-exit { --line-icon: url("assets/ui-collapse.svg"); }
 .page-fill-icon { --line-icon: url("assets/ui-page-fill.svg"); }
 .icon-feed { background-image: url("assets/ui-feed.png"); }
 .icon-trash { background-image: url("assets/ui-trash.png"); }
@@ -854,6 +853,8 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
 }
+.fullscreen-exit-icon { display: block; }
+.no-fullscreen .tank-loading .tank-actions > :last-child { display: none; }
 .tank-fullscreen-exit:is(:hover, :focus-visible) { border-color: #638e90; background: #192a2dd9; }
 .tank-page .tank-view:is([data-expanded], :fullscreen) {
   position: fixed;
