@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#e1e5e4">
   <title>마이페이지 · 아쿠아덱스 (Aquadex)</title>
-  <link rel="stylesheet" href="style.css?v=463b3f70b01a">
-  <link rel="stylesheet" href="mine.css?v=9683c7ae35c7">
-  <script type="module" src="mine.js?v=7de855597537"></script>
+  <link rel="stylesheet" href="style.css?v=4f5db293bb70">
+  <link rel="stylesheet" href="mine.css?v=d657e99c8363">
+  <script type="module" src="mine.js?v=2727fbaf7592"></script>
 </head>
 <body class="atlas-page mine-body">
   <header class="atlas-shell atlas-bar mine-header">
@@ -24,8 +24,8 @@
         <div class="mine-profile">
           <span class="pixel-icon icon-person" aria-hidden="true"></span>
           <div class="mine-identity">
-            <p id="mine-account-name">계정 확인 중</p>
-            <p id="mine-account-email" hidden></p>
+            <p id="mine-account-name"><span class="skeleton mine-loading-name" aria-hidden="true"></span><span class="visually-hidden">계정 확인 중</span></p>
+            <p id="mine-account-email"><span class="skeleton mine-loading-email" aria-hidden="true"></span></p>
           </div>
           <button class="pixel-primary" id="mine-login-open" type="button" aria-haspopup="dialog" aria-controls="mine-login-dialog" hidden>로그인</button>
           <button class="pixel-outline pixel-icon-button" id="mine-email-logout" type="button" aria-label="로그아웃" title="로그아웃" hidden>
@@ -57,6 +57,7 @@
           <p class="mine-status" id="mine-title-status" role="status"></p>
         </div>
       </section>
+      <div class="mine-researcher-loading skeleton" id="mine-researcher-loading" aria-hidden="true" hidden></div>
       <section class="researcher-profile mine-researcher-card" id="mine-researcher-card" hidden>
         <button class="pixel-outline mine-researcher-edit" id="mine-researcher-edit" type="button" aria-label="연구자 프로필 수정" aria-controls="mine-researcher-form" aria-expanded="false" disabled>수정</button>
         <div class="mine-researcher-photo-actions" id="mine-researcher-photo-actions" hidden>

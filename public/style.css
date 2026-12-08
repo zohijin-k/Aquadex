@@ -82,6 +82,26 @@ body {
   white-space: nowrap;
 }
 
+/* A grey block standing in for something still loading, with a sheen sweeping across it. */
+.skeleton {
+  display: block;
+  border-radius: 4px;
+  background-color: #d2dedf;
+  color: transparent;
+}
+.skeleton-line { height: .8rem; margin: 8px 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    background-image: linear-gradient(105deg, transparent 38%, #f1f7f7b3 49%, transparent 60%);
+    background-size: 220% 100%;
+    animation: skeleton-sweep 2s ease-in-out infinite;
+  }
+}
+@keyframes skeleton-sweep {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
 button {
   min-height: 42px;
   padding-inline: 11px;
@@ -202,7 +222,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .scene .creature-link {
   position: absolute;
   display: block;
-  z-index: 1;
+  z-index: var(--actor-depth, 1);
   left: var(--specimen-center, 50%);
   bottom: var(--specimen-baseline, 14.4%);
   width: calc(var(--specimen-size, 22%) * var(--preview-scale, 1));
@@ -258,7 +278,11 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   transition: transform .74s cubic-bezier(.4, 0, .25, 1);
 }
 
-.aquarium .scene .creature-link:is(:hover, :focus-visible) { z-index: 3; }
+.aquarium .scene .creature-link:is(:hover, :focus-visible) { z-index: 300; }
+/* A press and hold picks a specimen up to move it, so the press must not select, scroll or open a menu. */
+.aquarium .scene .creature-link { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.aquarium .scene .creature-link.dragging { z-index: 310; cursor: grabbing; }
+.aquarium .scene .creature-link.dragging .creature { filter: drop-shadow(0 6px 5px #0f2b3366); scale: 1.08; }
 
 .creature-tag {
   position: absolute;
@@ -316,7 +340,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .tank-arrival p { flex: 1; min-width: 8rem; margin: 0; font-size: .92rem; overflow-wrap: anywhere; }
 .tank-arrival a { display: grid; place-items: center; min-height: 38px; color: var(--accent); font-weight: 700; white-space: nowrap; }
 .tank-arrival button { min-height: 38px; min-width: 38px; font-size: 1.25rem; }
-.aquarium .scene .new-specimen { z-index: 2; outline: 2px solid #edfff3; outline-offset: 3px; border-radius: 5px; }
+.aquarium .scene .new-specimen { z-index: 250; outline: 2px solid #edfff3; outline-offset: 3px; border-radius: 5px; }
 .aquarium .scene .new-specimen:focus-visible { outline: 3px solid #fff; }
 
 @media (max-width: 430px) {
@@ -685,6 +709,11 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   overscroll-behavior: contain;
 }
 .viewer-photo-gallery:not(:empty) { margin-top: 12px; }
+.viewer-photo-gallery .skeleton {
+  width: min(100%, 30rem);
+  aspect-ratio: 4 / 3;
+  max-height: min(55dvh, 30rem);
+}
 .viewer-photo-gallery img {
   display: block;
   width: auto;

@@ -1,5 +1,5 @@
-import { clamp, placeActor, steerActors } from './aquarium-spacing.js?v=9f36b8d0b834';
-import { normalizeDisplaySize, populationScale } from './display-size.js?v=3b5f6a53fcea';
+import { clamp, placeActor, separation, steerActors } from './aquarium-spacing.js?v=cfd41bb19253';
+import { normalizeDisplaySize, tankScale } from './display-size.js?v=9fdd7c8b0b82';
 import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=58c76493f52a';
 
@@ -15,6 +15,9 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     aspect: initialAspect,
   }));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // Walkers keep to the sand, which runs from the front glass to about 14% up the tank.
+  const sandFront = 3;
+  const sandBack = 13.5;
   let frame = 0;
   let lastTime = 0;
 
@@ -94,7 +97,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     const count = records.length;
     const columns = count >= 10 ? Math.min(6, Math.ceil(count / 2)) : count >= 5 ? 3 : 2;
     const rows = Math.ceil(count / columns);
-    const scale = populationScale(count);
+    const scale = tankScale;
     const freshwater = key === 'freshwater';
     const sceneStyle = getComputedStyle(scene);
     const baseHeight = parseFloat(sceneStyle.getPropertyValue('--specimen-baseline'));
@@ -114,8 +117,8 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       const edge = baseWidth * displayScale / 2 + 3;
       const from = edge;
       const to = 100 - edge;
-      const low = swimmer ? 10 : 9.5;
-      const high = swimmer ? Math.min(83, 94 - 30 * displayScale) : 13.5;
+      const low = swimmer ? 10 : sandFront;
+      const high = swimmer ? Math.min(83, 94 - 30 * displayScale) : sandBack;
       const x = clamp(center + randomBetween(-cell / 5, cell / 5), from, to);
       const y = swimmer ? clamp(baseHeight + row * rowHeight + randomBetween(0, 4), low, high) : randomBetween(low, high);
       const heading = x < 50 ? 1 : -1;
@@ -152,6 +155,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       sprite.toggleAttribute('data-sprite-photo', ['photo', 'outline', 'illustration'].includes(record.spriteMode));
       sprite.alt = '';
       sprite.draggable = false;
+      link.draggable = false;
       link.append(sprite, specimenTag(record));
       scene.append(link);
       const actor = {
@@ -218,30 +222,53 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     refreshMotion();
   }
 
-  function wanderingDestination(actor) {
-    if (Math.random() < (actor.swimmer ? .3 : .24)) {
+  function candidateDestination(actor, aspect) {
+    if (Math.random() < (actor.swimmer ? .22 : .2)) {
       return { x: randomBetween(actor.from, actor.to), y: randomBetween(actor.low, actor.high) };
     }
-    if (actor.swimmer) {
-      return {
-        x: randomBetween(Math.max(actor.from, actor.x - 20), Math.min(actor.to, actor.x + 20)),
-        y: randomBetween(Math.max(actor.low, actor.y - 11), Math.min(actor.high, actor.y + 11)),
-      };
-    }
-
     let side = Math.random() < .62 ? actor.heading : -actor.heading;
     let room = side < 0 ? actor.x - actor.from : actor.to - actor.x;
     if (room < 4) {
       side *= -1;
       room = side < 0 ? actor.x - actor.from : actor.to - actor.x;
     }
+    if (actor.swimmer) {
+      // A shrimp swims level now and then, but mostly on a slant, climbing or sinking as it goes.
+      const run = randomBetween(Math.min(4, room), Math.min(24, room));
+      const slant = Math.random() < .3 ? randomBetween(-8, 8) : (Math.random() < .5 ? 1 : -1) * randomBetween(20, 42);
+      const rise = Math.tan(slant * Math.PI / 180) * run * aspect;
+      // Turn back from the floor or the surface rather than flatten out against it.
+      const y = actor.y + rise > actor.high || actor.y + rise < actor.low ? actor.y - rise : actor.y + rise;
+      return { x: actor.x + side * run, y: clamp(y, actor.low, actor.high) };
+    }
     return {
       x: actor.x + side * randomBetween(Math.min(3, room), Math.min(18, room)),
-      y: randomBetween(Math.max(actor.low, actor.y - 2.4), Math.min(actor.high, actor.y + 2.4)),
+      // Now and then a walker also crosses the sand toward the front glass or the back.
+      y: Math.random() < .35
+        ? randomBetween(actor.low, actor.high)
+        : randomBetween(Math.max(actor.low, actor.y - 2.4), Math.min(actor.high, actor.y + 2.4)),
     };
   }
 
-  function beginNextPhase(actor, aspect) {
+  // Of a few places it might go, a specimen heads for the one with the most room around it, counting
+  // where the others are and where they are heading. Plenty of room counts the same everywhere, so
+  // in a sparse tank the choice stays a free one.
+  function wanderingDestination(actor, aspect, others) {
+    let best;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const place = candidateDestination(actor, aspect);
+      let room = Infinity;
+      for (const other of others) {
+        room = Math.min(room, separation(actor, other, place.x, place.y, other.x, other.y, aspect));
+        if (other.moving) room = Math.min(room, separation(actor, other, place.x, place.y, other.targetX, other.targetY, aspect));
+      }
+      const score = Math.min(room, 5) + Math.random() * .8;
+      if (!best || score > best.score) best = { ...place, score };
+    }
+    return best;
+  }
+
+  function beginNextPhase(actor, aspect, others = []) {
     actor.elapsed = 0;
     actor.moving = !actor.moving;
     if (!actor.moving) {
@@ -259,7 +286,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
         : actor.y;
       actor.retreat = 0;
     } else {
-      const destination = wanderingDestination(actor);
+      const destination = wanderingDestination(actor, aspect, others);
       actor.targetX = destination.x;
       actor.targetY = destination.y;
     }
@@ -270,7 +297,8 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     }
     const rise = (actor.startY - actor.targetY) / aspect;
     const slope = rise / Math.max(1, Math.abs(dx));
-    actor.pitch = actor.swimmer ? clamp(Math.atan(slope) * 180 / Math.PI * actor.heading, -4, 4) : 0;
+    // A swimming shrimp leans into its climb or dive, but never stands on its tail.
+    actor.pitch = actor.swimmer ? clamp(Math.atan(slope) * 180 / Math.PI * actor.heading, -30, 30) : 0;
     const distance = Math.hypot(dx, rise);
     // The quintic easing reaches 1.875 times the average speed in mid-flight.
     actor.duration = Math.max(2.4, 1.875 * distance / (actor.speed * randomBetween(.9, 1.1)));
@@ -293,11 +321,11 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     lastTime = time;
     for (const tank of visibleTanks()) {
       const actors = tank.actors.filter(actor => actor.ready);
-      const frozen = actors.map(actor => actor.link.matches(':hover, :focus-visible'));
+      const frozen = actors.map(actor => actor.dragging || actor.link.matches(':hover, :focus-visible'));
       const intents = actors.map((actor, i) => intendedStep(actor, frozen[i] ? 0 : delta));
       const positions = steerActors(actors, intents, delta);
       for (const [index, actor] of actors.entries()) {
-        if (!frozen[index]) move(actor, positions[index], delta, tank.aspect);
+        if (!frozen[index]) move(actor, positions[index], delta, tank.aspect, actors);
       }
     }
     refreshMotion();
@@ -310,9 +338,12 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     const tagAlign = actor.x < 33 ? 'start' : actor.x > 67 ? 'end' : 'center';
     if (actor.link.dataset.tagSide !== tagSide) actor.link.dataset.tagSide = tagSide;
     if (actor.link.dataset.tagAlign !== tagAlign) actor.link.dataset.tagAlign = tagAlign;
+    // Whatever stands nearer the front glass is drawn over what is behind it.
+    const depth = String(1 + Math.round((100 - actor.y) * 2));
+    if (actor.link.style.getPropertyValue('--actor-depth') !== depth) actor.link.style.setProperty('--actor-depth', depth);
   }
 
-  function move(actor, position, delta, aspect) {
+  function move(actor, position, delta, aspect, actors) {
     actor.x = position.x;
     actor.y = position.y;
     actor.elapsed += delta;
@@ -336,7 +367,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     setPosition(actor);
     actor.link.style.setProperty('--actor-step', (-lift).toFixed(2) + 'px');
     actor.link.style.setProperty('--actor-sway', actor.tilt.toFixed(2) + 'deg');
-    if (actor.elapsed >= actor.duration) beginNextPhase(actor, aspect);
+    if (actor.elapsed >= actor.duration) beginNextPhase(actor, aspect, actors.filter(other => other !== actor));
   }
 
   function refresh() {
@@ -344,6 +375,94 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     syncSceneAspects();
     refreshMotion();
   }
+
+  // Pressing and holding a specimen picks it up, to move it off one it covers or anywhere else in its
+  // tank. A quick tap still opens it, and a press that starts to move scrolls as usual.
+  const holdDelay = 420;
+  const holdSlop = 8;
+  let hold = null;
+
+  function pointerPlace(tank, event) {
+    const box = tank.scene.getBoundingClientRect();
+    return { x: (event.clientX - box.left) / box.width * 100, y: (box.bottom - event.clientY) / box.height * 100 };
+  }
+
+  function pickUp(event) {
+    const { actor, tank } = hold;
+    hold.dragging = true;
+    actor.dragging = true;
+    actor.link.classList.add('dragging');
+    const place = pointerPlace(tank, event);
+    hold.offsetX = actor.x - place.x;
+    hold.offsetY = actor.y - place.y;
+    navigator.vibrate?.(12);
+  }
+
+  function letGo() {
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    const { actor, dragging } = hold;
+    hold = null;
+    if (!dragging) return;
+    actor.dragging = false;
+    actor.link.classList.remove('dragging');
+    // It settles where it was put down, rests a moment, then carries on from there.
+    actor.moving = true;
+    actor.retreat = 0;
+    actor.blocked = 0;
+    actor.detourSpeed = 0;
+    actor.elapsed = actor.duration;
+    // The press that picked it up is not also a tap on it.
+    const swallow = event => {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    actor.link.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => actor.link.removeEventListener('click', swallow, { capture: true }), 400);
+    refreshMotion();
+  }
+
+  for (const tank of tanks) {
+    tank.scene.addEventListener('pointerdown', event => {
+      const link = event.target.closest?.('.creature-link');
+      const actor = link && tank.actors.find(item => item.link === link);
+      if (!actor?.ready || hold || event.button > 0) return;
+      hold = { actor, tank, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, dragging: false };
+      hold.timer = setTimeout(() => pickUp(hold.last ?? event), holdDelay);
+    });
+  }
+  window.addEventListener('pointermove', event => {
+    if (!hold || event.pointerId !== hold.pointerId) return;
+    hold.last = event;
+    if (!hold.dragging) {
+      if (Math.hypot(event.clientX - hold.startX, event.clientY - hold.startY) > holdSlop) {
+        clearTimeout(hold.timer);
+        hold = null;
+      }
+      return;
+    }
+    event.preventDefault();
+    const { actor, tank } = hold;
+    const place = pointerPlace(tank, event);
+    actor.x = clamp(place.x + hold.offsetX, actor.from, actor.to);
+    actor.y = clamp(place.y + hold.offsetY, actor.low, actor.high);
+    setPosition(actor);
+  }, { passive: false });
+  window.addEventListener('pointerup', event => {
+    if (hold && event.pointerId === hold.pointerId) letGo();
+  });
+  window.addEventListener('pointercancel', event => {
+    if (hold && event.pointerId === hold.pointerId) letGo();
+  });
+  // Once a specimen is picked up, the finger moves it and not the page. Until then the page is free to
+  // scroll, which is why this is not left to touch-action.
+  window.addEventListener('touchmove', event => {
+    if (hold?.dragging) event.preventDefault();
+  }, { passive: false });
+  // A long touch would otherwise open the browser's menu for the link.
+  aquarium.addEventListener('contextmenu', event => {
+    if (hold && event.target.closest?.('.creature-link')) event.preventDefault();
+  });
 
   const sizes = new ResizeObserver(syncSceneAspects);
   for (const tank of tanks) sizes.observe(tank.scene);

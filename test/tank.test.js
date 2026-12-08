@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { placeActor, separation } from '../public/aquarium-spacing.js';
+import { startFixture } from './fixture.js';
+
+const viewerHash = '#view=' + 'a'.repeat(32);
+const photoPath = fileURLToPath(new URL('../public/assets/photos/paucidens-wu-2019-fig3.jpg', import.meta.url));
+
+async function openBrowser(t) {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  return browser;
+}
+
+function specimen(index, overrides = {}) {
+  return {
+    id: 'tank-test-' + index,
+    revision: 'tank-test-' + index,
+    sprite: '/assets/specimens/paucidens.png',
+    photoCount: 0,
+    displaySize: 100,
+    details: { name: '테스트 줄새우 ' + index, scientific: 'Palaemon paucidens' },
+    ...overrides,
+  };
+}
+
+function shareStock(page, origin, freshwater, { hold } = {}) {
+  return page.route(origin + '/api/viewer', async route => {
+    await hold;
+    await route.fulfill({ json: { stock: { freshwater, brackish: [], marine: [] }, researcher: {} } });
+  });
+}
+
+async function shownSpecimens(page, count) {
+  await page.waitForFunction(count => {
+    const shown = [...document.querySelectorAll('#tank-freshwater .creature-link')]
+      .filter(link => link.style.visibility !== 'hidden');
+    return shown.length === count;
+  }, count);
+}
+
+test('every page shows a skeleton where its content will be until it has loaded', { timeout: 40_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+
+  // The catalog draws grey cards from the first moment, and specimens take their place.
+  const catalogReady = Promise.withResolvers();
+  await shareStock(page, origin, [specimen(1), specimen(2)], { hold: catalogReady.promise });
+  await page.goto(origin + '/lab.html' + viewerHash);
+  const loadingCards = page.locator('.catalog-loading-card');
+  await loadingCards.first().waitFor();
+  assert.equal(await loadingCards.count(), 12);
+  assert.ok(await page.locator('#catalog-status').evaluate(status => status.classList.contains('visually-hidden')));
+  catalogReady.resolve();
+  await page.getByRole('region', { name: '담수', exact: true }).getByRole('link', { name: /테스트 줄새우 1/ }).waitFor();
+  assert.equal(await loadingCards.count(), 0);
+  await page.unrouteAll();
+
+  // The specimen page stands a grey stage and facts in for the record, then a grey frame for each photo.
+  const recordReady = Promise.withResolvers();
+  const photoReady = Promise.withResolvers();
+  await shareStock(page, origin, [specimen(1, { photoCount: 2 })], { hold: recordReady.promise });
+  await page.route(origin + '/api/viewer/photos/**', async route => {
+    await photoReady.promise;
+    await route.fulfill({ path: photoPath });
+  });
+  await page.goto(origin + '/specimen.html?from=freshwater&id=tank-test-1' + viewerHash);
+  const pageSkeleton = page.locator('#specimen-loading');
+  await pageSkeleton.waitFor();
+  assert.equal(await page.locator('#specimen-record').isVisible(), false);
+  recordReady.resolve();
+  await page.locator('#species-name').waitFor();
+  assert.equal(await pageSkeleton.count(), 0);
+  const photoFrames = page.locator('#registered-gallery .specimen-thumb.skeleton');
+  assert.equal(await photoFrames.count(), 2);
+  photoReady.resolve();
+  await page.locator('#registered-gallery img').nth(1).waitFor();
+  await page.waitForFunction(() => !document.querySelector('#registered-gallery .skeleton'));
+  await page.unrouteAll();
+
+  // The photo dialog holds a grey frame for each photo until it comes in.
+  const dialogPhotos = Promise.withResolvers();
+  await shareStock(page, origin, [specimen(1, { photoCount: 2 })]);
+  await page.route(origin + '/api/viewer/photos/**', async route => {
+    await dialogPhotos.promise;
+    await route.fulfill({ path: photoPath });
+  });
+  await page.goto(origin + '/' + viewerHash);
+  await page.getByRole('button', { name: '테스트 줄새우 1 사진 보기' }).click();
+  const gallery = page.locator('#viewer-photo-gallery');
+  await gallery.locator('.skeleton').first().waitFor();
+  assert.equal(await gallery.locator('.skeleton').count(), 2);
+  assert.ok(await page.locator('#viewer-photo-status').evaluate(status => status.classList.contains('visually-hidden')));
+  dialogPhotos.resolve();
+  await gallery.locator('img').nth(1).waitFor();
+  assert.equal(await gallery.locator('.skeleton').count(), 0);
+  await page.unrouteAll();
+
+  // My page shows a grey name until the account is known.
+  const sessionReady = Promise.withResolvers();
+  await page.route(origin + '/api/session', async route => {
+    await sessionReady.promise;
+    await route.continue();
+  });
+  await page.goto(origin + '/mine.html');
+  await page.locator('.mine-loading-name').waitFor();
+  sessionReady.resolve();
+  await page.getByText('로그인해 주세요').waitFor();
+  assert.equal(await page.locator('#mine-account-email').isVisible(), false);
+});
+
+test('a specimen is drawn at the size set for it, whatever the number in its tank', { timeout: 30_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 1280, height: 860 } });
+  const scales = [];
+  for (const count of [1, 6, 14]) {
+    await page.unrouteAll();
+    await shareStock(page, origin, Array.from({ length: count }, (_, index) => specimen(index)));
+    // A new query each time, or only the hash would change and the page would not load again.
+    await page.goto(origin + '/?tank=freshwater&count=' + count + viewerHash);
+    await shownSpecimens(page, count);
+    scales.push(await page.locator('#tank-freshwater .creature-link').first()
+      .evaluate(link => link.style.getPropertyValue('--preview-scale')));
+  }
+  assert.equal(new Set(scales).size, 1);
+});
+
+test('holding a specimen picks it up to move it, and a quick click still opens it', { timeout: 30_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 1280, height: 860 } });
+  await shareStock(page, origin, [specimen(1, { photoCount: 1 })]);
+  await page.route(origin + '/api/viewer/photos/**', route => route.fulfill({ path: photoPath }));
+  await page.goto(origin + '/' + viewerHash);
+  await shownSpecimens(page, 1);
+  const link = page.locator('#tank-freshwater .creature-link');
+  const dialog = page.locator('#viewer-photo-dialog');
+  const position = () => link.evaluate(actor => parseFloat(actor.style.getPropertyValue('--actor-x')));
+  const before = await position();
+  const box = await link.locator('img').boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const direction = before < 50 ? 1 : -1;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.locator('#tank-freshwater .creature-link.dragging').waitFor();
+  for (let step = 1; step <= 8; step++) await page.mouse.move(x + direction * 30 * step, y);
+  await page.mouse.up();
+  assert.equal(await link.evaluate(actor => actor.classList.contains('dragging')), false);
+  assert.ok(Math.abs(await position() - before) > 10);
+  await page.waitForTimeout(450);
+  assert.equal(await dialog.isVisible(), false);
+
+  const moved = await link.locator('img').boundingBox();
+  await page.mouse.click(moved.x + moved.width / 2, moved.y + moved.height / 2);
+  await dialog.waitFor();
+});
+
+test('a specimen joining a full tank goes where it overlaps least', () => {
+  const box = (x, y) => ({ x, y, halfWidth: 8, height: 10, from: 8, to: 92, low: 10, high: 80, swimmer: true });
+  const resident = box(50, 40);
+  const newcomer = box(50, 40);
+  placeActor(newcomer, [resident]);
+  assert.ok(separation(newcomer, resident, newcomer.x, newcomer.y, resident.x, resident.y) >= 0);
+
+  // A walker stays on the sand, moving along it or further back on it rather than into the water.
+  const walker = { x: 50, y: 3, halfWidth: 8, height: 6, from: 8, to: 92, low: 3, high: 13.5, swimmer: false };
+  const crowd = Array.from({ length: 6 }, (_, index) => ({ ...walker, x: 8 + index * 16.8 }));
+  placeActor(walker, crowd);
+  assert.ok(walker.y >= 3 && walker.y <= 13.5);
+});
