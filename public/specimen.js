@@ -4,6 +4,7 @@ import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.j
 import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=ec670c790600';
 import { previewStock } from './specimen-preview.js?v=1965e419e385';
 import { readViewerPhoto } from './viewer-photos.js?v=c4eb0e336c5c';
+import { markBusy, nextPaint } from './stage-busy.js?v=c246cfde5515';
 import { segmentPhoto } from './segment-photo.js?v=b895cd354e0e';
 
 const get = id => document.getElementById(id);
@@ -592,7 +593,10 @@ function setupRecord(record, details, gallery, stock) {
     const photoMode = outline || illustration || selected === '0';
     setBusy(true);
     announce(photoMode || again ? '사진의 배경을 분리하는 중입니다.' : '사진에서 도트를 만드는 중입니다.', imageNotice);
+    const stage = editorSprite.closest('.edit-stage-image');
+    markBusy(stage, photoMode || again ? '배경을 분리하는 중' : '도트를 만드는 중');
     try {
+      await nextPaint();
       if (again) {
         const photo = await loadImage(original);
         preparedPhoto = { source, photo, cutout: await prepareCutout(photo, true) };
@@ -623,6 +627,7 @@ function setupRecord(record, details, gallery, stock) {
       resolution.value = draftResolution;
       announce(photoMode || again ? '배경을 분리하지 못했어요. 기존 개체 이미지를 유지했어요.' : '사진에서 개체 이미지를 만들지 못했어요.', imageNotice);
     } finally {
+      markBusy(stage);
       setBusy(false);
       if (!control.disabled) control.focus({ preventScroll: true });
     }

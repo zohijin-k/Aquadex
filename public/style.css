@@ -102,6 +102,44 @@ body {
   to { background-position: 0 0; }
 }
 
+/* Work under way on an image (see stage-busy.js): it dims under the skeleton's sheen, with a label saying what is happening. */
+.stage-busy {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  pointer-events: none;
+}
+[data-busy="full"] > .stage-busy { background-color: #d2dedfbf; }
+[data-busy="quiet"] > .stage-busy { place-items: end center; }
+[data-busy="full"] > p { visibility: hidden; }
+.stage-busy-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid #1e292d;
+  border-radius: 999px;
+  background: #fbfcfa;
+  color: #1e292d;
+  font-size: .88rem;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 3px 10px #1e292d26;
+}
+.stage-busy-spinner { flex: none; width: 14px; height: 14px; border: 2px solid #b6c9cb; border-top-color: #2b3b3f; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-busy="full"] > .stage-busy {
+    background-image: linear-gradient(105deg, transparent 38%, #f1f7f7b3 49%, transparent 60%);
+    background-size: 220% 100%;
+    animation: skeleton-sweep 2s ease-in-out infinite;
+  }
+  .stage-busy-spinner { animation: stage-busy-turn .9s linear infinite; }
+}
+@keyframes stage-busy-turn { to { transform: rotate(1turn); } }
+
 button {
   min-height: 42px;
   padding-inline: 11px;
