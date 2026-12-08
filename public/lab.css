@@ -268,6 +268,16 @@ html:has(.catalog-page) { scrollbar-gutter: stable; }
   padding: 0; border: 2px solid #1e292d; border-radius: 8px; background: #fff;
 }
 .catalog-placeholder { visibility: hidden; }
+.catalog-page .catalog-grid .catalog-loading-card { border-color: #c4d2d3; }
+.catalog-page .catalog-grid .catalog-loading-card .sprite-preview { border-bottom-color: #c4d2d3; border-radius: 0; background: #d2dedf; }
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-page .catalog-grid .catalog-loading-card .sprite-preview {
+    background-image: linear-gradient(105deg, transparent 38%, #f1f7f7b3 49%, transparent 60%);
+    background-size: 220% 100%;
+  }
+}
+.catalog-loading-card h3.skeleton-line { width: 62%; height: 1.1rem; }
+.catalog-loading-card .scientific.skeleton-line { width: 44%; }
 .catalog-page .catalog-specimen { display: block; padding: 0; border-radius: 0; }
 .catalog-page .catalog-specimen[href]:hover { background: #f9fbfa; }
 .catalog-page .catalog-grid .sprite-preview {

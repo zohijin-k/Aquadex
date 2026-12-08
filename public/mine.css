@@ -49,6 +49,17 @@
 .mine-identity { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .mine-identity p { margin: 3px 0 0; color: var(--muted); font-size: .85rem; }
 #mine-account-name { margin: 0; color: var(--ink); font-size: clamp(.97rem, 3vw, 1.1rem); font-weight: 650; }
+.mine-loading-name { width: 8.5rem; height: 1.05rem; margin: 2px 0; }
+.mine-loading-email { width: 12rem; height: .75rem; margin: 7px 0 2px; }
+.mine-researcher-loading { min-height: 196px; border-radius: 0; }
+.mine-aquarium[data-loading] :is(#mine-tank-title, #mine-share-toggle, #mine-title-save) {
+  border-color: transparent;
+  box-shadow: none;
+  color: transparent;
+  background-color: #d2dedf;
+  opacity: 1;
+}
+.mine-aquarium[data-loading] #mine-tank-title::placeholder { color: transparent; }
 .mine-profile button { flex: none; }
 #mine-login-open { padding-inline: 10px; }
 .mine-aquarium { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 16px; }

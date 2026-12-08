@@ -6,39 +6,40 @@ export function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
-function overlaps(a, b, ax, ay, bx, by) {
-  return Math.abs(ax - bx) < a.halfWidth + b.halfWidth + gap &&
-    Math.abs((ay + a.height / 2) - (by + b.height / 2)) < (a.height + b.height) / 2 + gap;
+// How far two boxes reach into each other, along the axis where they would part soonest.
+function overlapDepth(a, b, ax, ay, bx, by) {
+  const across = a.halfWidth + b.halfWidth + gap - Math.abs(ax - bx);
+  const up = (a.height + b.height) / 2 + gap - Math.abs((ay + a.height / 2) - (by + b.height / 2));
+  return across > 0 && up > 0 ? Math.min(across, up) : 0;
 }
 
-function isFree(actor, x, y, neighbors) {
-  return neighbors.every(other => !overlaps(actor, other, x, y, other.x, other.y));
+// How much clear water lies between two boxes, in widths of the tank: positive when apart, negative when they overlap.
+export function separation(a, b, ax, ay, bx, by, aspect = 1) {
+  const across = Math.abs(ax - bx) - a.halfWidth - b.halfWidth;
+  const up = (Math.abs((ay + a.height / 2) - (by + b.height / 2)) - (a.height + b.height) / 2) / aspect;
+  return Math.max(across, up);
 }
 
 export function placeActor(actor, neighbors) {
-  if (isFree(actor, actor.x, actor.y, neighbors)) return;
   const preferredX = actor.x;
   const preferredY = actor.y;
-  const levels = actor.swimmer
-    ? [preferredY, 36, 51, 66, actor.high, actor.low]
-    : [preferredY, actor.low, actor.high, actor.high + 3, actor.high + 7, actor.high + 11];
+  const crowding = (x, y) => neighbors.reduce((sum, other) => sum + overlapDepth(actor, other, x, y, other.x, other.y), 0);
+  if (!crowding(preferredX, preferredY)) return;
+  // A walker keeps to the sand: it is drawn further forward or back on it, never lifted into the water.
+  const levels = actor.swimmer ? [preferredY, 36, 51, 66, actor.high, actor.low] : [preferredY];
+  if (!actor.swimmer) for (let level = actor.low; level <= actor.high + .01; level += 1.5) levels.push(level);
   let best;
   for (const level of levels) {
-    const y = actor.swimmer ? clamp(level, actor.low, actor.high) : level;
+    const y = clamp(level, actor.low, actor.high);
     for (let x = actor.from; x <= actor.to; x += 1) {
-      if (!isFree(actor, x, y, neighbors)) continue;
-      const extraDepth = y > actor.high ? 120 : 0;
-      const distance = Math.abs(x - preferredX) + 2 * Math.abs(y - preferredY) + extraDepth;
+      // Where every spot is taken, the one that overlaps least will do.
+      const distance = crowding(x, y) * 1000 + Math.abs(x - preferredX) + 2 * Math.abs(y - preferredY);
       if (!best || distance < best.distance) best = { x, y, distance };
     }
   }
   if (!best) return;
   actor.x = best.x;
   actor.y = best.y;
-  if (!actor.swimmer && best.y > actor.high) {
-    actor.low = best.y - .7;
-    actor.high = best.y + .7;
-  }
 }
 
 function axisWindow(distance, speed, clearance) {
@@ -79,8 +80,13 @@ function noteAvoidance(a, b, intent, peerIntent, response, level, side) {
 function allowedMove(actor, dx, dy, positions, index) {
   const x = clamp(actor.x + dx, actor.from, actor.to);
   const y = clamp(actor.y + dy, actor.low, actor.high);
-  const fits = (tx, ty) => positions.every((other, i) =>
-    i === index || !overlaps(actor, other.actor, tx, ty, other.x, other.y));
+  // Never move into another specimen. Two that already overlap, as after one was dropped onto the
+  // other or in a tank too full to keep them apart, may still move, as long as they draw apart.
+  const fits = (tx, ty) => positions.every((other, i) => {
+    if (i === index) return true;
+    const after = overlapDepth(actor, other.actor, tx, ty, other.x, other.y);
+    return !after || after <= overlapDepth(actor, other.actor, actor.x, actor.y, other.x, other.y);
+  });
   if (fits(x, y)) return { x, y };
   if (actor.swimmer && Math.abs(dy) > .001 && fits(actor.x, y)) return { x: actor.x, y };
   if (Math.abs(dx) > .001 && fits(x, actor.y)) return { x, y: actor.y };

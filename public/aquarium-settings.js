@@ -1,4 +1,4 @@
-import { changeViewerLink, encodeResearcherAvatar, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=e74427140d67';
+import { changeViewerLink, encodeResearcherAvatar, readAquariumSettings, saveAquariumTitle, saveResearcherProfile } from './specimen-storage.js?v=584944abcd29';
 import { mountResearcherCard, researcherFromSettings } from './researcher-profile.js?v=c620ba858068';
 import { defaultAvatarId, researcherAvatars } from './researcher-avatars.js?v=c13872eff5d6';
 
@@ -16,6 +16,7 @@ export function setupAquariumSettings() {
   const link = document.getElementById('mine-share-url');
   const shareStatus = document.getElementById('mine-share-status');
   const researcherCard = document.getElementById('mine-researcher-card');
+  const researcherLoading = document.getElementById('mine-researcher-loading');
   const researcherEdit = document.getElementById('mine-researcher-edit');
   const researcherForm = document.getElementById('mine-researcher-form');
   const researcherFields = Object.fromEntries(['name', 'affiliation', 'website', 'email', 'instagram'].map(field =>
@@ -54,6 +55,10 @@ export function setupAquariumSettings() {
   let photoRevision = 0;
 
   function render() {
+    // Until the settings first come in, grey blocks stand where they will be.
+    const loading = busy && !current;
+    panel.toggleAttribute('data-loading', loading);
+    researcherLoading.hidden = !loading;
     title.disabled = save.disabled = toggle.disabled = busy || !current;
     researcherCard.hidden = !current;
     researcherEdit.disabled = researcherCancel.disabled = title.disabled;

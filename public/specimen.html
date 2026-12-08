@@ -6,10 +6,10 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#f2f5f4">
   <title>개체 상세 · 아쿠아덱스 (Aquadex)</title>
-  <link rel="stylesheet" href="style.css?v=463b3f70b01a">
-  <link rel="stylesheet" href="lab.css?v=043121181771">
-  <link rel="stylesheet" href="specimen.css?v=2282b7360ec9">
-  <script type="module" src="specimen.js?v=0505c1269d15"></script>
+  <link rel="stylesheet" href="style.css?v=4f5db293bb70">
+  <link rel="stylesheet" href="lab.css?v=6a9ef4f44a4f">
+  <link rel="stylesheet" href="specimen.css?v=f1bce615054d">
+  <script type="module" src="specimen.js?v=74e6bbaf011b"></script>
 </head>
 <body class="lab-page specimen-page">
   <header class="specimen-bar">
@@ -24,6 +24,20 @@
   <main class="lab-shell specimen-detail">
     <p id="unknown-specimen" role="status" hidden>개체를 찾을 수 없어요. 수조나 표본 도감에서 도트 생물을 선택해 주세요.</p>
     <p id="specimen-status" class="specimen-status" role="status"></p>
+    <div id="specimen-loading" class="specimen-columns specimen-loading" aria-hidden="true">
+      <div class="specimen-stage skeleton"></div>
+      <div class="specimen-facts">
+        <span class="skeleton skeleton-line" style="width: 18%"></span>
+        <span class="skeleton specimen-loading-title"></span>
+        <span class="skeleton skeleton-line" style="width: 36%"></span>
+        <hr>
+        <span class="skeleton skeleton-line" style="width: 24%"></span>
+        <span class="skeleton skeleton-line" style="width: 82%"></span>
+        <span class="skeleton skeleton-line" style="width: 70%"></span>
+        <span class="skeleton skeleton-line" style="width: 24%; margin-top: 28px"></span>
+        <span class="specimen-loading-photos"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></span>
+      </div>
+    </div>
     <article id="specimen-record" hidden>
       <div class="specimen-columns" id="specimen-display">
         <div id="detail-stage" class="specimen-stage">

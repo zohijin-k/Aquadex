@@ -1,9 +1,9 @@
-import { normalizeDisplaySize } from './display-size.js?v=3b5f6a53fcea';
+import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=fb295b713483';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=58c76493f52a';
-import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=e74427140d67';
+import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=584944abcd29';
 import { previewStock } from './specimen-preview.js?v=b11b0138acff';
-import { readViewerPhoto } from './viewer-photos.js?v=3c2776b68637';
+import { readViewerPhoto } from './viewer-photos.js?v=d1f325793be2';
 import { segmentPhoto } from './segment-photo.js?v=b895cd354e0e';
 
 const get = id => document.getElementById(id);
@@ -73,7 +73,14 @@ if (fromMine) {
   afterRemoval = destination.size ? 'mine.html?' + destination : 'mine.html';
 }
 
-showSpecimen().catch(() => { get('unknown-specimen').hidden = false; });
+showSpecimen().catch(() => {
+  doneLoading();
+  get('unknown-specimen').hidden = false;
+});
+
+function doneLoading() {
+  get('specimen-loading')?.remove();
+}
 
 async function showSpecimen() {
   const legacy = key === 'sanguineus' && from === 'marine' && params.get('variant') === 'registered';
@@ -91,6 +98,7 @@ async function showSpecimen() {
   const entry = !isViewer && Object.hasOwn(speciesCatalog, species) ? speciesCatalog[species] : null;
   const details = record?.details;
   if ((id && !record) || (!entry && !details)) {
+    doneLoading();
     get('unknown-specimen').hidden = false;
     return;
   }
@@ -170,15 +178,23 @@ async function showSpecimen() {
   if (editable) {
     setupRecord(record, { name: localName, scientific, taxonomy, traits }, gallery, stock);
   }
+  doneLoading();
   get('specimen-record').hidden = false;
   if (isViewer && record.photoCount) {
     get('photo-section').hidden = false;
-    feedback.textContent = '표본 사진을 불러오는 중이에요.';
-    const photos = await Promise.allSettled(Array.from({ length: record.photoCount }, (_, index) =>
-      readViewerPhoto(viewerToken, record.revision, index)));
-    for (const [index, photo] of photos.entries()) {
-      if (photo.status === 'fulfilled') album.append(photoButton(URL.createObjectURL(photo.value), name, index));
-    }
+    // A grey frame holds each photo's place, and the photo takes it as soon as it arrives.
+    const frames = Array.from({ length: record.photoCount }, () => {
+      const frame = document.createElement('span');
+      frame.className = 'specimen-thumb skeleton';
+      frame.setAttribute('aria-hidden', 'true');
+      return frame;
+    });
+    album.append(...frames);
+    const photos = await Promise.allSettled(frames.map(async (frame, index) => {
+      const photo = await readViewerPhoto(viewerToken, record.revision, index);
+      frame.replaceWith(photoButton(URL.createObjectURL(photo), name, index));
+    }));
+    for (const frame of frames) frame.remove();
     feedback.textContent = photos.some(photo => photo.status === 'rejected') ? '일부 표본 사진을 불러오지 못했어요.' : '';
   }
   if (editable && params.get('edit') === '1') {
@@ -272,17 +288,34 @@ function readTaxonomy() {
   }).filter(Boolean);
 }
 
+// Shows the frame as a skeleton until the image has come in (or failed to).
+function whileLoading(image, frame) {
+  frame.classList.add('skeleton');
+  const settle = () => frame.classList.remove('skeleton');
+  image.addEventListener('load', settle, { once: true });
+  image.addEventListener('error', settle, { once: true });
+}
+
+{
+  const enlarged = get('large-photo');
+  const settle = () => enlarged.classList.remove('skeleton');
+  enlarged.addEventListener('load', settle);
+  enlarged.addEventListener('error', settle);
+}
+
 function photoButton(url, name, index, description) {
   const button = document.createElement('button');
   const img = document.createElement('img');
   button.type = 'button';
   button.className = 'specimen-thumb';
   button.setAttribute('aria-label', '표본 사진 ' + (index + 1) + ' 크게 보기');
+  whileLoading(img, button);
   img.src = url;
   img.alt = description ?? (name + ' 표본 사진 ' + (index + 1));
   button.append(img);
   button.addEventListener('click', () => {
     const enlarged = get('large-photo');
+    if (enlarged.getAttribute('src') !== url) enlarged.classList.add('skeleton');
     enlarged.src = url;
     enlarged.alt = img.alt;
     get('photo-dialog').showModal();

@@ -1,13 +1,19 @@
-import { mountAquarium } from './aquarium-live.js?v=a44cd9fe87f2';
+import { mountAquarium } from './aquarium-live.js?v=b36577c9dc4b';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=58c76493f52a';
-import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=e74427140d67';
+import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=584944abcd29';
 import { previewSpecimenHref, previewStock } from './specimen-preview.js?v=b11b0138acff';
-import { viewerSpecimenHref } from './viewer-photos.js?v=3c2776b68637';
+import { viewerSpecimenHref } from './viewer-photos.js?v=d1f325793be2';
 
 const params = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
 const isViewer = viewerToken !== null;
 const requestedPreview = !isViewer && params.get('preview') === 'catalog';
+const cardTemplate = document.getElementById('catalog-card');
+const catalogPageSize = 4;
+// Grey cards fill the catalog from the start, before even the session has been asked for.
+for (const grid of document.querySelectorAll('.catalog-grid')) {
+  grid.replaceChildren(...Array.from({ length: catalogPageSize }, loadingCard));
+}
 const editorSession = isViewer || requestedPreview ? null : await readSession().catch(() => null);
 const isEditor = editorSession?.authenticated === true;
 const isPreview = !isViewer && !isEditor;
@@ -18,9 +24,7 @@ if (isViewer) {
   robots.content = 'noindex';
   document.head.append(robots);
 }
-const cardTemplate = document.getElementById('catalog-card');
 const paginationTemplate = document.getElementById('catalog-pagination');
-const catalogPageSize = 4;
 const catalogGroups = [...document.querySelectorAll('.catalog-groups .catalog-section')].map(setupCatalogGroup);
 const catalogStatus = document.getElementById('catalog-status');
 const catalogTools = document.getElementById('catalog-tools');
@@ -132,6 +136,17 @@ function setupCatalogGroup(section) {
     });
   }
   return group;
+}
+
+// A card's outline in grey, standing where a specimen will be until the catalog has come in.
+function loadingCard() {
+  const card = cardTemplate.content.firstElementChild.cloneNode(true);
+  card.classList.add('catalog-loading-card');
+  card.setAttribute('aria-hidden', 'true');
+  card.querySelector('img').remove();
+  card.querySelector('.sprite-preview').classList.add('skeleton');
+  for (const line of card.querySelectorAll('h3, .scientific')) line.classList.add('skeleton', 'skeleton-line');
+  return card;
 }
 
 function renderCatalogPage(group) {
@@ -246,6 +261,7 @@ async function syncCatalog() {
     compare.hidden = true;
     overview.renderStock(makeInitialStock());
     catalogStatus.textContent = error.message;
+    catalogStatus.classList.remove('visually-hidden');
     catalogStatus.hidden = false;
   }
 }

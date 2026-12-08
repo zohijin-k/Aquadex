@@ -63,8 +63,9 @@ export function mountSpecimenPhotos(token, parent, { example = false } = {}) {
   function releasePhotos() {
     activeRequest?.abort();
     activeRequest = activeRevision = undefined;
-    for (const image of gallery.children) URL.revokeObjectURL(image.src);
+    for (const image of gallery.querySelectorAll('img')) URL.revokeObjectURL(image.src);
     gallery.replaceChildren();
+    status.classList.remove('visually-hidden');
   }
 
   dialog.addEventListener('close', () => {
@@ -92,9 +93,19 @@ export function mountSpecimenPhotos(token, parent, { example = false } = {}) {
         license.textContent = reference.licenseLabel;
       }
     }
+    // The words stay for screen readers; the eye sees a grey frame where each photo will be.
     status.textContent = '표본 사진을 불러오는 중이에요.';
+    status.classList.add('visually-hidden');
     status.hidden = false;
     activeRevision = record.revision;
+    const expected = reference ? 1 : token === null ? record.gallery.length : record.photoCount;
+    const frames = Array.from({ length: expected }, () => {
+      const frame = document.createElement('span');
+      frame.className = 'skeleton';
+      frame.setAttribute('aria-hidden', 'true');
+      return frame;
+    });
+    gallery.replaceChildren(...frames);
     dialog.showModal();
 
     const request = new AbortController();
@@ -107,18 +118,22 @@ export function mountSpecimenPhotos(token, parent, { example = false } = {}) {
       })
       : Array.from({ length: record.photoCount }, (_, index) =>
         readViewerPhoto(token, record.revision, index, request.signal));
-    const photos = await Promise.allSettled(downloads);
+    // Each photo takes its frame's place as soon as it arrives, so the first is seen before the last is in.
+    const photos = await Promise.allSettled(downloads.map(async (download, index) => {
+      const blob = await download;
+      if (request.signal.aborted || !dialog.open) return;
+      const image = document.createElement('img');
+      image.src = URL.createObjectURL(blob);
+      image.alt = reference?.alt ?? title + ' 표본 사진 ' + (index + 1);
+      frames[index].replaceWith(image);
+    }));
     if (request.signal.aborted || !dialog.open) return;
 
-    for (const [index, photo] of photos.entries()) {
-      if (photo.status !== 'fulfilled') continue;
-      const image = document.createElement('img');
-      image.src = URL.createObjectURL(photo.value);
-      image.alt = reference?.alt ?? title + ' 표본 사진 ' + (index + 1);
-      gallery.append(image);
-    }
-    status.hidden = gallery.children.length === photos.length;
-    status.textContent = gallery.children.length ? '일부 표본 사진을 불러오지 못했어요.' : '표본 사진을 불러오지 못했어요.';
+    for (const frame of frames) frame.remove();
+    const shown = gallery.querySelectorAll('img').length;
+    status.classList.remove('visually-hidden');
+    status.hidden = shown === photos.length;
+    status.textContent = shown ? '일부 표본 사진을 불러오지 못했어요.' : '표본 사진을 불러오지 못했어요.';
   }
 
   function sync(stock = {}) {
