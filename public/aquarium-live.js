@@ -20,6 +20,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
   const sandBack = 13.5;
   let frame = 0;
   let lastTime = 0;
+  let feeding = null;
 
   function renderStock(stock) {
     for (const tank of tanks) {
@@ -207,7 +208,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
 
   function refreshMotion() {
     const shouldMove = !document.hidden && aquarium.dataset.motion === 'on' &&
-      visibleTanks().some(tank => tank.actors.some(actor => actor.ready));
+      (Boolean(feeding) || visibleTanks().some(tank => tank.actors.some(actor => actor.ready)));
     if (!shouldMove) {
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
@@ -288,7 +289,9 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     } else {
       const destination = wanderingDestination(actor, aspect, others);
       actor.targetX = destination.x;
-      actor.targetY = destination.y;
+      actor.targetY = actor.usualLow === undefined
+        ? destination.y
+        : randomBetween(actor.usualLow + 2, Math.max(actor.usualLow + 2, Math.min(actor.high, actor.usualLow + 14)));
     }
     const dx = actor.targetX - actor.startX;
     if (Math.abs(dx) > .85) {
@@ -319,13 +322,18 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     frame = 0;
     const delta = lastTime ? Math.min(.07, (time - lastTime) / 1000) : 0;
     lastTime = time;
+    if (feeding && !visibleTanks().includes(feeding.tank)) endFeeding();
     for (const tank of visibleTanks()) {
       const actors = tank.actors.filter(actor => actor.ready);
       const frozen = actors.map(actor => actor.dragging || actor.link.matches(':hover, :focus-visible'));
-      const intents = actors.map((actor, i) => intendedStep(actor, frozen[i] ? 0 : delta));
+      if (feeding?.tank === tank) tendFood(tank, actors, frozen, delta);
+      // A specimen going for food or eating it keeps to that, and the rest give way around it.
+      const intents = actors.map((actor, i) => intendedStep(actor, frozen[i] || actor.food ? 0 : delta));
       const positions = steerActors(actors, intents, delta);
       for (const [index, actor] of actors.entries()) {
-        if (!frozen[index]) move(actor, positions[index], delta, tank.aspect, actors);
+        if (frozen[index]) continue;
+        if (actor.food) feedOn(actor, delta, tank.aspect);
+        else move(actor, positions[index], delta, tank.aspect, actors);
       }
     }
     refreshMotion();
@@ -357,6 +365,10 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       actor.blocked = 0;
     }
 
+    if (actor.usualLow !== undefined && actor.y >= actor.usualLow) {
+      actor.low = actor.usualLow;
+      delete actor.usualLow;
+    }
     actor.phase = (actor.phase + delta * actor.rhythm) % (Math.PI * 2);
     const gait = Math.sin(actor.phase);
     const progress = Math.min(1, actor.elapsed / actor.duration);
@@ -368,6 +380,193 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     actor.link.style.setProperty('--actor-step', (-lift).toFixed(2) + 'px');
     actor.link.style.setProperty('--actor-sway', actor.tilt.toFixed(2) + 'deg');
     if (actor.elapsed >= actor.duration) beginNextPhase(actor, aspect, actors.filter(other => other !== actor));
+  }
+
+  // Feeding: pellets are scattered from the top right of the tank and sink. Shrimp swim up to them,
+  // crabs walk over once a pellet has come down near the sand, and each nibbles its pellet away.
+  // Pellets nobody takes lie on the sand a while and then go.
+  const pelletCount = 5;
+  const eatingTime = 1.3;
+  const leftoverTime = 14;
+
+  function feed() {
+    const tank = visibleTanks()[0];
+    if (feeding || !tank) return null;
+    const moving = aquarium.dataset.motion === 'on';
+    const pellets = Array.from({ length: pelletCount }, (_, index) => {
+      const element = document.createElement('span');
+      element.className = 'food-pellet';
+      element.setAttribute('aria-hidden', 'true');
+      tank.scene.append(element);
+      const pellet = {
+        element,
+        x: randomBetween(84, 93),
+        y: 95,
+        // Thrown out to the left, each a little further than the last, then slowed by the water.
+        vx: -randomBetween(8, 12) - index * randomBetween(7, 10),
+        vy: -randomBetween(9, 16),
+        sink: randomBetween(4.5, 7.5),
+        wobble: randomBetween(0, Math.PI * 2),
+        floor: randomBetween(sandFront + 1, sandBack - 1),
+        settled: 0,
+        eater: null,
+        left: 1,
+      };
+      if (!moving) {
+        pellet.x = randomBetween(52, 92);
+        pellet.y = pellet.floor;
+      }
+      placePellet(pellet);
+      return pellet;
+    });
+    const done = Promise.withResolvers();
+    feeding = { tank, pellets, done };
+    if (!moving) {
+      // Without motion nobody comes to eat, so the pellets are only shown, and go after a moment.
+      feeding.timer = setTimeout(endFeeding, 2600);
+    }
+    refreshMotion();
+    return done.promise;
+  }
+
+  function placePellet(pellet) {
+    pellet.element.style.setProperty('--food-x', pellet.x.toFixed(3) + '%');
+    pellet.element.style.setProperty('--food-bottom', pellet.y.toFixed(3) + '%');
+    pellet.element.style.setProperty('--food-left', pellet.left.toFixed(3));
+    pellet.element.style.setProperty('--food-depth', String(1 + Math.round((100 - pellet.y) * 2)));
+  }
+
+  function endFeeding() {
+    if (!feeding) return;
+    clearTimeout(feeding.timer);
+    for (const pellet of feeding.pellets) {
+      pellet.element.remove();
+      if (pellet.eater) letFoodGo(pellet.eater);
+    }
+    const { done } = feeding;
+    feeding = null;
+    done.resolve();
+    refreshMotion();
+  }
+
+  function letFoodGo(actor) {
+    if (actor.food) actor.food.eater = null;
+    actor.food = null;
+    actor.eating = 0;
+    // It rests a moment where it is, then wanders on as before.
+    actor.moving = false;
+    actor.elapsed = 0;
+    actor.duration = randomBetween(.6, 1.4);
+    actor.pitch = 0;
+    actor.link.classList.remove('eating');
+    // A shrimp that came down to the sand for a pellet swims back up into its usual water first.
+    if (actor.swimmer && actor.y < actor.low) {
+      actor.usualLow ??= actor.low;
+      actor.low = actor.y;
+    }
+  }
+
+  // Where a specimen has to be to eat a pellet: a shrimp brings its head to it, and a crab stands just
+  // behind it, so the pellet stays in sight at its front.
+  function feedingSpot(actor, pellet) {
+    if (!actor.swimmer) return { x: clamp(pellet.x, actor.from, actor.to), y: clamp(pellet.y + .8, actor.low, actor.high) };
+    return {
+      x: clamp(pellet.x - actor.heading * actor.halfWidth * .72, actor.from, actor.to),
+      y: clamp(pellet.y - actor.height * .42, 1, actor.high),
+    };
+  }
+
+  function tendFood(tank, actors, frozen, delta) {
+    const { aspect } = tank;
+    for (const pellet of feeding.pellets) {
+      if (pellet.left <= 0) continue;
+      if (!pellet.settled && !pellet.eater?.eating) {
+        pellet.wobble += delta * 3;
+        pellet.vx *= Math.exp(-2.2 * delta);
+        pellet.vy += (pellet.sink - pellet.vy) * (1 - Math.exp(-2.5 * delta));
+        pellet.x = clamp(pellet.x + (pellet.vx + Math.sin(pellet.wobble) * .9) * delta, 2, 98);
+        pellet.y = Math.max(pellet.floor, pellet.y - pellet.vy * delta);
+        if (pellet.y <= pellet.floor) pellet.settled = .001;
+      } else if (pellet.settled) {
+        pellet.settled += delta;
+        // Left on the sand long enough, it dissolves away.
+        if (pellet.settled > leftoverTime && !pellet.eater) pellet.left = Math.max(0, pellet.left - delta);
+      }
+      if (pellet.eater?.dragging) letFoodGo(pellet.eater);
+      if (!pellet.eater) {
+        let nearest;
+        for (const [index, actor] of actors.entries()) {
+          if (frozen[index] || actor.food) continue;
+          // A crab waits for a pellet to come down to the sand before it goes for it.
+          if (!actor.swimmer && pellet.y > sandBack + 14) continue;
+          const spot = feedingSpot(actor, pellet);
+          const distance = Math.hypot(spot.x - actor.x, (spot.y - actor.y) / aspect);
+          if (!nearest || distance < nearest.distance) nearest = { actor, distance };
+        }
+        if (nearest) {
+          pellet.eater = nearest.actor;
+          nearest.actor.food = pellet;
+          nearest.actor.eating = 0;
+        }
+      }
+      placePellet(pellet);
+      if (pellet.left <= 0) {
+        pellet.element.remove();
+        if (pellet.eater) letFoodGo(pellet.eater);
+      }
+    }
+    if (feeding.pellets.every(pellet => pellet.left <= 0)) endFeeding();
+  }
+
+  function feedOn(actor, delta, aspect) {
+    const pellet = actor.food;
+    actor.phase = (actor.phase + delta * actor.rhythm * 1.5) % (Math.PI * 2);
+    if (actor.eating) {
+      // Nibbling: a quick nod over the pellet as it gets smaller.
+      actor.eating += delta;
+      const nod = Math.sin(actor.eating * 19);
+      actor.tilt += ((actor.swimmer ? 8 * actor.heading : 0) + nod * (actor.swimmer ? 5 : 2.5) - actor.tilt) * (1 - Math.exp(-14 * delta));
+      actor.link.style.setProperty('--actor-step', (actor.swimmer ? nod * .6 : -Math.abs(nod) * 1.3).toFixed(2) + 'px');
+      actor.link.style.setProperty('--actor-sway', actor.tilt.toFixed(2) + 'deg');
+      pellet.left = Math.max(0, 1 - actor.eating / eatingTime);
+      if (actor.eating >= eatingTime) {
+        pellet.left = 0;
+        pellet.eater = null;
+        pellet.element.remove();
+        letFoodGo(actor);
+      }
+      return;
+    }
+    // It turns toward the pellet by where the pellet lies from its middle, not from the spot it is
+    // making for, which itself moves to whichever side its head is on.
+    const ahead = pellet.x - actor.x;
+    if (Math.abs(ahead) > (actor.swimmer ? actor.halfWidth * .3 : .6)) {
+      const heading = Math.sign(ahead);
+      if (heading !== actor.heading) {
+        actor.heading = heading;
+        if (actor.swimmer) actor.link.style.setProperty('--actor-turn', heading > 0 ? '180deg' : '0deg');
+      }
+    }
+    const spot = feedingSpot(actor, pellet);
+    const dx = spot.x - actor.x;
+    const dy = spot.y - actor.y;
+    const distance = Math.hypot(dx, dy / aspect);
+    // A crab can only eat what has reached the sand; a shrimp takes it as it sinks.
+    if (distance < .7 && (actor.swimmer || pellet.settled)) {
+      actor.eating = .001;
+      actor.link.classList.add('eating');
+      return;
+    }
+    const speed = actor.speed * (actor.swimmer ? 1.5 : 2.2);
+    const step = Math.min(1, speed * delta / Math.max(distance, .001));
+    actor.x += dx * step;
+    actor.y += dy * step;
+    const gait = Math.sin(actor.phase);
+    const pitch = actor.swimmer ? clamp(Math.atan2(-dy / aspect, Math.abs(dx) + .5) * 180 / Math.PI * actor.heading, -30, 30) : 0;
+    actor.tilt += (pitch + gait * (actor.swimmer ? .48 : .28) - actor.tilt) * (1 - Math.exp(-5 * delta));
+    setPosition(actor);
+    actor.link.style.setProperty('--actor-step', (-gait * (actor.swimmer ? .45 : .16)).toFixed(2) + 'px');
+    actor.link.style.setProperty('--actor-sway', actor.tilt.toFixed(2) + 'deg');
   }
 
   function refresh() {
@@ -476,5 +675,5 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
   syncMotion();
   reducedMotion.addEventListener('change', syncMotion);
   document.addEventListener('visibilitychange', refreshMotion);
-  return { tanks, renderStock, refresh, specimenName };
+  return { tanks, renderStock, refresh, specimenName, feed };
 }

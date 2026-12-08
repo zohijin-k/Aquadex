@@ -218,3 +218,49 @@ test('the tank can fill the page or the whole screen, each closed the way it was
   await page.waitForFunction(() => !document.fullscreenElement && !document.getElementById('tank-view').dataset.expanded);
   assert.equal(await page.evaluate(() => document.activeElement.id), 'tank-fullscreen');
 });
+
+test('feeding scatters pellets that the specimens eat, and the button stays pressed until they are gone', { timeout: 60_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const page = await browser.newPage({ reducedMotion: 'no-preference', viewport: { width: 1100, height: 760 } });
+  await page.goto(origin + '/?preview=aquarium&tank=freshwater');
+  await page.locator('#tank-view').waitFor();
+  await page.waitForFunction(() => [...document.querySelectorAll('#tank-freshwater .creature-link')]
+    .every(link => link.style.visibility !== 'hidden'));
+  const feed = page.getByRole('button', { name: '먹이 주기' });
+  const pellets = page.locator('#tank-freshwater .food-pellet');
+
+  await feed.click();
+  await page.mouse.move(2, 2);
+  assert.equal(await feed.getAttribute('aria-pressed'), 'true');
+  assert.equal(await pellets.count(), 5);
+  // A second press while the pellets are in the water adds no more.
+  await feed.click();
+  assert.equal(await pellets.count(), 5);
+  await page.locator('#tank-freshwater .creature-link.eating').first().waitFor({ timeout: 20_000 });
+  await page.waitForFunction(() => document.getElementById('tank-feed').getAttribute('aria-pressed') === 'false', null, { timeout: 45_000 });
+  assert.equal(await pellets.count(), 0);
+  assert.equal(await page.locator('#tank-freshwater .creature-link.eating').count(), 0);
+
+  // Switching tanks takes the pellets away with the tank left behind.
+  await feed.click();
+  await page.locator('button[data-tank="marine"]').click();
+  await page.waitForFunction(() => document.getElementById('tank-feed').getAttribute('aria-pressed') === 'false');
+  assert.equal(await page.locator('.food-pellet').count(), 0);
+});
+
+test('without motion, the pellets are only shown on the sand and then go', { timeout: 30_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 1100, height: 760 } });
+  await page.goto(origin + '/?preview=aquarium&tank=brackish');
+  await page.locator('#tank-view').waitFor();
+  const feed = page.getByRole('button', { name: '먹이 주기' });
+  await feed.click();
+  const pellets = page.locator('#tank-brackish .food-pellet');
+  assert.equal(await pellets.count(), 5);
+  const heights = await pellets.evaluateAll(items => items.map(item => parseFloat(item.style.getPropertyValue('--food-bottom'))));
+  assert.ok(heights.every(height => height < 14));
+  await page.waitForFunction(() => document.getElementById('tank-feed').getAttribute('aria-pressed') === 'false', null, { timeout: 6_000 });
+  assert.equal(await pellets.count(), 0);
+});

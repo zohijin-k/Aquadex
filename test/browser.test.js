@@ -652,7 +652,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await visitor.getByRole('button', { name: '연구자', exact: true }).waitFor();
   const tabSizes = await visitor.locator('.tank-actions .pixel-icon-button:visible').evaluateAll(tabs =>
     tabs.map(tab => [tab.offsetWidth, tab.offsetHeight]));
-  assert.deepEqual(tabSizes, [[54, 34], [54, 34], [54, 34], [54, 34]]);
+  assert.deepEqual(tabSizes, [[54, 34], [54, 34], [54, 34], [54, 34], [54, 34]]);
   await visitor.getByRole('button', { name: '연구자', exact: true }).click();
   const profile = visitor.getByRole('dialog', { name: '테스트 연구자' });
   assert.equal(await profile.locator(customAvatar).getAttribute('src'), savedAvatar);

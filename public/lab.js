@@ -1,4 +1,4 @@
-import { mountAquarium } from './aquarium-live.js?v=3d70d52a2d39';
+import { mountAquarium } from './aquarium-live.js?v=b8874f8070fa';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=58c76493f52a';
 import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=584944abcd29';
 import { previewSpecimenHref, previewStock } from './specimen-preview.js?v=b11b0138acff';
