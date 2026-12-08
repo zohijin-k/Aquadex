@@ -1,7 +1,7 @@
 import { clamp, overlapDepth, placeActor, separation, steerActors } from './aquarium-spacing.js?v=d568d95e11d7';
 import { normalizeDisplaySize, tankScale } from './display-size.js?v=9fdd7c8b0b82';
 import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
-import { speciesCatalog, tankNames } from './specimen-catalog.js?v=58c76493f52a';
+import { speciesCatalog, tankNames } from './specimen-catalog.js?v=0a6ae0cffaed';
 
 export function mountAquarium(aquarium, { isActive = () => true, specimenReturn, readOnly = false, photos, specimenHref } = {}) {
   const initialAspect = parseFloat(getComputedStyle(aquarium).getPropertyValue('--tank-aspect')) || 1.5;

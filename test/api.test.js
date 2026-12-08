@@ -5,8 +5,8 @@ import test from 'node:test';
 import { accounts, fixturePassword, startFixture } from './fixture.js';
 
 const emptyStock = { freshwater: [], brackish: [], marine: [] };
-const alicePhoto = await readFile(new URL('../public/assets/specimens/sanguineus.png', import.meta.url));
-const bobPhoto = await readFile(new URL('../public/assets/specimens/dehaani.png', import.meta.url));
+const alicePhoto = await readFile(new URL('../public/assets/specimens/paucidens.png', import.meta.url));
+const bobPhoto = await readFile(new URL('../public/assets/specimens/macrodactylus.png', import.meta.url));
 const dataURL = bytes => 'data:image/png;base64,' + bytes.toString('base64');
 const viewer = token => ({ headers: { 'X-Aquadex-Viewer': token } });
 
