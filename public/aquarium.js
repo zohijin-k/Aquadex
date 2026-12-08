@@ -13,6 +13,9 @@ const loading = document.getElementById('tank-loading');
 const viewerStatus = document.getElementById('tank-viewer-status');
 const controls = document.getElementById('tank-controls');
 const fullscreenButton = document.getElementById('tank-fullscreen');
+const pageFillButton = document.getElementById('tank-page-fill');
+// Where the screen itself cannot be taken over, as on an iPhone, filling the page is the only way to enlarge.
+fullscreenButton.hidden = !(document.fullscreenEnabled && tankView.requestFullscreen);
 const fullscreenExit = document.getElementById('tank-fullscreen-exit');
 const photoAdd = document.getElementById('photo-add');
 const catalogLink = document.getElementById('catalog-link');
@@ -128,6 +131,9 @@ function setExpanded(mode) {
   else delete tankView.dataset.expanded;
 
   fullscreenExit.hidden = !expanded;
+  const exitLabel = mode === 'viewport' ? '페이지 가득 보기 닫기' : '전체화면 닫기';
+  fullscreenExit.setAttribute('aria-label', exitLabel);
+  fullscreenExit.title = exitLabel;
   if (isEditor) menu.open = false;
   controls.inert = expanded;
   plate.inert = expanded;
@@ -136,7 +142,7 @@ function setExpanded(mode) {
   if (wasExpanded !== expanded) {
     if (expanded) revealFullscreenExit();
     else hideFullscreenExit();
-    (expanded ? fullscreenExit : fullscreenButton).focus({ preventScroll: true });
+    (expanded ? fullscreenExit : enlargedBy).focus({ preventScroll: true });
   }
   refresh();
 }
@@ -145,20 +151,26 @@ tankView.addEventListener('pointermove', event => {
   if (event.pointerType !== 'touch') revealFullscreenExit();
 });
 
+// Two ways to enlarge the tank: filling the page keeps the browser around it, while full screen takes
+// over the whole screen.
+let enlargedBy = fullscreenButton;
+
+pageFillButton.addEventListener('click', () => {
+  if (changingFullscreen || tankView.dataset.expanded) return;
+  enlargedBy = pageFillButton;
+  setExpanded('viewport');
+});
+
 fullscreenButton.addEventListener('click', async () => {
   if (changingFullscreen || tankView.dataset.expanded) return;
+  enlargedBy = fullscreenButton;
   changingFullscreen = true;
   try {
-    if (document.fullscreenEnabled && tankView.requestFullscreen) {
-      try {
-        await tankView.requestFullscreen();
-        setExpanded('native');
-      } catch {
-        setExpanded('viewport');
-      }
-    } else {
-      setExpanded('viewport');
-    }
+    await tankView.requestFullscreen();
+    setExpanded('native');
+  } catch {
+    // Where the browser refuses, the page is the most the tank can fill.
+    setExpanded('viewport');
   } finally {
     changingFullscreen = false;
   }

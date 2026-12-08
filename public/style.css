@@ -367,6 +367,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .icon-settings { background: currentColor; mask: url("assets/ui-settings.svg") center / contain no-repeat; }
 .fullscreen-icon { --line-icon: url("assets/ui-expand.svg"); width: 24px; height: 24px; }
 .fullscreen-icon-exit { --line-icon: url("assets/ui-collapse.svg"); }
+.page-fill-icon { --line-icon: url("assets/ui-page-fill.svg"); }
 .icon-trash { background-image: url("assets/ui-trash.png"); }
 .icon-pencil { background-image: url("assets/ui-pencil.svg?v=9c1490653cb3"); }
 .icon-add { background-image: url("assets/ui-specimen-add.png"); }
