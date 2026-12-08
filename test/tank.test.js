@@ -129,7 +129,7 @@ test('a specimen is drawn at the size set for it, whatever the number in its tan
   assert.equal(new Set(scales).size, 1);
 });
 
-test('holding a specimen picks it up to move it, and a quick click still opens it', { timeout: 30_000 }, async t => {
+test('holding a specimen, or dragging it with a mouse, moves it, and a quick click still opens it', { timeout: 30_000 }, async t => {
   const { origin } = await startFixture(t);
   const browser = await openBrowser(t);
   const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 1280, height: 860 } });
@@ -153,6 +153,22 @@ test('holding a specimen picks it up to move it, and a quick click still opens i
   await page.mouse.up();
   assert.equal(await link.evaluate(actor => actor.classList.contains('dragging')), false);
   assert.ok(Math.abs(await position() - before) > 10);
+  await page.waitForTimeout(450);
+  assert.equal(await dialog.isVisible(), false);
+
+  // With a mouse there is no page to scroll, so a press that moves straight away drags at once.
+  const held = await position();
+  const start = await link.locator('img').boundingBox();
+  const startX = start.x + start.width / 2;
+  const startY = start.y + start.height / 2;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX - direction * 12, startY);
+  // Taken by where it was pressed, it has not jumped to the pointer.
+  assert.ok(Math.abs(await position() - held) < 2);
+  for (let step = 1; step <= 8; step++) await page.mouse.move(startX - direction * 30 * step, startY);
+  await page.mouse.up();
+  assert.ok(Math.abs(await position() - held) > 10);
   await page.waitForTimeout(450);
   assert.equal(await dialog.isVisible(), false);
 
