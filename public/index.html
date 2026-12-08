@@ -7,8 +7,12 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#e1e5e4">
   <title>아쿠아덱스 (Aquadex)</title>
-  <link rel="stylesheet" href="style.css?v=fd8ff30ea9d6">
+  <link rel="stylesheet" href="style.css?v=e3d032c67acd">
   <link rel="stylesheet" href="viewer.css?v=d2c68cd8c1e3">
+  <script>
+    // Without full screen, as on iPhone, the tank has one button fewer; the loading outline matches it from the start.
+    if (!(document.fullscreenEnabled && Element.prototype.requestFullscreen)) document.documentElement.classList.add('no-fullscreen');
+  </script>
   <script type="module" src="aquarium.js?v=273c337188de"></script>
 </head>
 <body class="tank-page online-layout">
@@ -68,7 +72,8 @@
       </div>
 
       <button type="button" id="tank-fullscreen-exit" class="tank-fullscreen-exit" aria-label="전체화면 닫기" title="전체화면 닫기" hidden>
-        <span class="fullscreen-icon fullscreen-icon-exit" aria-hidden="true"></span>
+        <!-- Drawn inline: Safari on iPhone does not paint a masked icon inside this see-through, blurred button. -->
+        <svg class="fullscreen-exit-icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 4l-7 7M13 5v6h6M4 20l7-7M5 13h6v6"/></svg>
       </button>
       <div class="bubbles" aria-hidden="true">
         <span class="bubble" style="--x:8%; --size:10px; --drift:18px; --time:9s; --delay:-2.5s"></span>
