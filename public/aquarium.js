@@ -1,6 +1,6 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=584944abcd29';
-import { mountAquarium } from './aquarium-live.js?v=3d70d52a2d39';
+import { mountAquarium } from './aquarium-live.js?v=b8874f8070fa';
 import { previewStock } from './specimen-preview.js?v=b11b0138acff';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=c620ba858068';
 import { mountSpecimenPhotos } from './viewer-photos.js?v=d1f325793be2';
@@ -14,6 +14,7 @@ const viewerStatus = document.getElementById('tank-viewer-status');
 const controls = document.getElementById('tank-controls');
 const fullscreenButton = document.getElementById('tank-fullscreen');
 const pageFillButton = document.getElementById('tank-page-fill');
+const feedButton = document.getElementById('tank-feed');
 // Where the screen itself cannot be taken over, as on an iPhone, filling the page is the only way to enlarge.
 fullscreenButton.hidden = !(document.fullscreenEnabled && tankView.requestFullscreen);
 const fullscreenExit = document.getElementById('tank-fullscreen-exit');
@@ -44,7 +45,7 @@ if (isExample) researcherProfile.show(demoResearcher);
 const defaultTitle = 'My Aquadex';
 let pendingArrival = isEditor ? initialParams.get('added') : null;
 let highlighted;
-const { tanks, renderStock, refresh, specimenName } = mountAquarium(aquarium, {
+const { tanks, renderStock, refresh, specimenName, feed } = mountAquarium(aquarium, {
   readOnly: !isEditor,
   photos: specimenPhotos,
   specimenHref: specimenPhotos.specimenHref,
@@ -149,6 +150,18 @@ function setExpanded(mode) {
 
 tankView.addEventListener('pointermove', event => {
   if (event.pointerType !== 'touch') revealFullscreenExit();
+});
+
+// Feeding scatters a few pellets into the tank in view. The button stays pressed until they are gone.
+feedButton.addEventListener('click', async () => {
+  if (feedButton.getAttribute('aria-pressed') === 'true') return;
+  const fed = feed();
+  if (!fed) return;
+  feedButton.setAttribute('aria-pressed', 'true');
+  feedButton.title = '먹이 먹는 중';
+  await fed;
+  feedButton.setAttribute('aria-pressed', 'false');
+  feedButton.title = '먹이 주기';
 });
 
 // Two ways to enlarge the tank: filling the page keeps the browser around it, while full screen takes

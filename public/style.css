@@ -284,6 +284,21 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .aquarium .scene .creature-link.dragging { z-index: 310; cursor: grabbing; }
 .aquarium .scene .creature-link.dragging .creature { filter: drop-shadow(0 6px 5px #0f2b3366); scale: 1.08; }
 
+/* A pellet of food: a small brown grain with a darker underside, shrinking as it is eaten. */
+.food-pellet {
+  position: absolute;
+  z-index: var(--food-depth, 1);
+  left: var(--food-x);
+  bottom: var(--food-bottom);
+  width: clamp(4px, .85cqw, 9px);
+  aspect-ratio: 1;
+  border-radius: 30%;
+  background: #8a5a2b;
+  box-shadow: inset -1px -1px #5a3515, inset 1px 1px #b3804d;
+  transform: translateX(-50%) scale(var(--food-left, 1));
+  pointer-events: none;
+}
+
 .creature-tag {
   position: absolute;
   left: 50%;
@@ -368,6 +383,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .fullscreen-icon { --line-icon: url("assets/ui-expand.svg"); width: 24px; height: 24px; }
 .fullscreen-icon-exit { --line-icon: url("assets/ui-collapse.svg"); }
 .page-fill-icon { --line-icon: url("assets/ui-page-fill.svg"); }
+.feed-icon { --line-icon: url("assets/ui-feed.svg"); }
 .icon-trash { background-image: url("assets/ui-trash.png"); }
 .icon-pencil { background-image: url("assets/ui-pencil.svg?v=9c1490653cb3"); }
 .icon-add { background-image: url("assets/ui-specimen-add.png"); }
@@ -784,6 +800,14 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .tank-actions .site-menu[open] > summary { background: #32474d; }
 .tank-actions .pixel-outline:focus-visible { outline: 2px solid #9cd1de; outline-offset: -4px; }
 .tank-actions .icon-person { width: 24px; height: 24px; }
+/* While its pellets are in the water, the feed button stays pressed down. */
+.tank-actions #tank-feed[aria-pressed="true"] {
+  background: #3b5258;
+  box-shadow: inset 0 3px #0f1c1f;
+  color: #c9a27a;
+  cursor: default;
+}
+.tank-actions #tank-feed[aria-pressed="true"] .feed-icon { translate: 0 2px; }
 .tank-actions .icon-book { width: 22px; height: 22px; }
 .tank-page .tank-view {
   isolation: isolate; overflow: visible; aspect-ratio: auto; border-radius: 0;
