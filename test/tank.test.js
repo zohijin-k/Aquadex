@@ -190,3 +190,31 @@ test('a specimen joining a full tank goes where it overlaps least', () => {
   placeActor(walker, crowd);
   assert.ok(walker.y >= 3 && walker.y <= 13.5);
 });
+
+test('the tank can fill the page or the whole screen, each closed the way it was opened', { timeout: 30_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const page = await browser.newPage({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
+  await page.goto(origin + '/?preview=aquarium');
+  const tankView = page.locator('#tank-view');
+  await tankView.waitFor();
+  const pageFill = page.getByRole('button', { name: '수조 페이지 가득 보기' });
+  const fullscreen = page.getByRole('button', { name: '수조 전체화면' });
+
+  await pageFill.click();
+  assert.equal(await tankView.getAttribute('data-expanded'), 'viewport');
+  assert.equal(await page.evaluate(() => Boolean(document.fullscreenElement)), false);
+  const filled = await tankView.boundingBox();
+  assert.deepEqual([filled.x, filled.y, filled.width, filled.height], [0, 0, 1280, 800]);
+  await page.getByRole('button', { name: '페이지 가득 보기 닫기' }).waitFor({ state: 'attached' });
+  await page.keyboard.press('Escape');
+  assert.equal(await tankView.getAttribute('data-expanded'), null);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'tank-page-fill');
+
+  await fullscreen.click();
+  await page.waitForFunction(() => document.fullscreenElement?.id === 'tank-view');
+  assert.equal(await tankView.getAttribute('data-expanded'), 'native');
+  await page.getByRole('button', { name: '전체화면 닫기', exact: true }).click();
+  await page.waitForFunction(() => !document.fullscreenElement && !document.getElementById('tank-view').dataset.expanded);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'tank-fullscreen');
+});
