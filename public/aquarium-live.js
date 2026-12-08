@@ -377,7 +377,8 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
   }
 
   // Pressing and holding a specimen picks it up, to move it off one it covers or anywhere else in its
-  // tank. A quick tap still opens it, and a press that starts to move scrolls as usual.
+  // tank. A quick tap still opens it. A finger that starts to move scrolls the page as usual, but a
+  // mouse has no page to scroll, so with a mouse a press that moves picks the specimen up at once.
   const holdDelay = 420;
   const holdSlop = 8;
   let hold = null;
@@ -427,7 +428,10 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       const link = event.target.closest?.('.creature-link');
       const actor = link && tank.actors.find(item => item.link === link);
       if (!actor?.ready || hold || event.button > 0) return;
-      hold = { actor, tank, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, dragging: false };
+      hold = {
+        actor, tank, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, dragging: false,
+        mouse: event.pointerType === 'mouse',
+      };
       hold.timer = setTimeout(() => pickUp(hold.last ?? event), holdDelay);
     });
   }
@@ -435,11 +439,14 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     if (!hold || event.pointerId !== hold.pointerId) return;
     hold.last = event;
     if (!hold.dragging) {
-      if (Math.hypot(event.clientX - hold.startX, event.clientY - hold.startY) > holdSlop) {
-        clearTimeout(hold.timer);
+      if (Math.hypot(event.clientX - hold.startX, event.clientY - hold.startY) <= holdSlop) return;
+      clearTimeout(hold.timer);
+      if (!hold.mouse) {
         hold = null;
+        return;
       }
-      return;
+      // Taken by the point first pressed, so it does not jump to catch up with the mouse.
+      pickUp({ clientX: hold.startX, clientY: hold.startY });
     }
     event.preventDefault();
     const { actor, tank } = hold;
