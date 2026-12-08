@@ -61,6 +61,8 @@ if (!isEditor) {
   catalogLink.replaceChildren(catalogLink.querySelector('.icon-book'));
   menu.replaceWith(catalogLink);
 } else {
+  // An editor's menu comes after the researcher, just before the view buttons.
+  document.getElementById('tank-researcher').after(menu);
   setupSiteMenu(menu);
   for (const link of [catalogLink, photoAdd, mineLink]) {
     link.addEventListener('click', () => { menu.open = false; });
