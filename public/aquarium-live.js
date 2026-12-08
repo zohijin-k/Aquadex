@@ -1,4 +1,4 @@
-import { clamp, placeActor, separation, steerActors } from './aquarium-spacing.js?v=cfd41bb19253';
+import { clamp, overlapDepth, placeActor, separation, steerActors } from './aquarium-spacing.js?v=d568d95e11d7';
 import { normalizeDisplaySize, tankScale } from './display-size.js?v=9fdd7c8b0b82';
 import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=58c76493f52a';
@@ -328,8 +328,9 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       const frozen = actors.map(actor => actor.dragging || actor.link.matches(':hover, :focus-visible'));
       if (feeding?.tank === tank) tendFood(tank, actors, frozen, delta);
       // A specimen going for food or eating it keeps to that, and the rest give way around it.
-      const intents = actors.map((actor, i) => intendedStep(actor, frozen[i] || actor.food ? 0 : delta));
-      const positions = steerActors(actors, intents, delta);
+      const settled = actors.map((actor, i) => !frozen[i] && !actor.food);
+      const intents = actors.map((actor, i) => intendedStep(actor, settled[i] ? delta : 0));
+      const positions = steerActors(actors, intents, delta, settled);
       for (const [index, actor] of actors.entries()) {
         if (frozen[index]) continue;
         if (actor.food) feedOn(actor, delta, tank.aspect);
@@ -476,11 +477,28 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
   // Where a specimen has to be to eat a pellet: a shrimp brings its head to it, and a crab stands just
   // behind it, so the pellet stays in sight at its front.
   function feedingSpot(actor, pellet) {
-    if (!actor.swimmer) return { x: clamp(pellet.x, actor.from, actor.to), y: clamp(pellet.y + .8, actor.low, actor.high) };
+    if (!actor.swimmer) {
+      const x = pellet.x - (actor.foodSide ?? 0) * actor.halfWidth;
+      return { x: clamp(x, actor.from, actor.to), y: clamp(pellet.y + .8, actor.low, actor.high) };
+    }
     return {
       x: clamp(pellet.x - actor.heading * actor.halfWidth * .72, actor.from, actor.to),
       y: clamp(pellet.y - actor.height * .42, 1, actor.high),
     };
+  }
+
+  // A crab keeps the pellet somewhere under its front, more to one side if another crab sits by it,
+  // so it does not climb onto that one to eat.
+  function clearSide(actor, pellet, actors) {
+    let best;
+    for (const side of [0, -.55, .55]) {
+      const x = clamp(pellet.x - side * actor.halfWidth, actor.from, actor.to);
+      const y = clamp(pellet.y + .8, actor.low, actor.high);
+      const crowding = actors.reduce((sum, other) => other === actor || other.swimmer ? sum
+        : sum + overlapDepth(actor, other, x, y, other.x, other.y), 0);
+      if (!best || crowding < best.crowding - .01) best = { side, crowding };
+    }
+    return best.side;
   }
 
   function tendFood(tank, actors, frozen, delta) {
@@ -518,6 +536,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
           if (!nearest || distance < nearest.distance) nearest = { actor, distance };
         }
         if (nearest) {
+          if (!nearest.actor.swimmer) nearest.actor.foodSide = clearSide(nearest.actor, pellet, actors);
           pellet.eater = nearest.actor;
           nearest.actor.food = pellet;
           nearest.actor.eating = 0;

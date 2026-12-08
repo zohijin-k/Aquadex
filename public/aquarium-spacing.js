@@ -1,13 +1,14 @@
 const gap = 1;
 const lookAhead = 2.4;
 const verticalDetourSpeed = 4.2;
+const partingSpeed = 3;
 
 export function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
 // How far two boxes reach into each other, along the axis where they would part soonest.
-function overlapDepth(a, b, ax, ay, bx, by) {
+export function overlapDepth(a, b, ax, ay, bx, by) {
   const across = a.halfWidth + b.halfWidth + gap - Math.abs(ax - bx);
   const up = (a.height + b.height) / 2 + gap - Math.abs((ay + a.height / 2) - (by + b.height / 2));
   return across > 0 && up > 0 ? Math.min(across, up) : 0;
@@ -93,7 +94,32 @@ function allowedMove(actor, dx, dy, positions, index) {
   return { x: actor.x, y: actor.y };
 }
 
-export function steerActors(actors, intents, delta) {
+// Specimens left covering one another, as when one walked over another to get at food, ease apart
+// even while resting, each away from the others it covers, along whichever way they part sooner.
+function partingStep(actors, index, delta) {
+  const actor = actors[index];
+  let dx = 0;
+  let dy = 0;
+  for (const [other, peer] of actors.entries()) {
+    if (other === index) continue;
+    const across = actor.halfWidth + peer.halfWidth + gap - Math.abs(actor.x - peer.x);
+    const centers = actor.y + actor.height / 2 - (peer.y + peer.height / 2);
+    const up = (actor.height + peer.height) / 2 + gap - Math.abs(centers);
+    if (across <= 0 || up <= 0) continue;
+    // A crab on the sand has little depth to give, so it steps aside.
+    if (actor.swimmer && up < across) dy += Math.sign(centers) || (index < other ? -1 : 1);
+    else dx += Math.sign(actor.x - peer.x) || (index < other ? -1 : 1);
+  }
+  return { dx: clamp(dx, -1, 1) * partingSpeed * delta, dy: clamp(dy, -1, 1) * partingSpeed * delta };
+}
+
+// A wish to move one way gives way to being pushed the other; otherwise the two add up.
+function withParting(wish, push) {
+  return push && Math.sign(wish) === -Math.sign(push) ? push : wish + push;
+}
+
+// settled marks those free to be eased apart: not held, hovered or going for food.
+export function steerActors(actors, intents, delta, settled = actors.map(() => true)) {
   if (!delta) return actors.map(actor => ({ x: actor.x, y: actor.y, avoid: 0 }));
   const responses = actors.map(() => ({ level: 0, detour: 0, away: 0 }));
   for (let i = 0; i < actors.length; i++) {
@@ -115,9 +141,10 @@ export function steerActors(actors, intents, delta) {
     const { level, detour, away } = responses[index];
     const targetDetour = detour * level * verticalDetourSpeed;
     actor.detourSpeed = (actor.detourSpeed ?? 0) + (targetDetour - (actor.detourSpeed ?? 0)) * (1 - Math.exp(-4 * delta));
-    if (!canMove(intent)) continue;
-    const dx = intent.dx * (1 - level * .78);
-    const dy = intent.dy * (1 - level * .45) + actor.detourSpeed * delta;
+    const push = settled[index] ? partingStep(actors, index, delta) : { dx: 0, dy: 0 };
+    if (!canMove(intent) && !canMove(push)) continue;
+    const dx = withParting(intent.dx * (1 - level * .78), push.dx);
+    const dy = withParting(intent.dy * (1 - level * .45) + actor.detourSpeed * delta, push.dy);
     const move = allowedMove(actor, dx, dy, positions, index);
     const stalled = Math.abs(move.x - actor.x) + Math.abs(move.y - actor.y) < .25 * (Math.abs(intent.dx) + Math.abs(intent.dy));
     Object.assign(positions[index], move, {
