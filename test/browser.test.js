@@ -319,7 +319,10 @@ test('the model cuts a specimen from a busy backdrop, redraws a dark-backdrop cu
   await owner.locator('#manual-tools summary').click();
   await owner.getByLabel('도트 해상도').selectOption({ label: '도트 없음' });
   await owner.getByRole('button', { name: '배경 제거' }).click();
+  // While the model works, the preview dims under a skeleton that says what is happening, then clears.
+  await owner.locator('.sprite-stage[data-busy=full] .stage-busy').getByText('배경을 분리하는 중').waitFor();
   await owner.locator('#toggle-cutout[aria-pressed=true]:enabled').waitFor({ timeout: 90_000 });
+  assert.equal(await owner.locator('.sprite-stage .stage-busy').count(), 0);
   const shrimp = await cutout();
   assert.equal(shrimp.corner, 0);
   // The feelers span the photo, the slender body covers little of that span, and its edge is soft.
@@ -331,6 +334,8 @@ test('the model cuts a specimen from a busy backdrop, redraws a dark-backdrop cu
   // and over it, so the eye stays although its colour is the backdrop's.
   await owner.getByLabel('사진 추가').setInputFiles(photo('denticulata.webp'));
   await owner.getByText('가장자리를 다듬는 중입니다.', { exact: true }).waitFor();
+  // The cutout is usable meanwhile, so the preview only carries a quiet label.
+  await owner.locator('.sprite-stage[data-busy=quiet] .stage-busy').getByText('가장자리를 다듬는 중').waitFor();
   await owner.waitForFunction(() => !document.querySelector('#converter-status').textContent, null, { timeout: 60_000 });
   const eye = await owner.locator('#sprite').evaluate(canvas => {
     const { data, width, height } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
@@ -368,7 +373,9 @@ test('the model cuts a specimen from a busy backdrop, redraws a dark-backdrop cu
   await owner.getByRole('button', { name: '정보 수정', exact: true }).click();
   const before = await owner.locator('#edit-sprite').getAttribute('src');
   await owner.getByRole('button', { name: '배경 다시 제거' }).click();
+  await owner.locator('.edit-stage-image[data-busy=full] .stage-busy').getByText('배경을 분리하는 중').waitFor();
   await owner.getByText('새 이미지를 확인한 뒤 저장해 주세요.', { exact: true }).waitFor({ timeout: 60_000 });
+  assert.equal(await owner.locator('.edit-stage-image .stage-busy').count(), 0);
   const again = await owner.locator('#edit-sprite').evaluate(async image => {
     await image.decode();
     const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);

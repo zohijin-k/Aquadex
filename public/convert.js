@@ -2,6 +2,7 @@ import { encodeSprite, encodeSpriteImage, findPhotoCutout, illustrateCutout, pix
 import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=ec670c790600';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=0a6ae0cffaed';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
+import { markBusy } from './stage-busy.js?v=c246cfde5515';
 import { segmentPhoto } from './segment-photo.js?v=b895cd354e0e';
 
 const uploader = document.getElementById('specimen-photo');
@@ -36,6 +37,8 @@ let saving = false;
 const editor = document.getElementById('editor-options');
 const tools = document.getElementById('manual-tools');
 const cutoutToggle = document.getElementById('toggle-cutout');
+const sourceStage = document.getElementById('photo-drop');
+const spriteStage = document.querySelector('.sprite-stage');
 const cutoutControls = document.getElementById('cutout-controls');
 const brushes = [...tools.querySelectorAll('[data-brush]')];
 const originalContext = original.getContext('2d', { willReadFrequently: true });
@@ -117,9 +120,17 @@ function needsCutout() {
   return ['outline', 'illustration'].includes(pixelSize.value);
 }
 
+// The preview says so while the background is cut out, and, more quietly, while its edges are redrawn.
+function syncBusy() {
+  if (active?.removingBackground) markBusy(spriteStage, '배경을 분리하는 중');
+  else if (active?.refining) markBusy(spriteStage, '가장자리를 다듬는 중', { quiet: true });
+  else markBusy(spriteStage);
+}
+
 function updatePreview() {
   frame = 0;
   if (!active) return;
+  syncBusy();
   const outline = pixelSize.value === 'outline';
   const illustration = pixelSize.value === 'illustration';
   const traced = outline || illustration;
@@ -252,9 +263,12 @@ async function convert(file) {
   document.getElementById('photo-empty').hidden = false;
   document.getElementById('sprite-empty').hidden = false;
   setStatus('사진을 읽는 중입니다.');
+  markBusy(sourceStage, '사진을 읽는 중');
+  markBusy(spriteStage, '사진을 읽는 중');
   try {
     const photo = await readPhoto(file);
     if (id !== serial) return;
+    markBusy(sourceStage);
     pendingPhoto = photo;
     original.width = photo.width;
     original.height = photo.height;
@@ -270,7 +284,10 @@ async function convert(file) {
     if (needsCutout() && !active.useCutout) separateBackground(active);
     else updatePreview();
   } catch (error) {
-    if (id === serial) setStatus(error.message || '사진 변환 중 문제가 생겼습니다.', true);
+    if (id !== serial) return;
+    markBusy(sourceStage);
+    markBusy(spriteStage);
+    setStatus(error.message || '사진 변환 중 문제가 생겼습니다.', true);
   }
 }
 
