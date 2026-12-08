@@ -43,6 +43,10 @@
 | :---: | :---: | :---: |
 | ![담수 수조](docs/screenshots/freshwater.jpg) | ![기수 수조](docs/screenshots/brackish.jpg) | ![해수 수조](docs/screenshots/marine.jpg) |
 
+### 먹이 주기
+
+![먹이 주기 버튼이 눌린 담수 수조에서 새우들이 가라앉는 갈색 사료를 따라가 먹는 화면](docs/screenshots/feeding.jpg)
+
 ### 표본 도감과 사진 팝업
 
 ![국명·학명 검색창과 서식지별 표본 카드가 보이는 데스크톱 표본 도감](docs/screenshots/catalog.jpg)
