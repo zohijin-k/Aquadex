@@ -393,18 +393,22 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     const tank = visibleTanks()[0];
     if (feeding || !tank) return null;
     const moving = aquarium.dataset.motion === 'on';
-    const pellets = Array.from({ length: pelletCount }, (_, index) => {
+    // Each pellet takes its own share of the fan, in no particular order, so they spread evenly.
+    const shares = Array.from({ length: pelletCount }, (_, index) => (index + Math.random()) / pelletCount)
+      .sort(() => Math.random() - .5);
+    const pellets = shares.map(share => {
       const element = document.createElement('span');
       element.className = 'food-pellet';
       element.setAttribute('aria-hidden', 'true');
       tank.scene.append(element);
       const pellet = {
         element,
-        x: randomBetween(84, 93),
+        x: randomBetween(86, 92),
         y: 95,
-        // Thrown out to the left, each a little further than the last, then slowed by the water.
-        vx: -randomBetween(8, 12) - index * randomBetween(7, 10),
-        vy: -randomBetween(9, 16),
+        // Flung out across the water, from just right of where they fall to more than a third of the
+        // tank away, then slowed by it.
+        vx: 16 - share * 92,
+        vy: randomBetween(-8, 28),
         sink: randomBetween(4.5, 7.5),
         wobble: randomBetween(0, Math.PI * 2),
         floor: randomBetween(sandFront + 1, sandBack - 1),
@@ -420,6 +424,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       return pellet;
     });
     const done = Promise.withResolvers();
+    for (const actor of tank.actors) actor.fed = 0;
     feeding = { tank, pellets, done };
     if (!moving) {
       // Without motion nobody comes to eat, so the pellets are only shown, and go after a moment.
@@ -449,7 +454,9 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     refreshMotion();
   }
 
-  function letFoodGo(actor) {
+  function letFoodGo(actor, eaten = false) {
+    // A pellet it never got to eat still leaves it hungry.
+    if (actor.food && !eaten) actor.fed -= 1;
     if (actor.food) actor.food.eater = null;
     actor.food = null;
     actor.eating = 0;
@@ -482,9 +489,9 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       if (pellet.left <= 0) continue;
       if (!pellet.settled && !pellet.eater?.eating) {
         pellet.wobble += delta * 3;
-        pellet.vx *= Math.exp(-2.2 * delta);
-        pellet.vy += (pellet.sink - pellet.vy) * (1 - Math.exp(-2.5 * delta));
-        pellet.x = clamp(pellet.x + (pellet.vx + Math.sin(pellet.wobble) * .9) * delta, 2, 98);
+        pellet.vx *= Math.exp(-1.6 * delta);
+        pellet.vy += (pellet.sink - pellet.vy) * (1 - Math.exp(-1.4 * delta));
+        pellet.x = clamp(pellet.x + (pellet.vx + Math.sin(pellet.wobble) * .9) * delta, 4, 95);
         pellet.y = Math.max(pellet.floor, pellet.y - pellet.vy * delta);
         if (pellet.y <= pellet.floor) pellet.settled = .001;
       } else if (pellet.settled) {
@@ -494,9 +501,16 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       }
       if (pellet.eater?.dragging) letFoodGo(pellet.eater);
       if (!pellet.eater) {
+        // Every specimen gets one pellet before any gets a second. Shrimp are quick and take theirs on
+        // the way down, so as many pellets as there are crabs still to eat are left to sink for them.
+        const everyoneFed = actors.every(actor => actor.fed > 0);
+        const hungryCrabs = actors.filter(actor => !actor.swimmer && !actor.fed).length;
+        const free = feeding.pellets.filter(item => item.left > 0 && !item.eater).length;
         let nearest;
         for (const [index, actor] of actors.entries()) {
           if (frozen[index] || actor.food) continue;
+          if (actor.fed && !everyoneFed) continue;
+          if (actor.swimmer && !everyoneFed && free <= hungryCrabs) continue;
           // A crab waits for a pellet to come down to the sand before it goes for it.
           if (!actor.swimmer && pellet.y > sandBack + 14) continue;
           const spot = feedingSpot(actor, pellet);
@@ -507,6 +521,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
           pellet.eater = nearest.actor;
           nearest.actor.food = pellet;
           nearest.actor.eating = 0;
+          nearest.actor.fed += 1;
         }
       }
       placePellet(pellet);
@@ -533,7 +548,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
         pellet.left = 0;
         pellet.eater = null;
         pellet.element.remove();
-        letFoodGo(actor);
+        letFoodGo(actor, true);
       }
       return;
     }
@@ -557,7 +572,8 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
       actor.link.classList.add('eating');
       return;
     }
-    const speed = actor.speed * (actor.swimmer ? 1.5 : 2.2);
+    // Food makes them hurry; a crab, slow on its own, scuttles across the sand for it.
+    const speed = actor.speed * (actor.swimmer ? 1.5 : 3.4);
     const step = Math.min(1, speed * delta / Math.max(distance, .001));
     actor.x += dx * step;
     actor.y += dy * step;

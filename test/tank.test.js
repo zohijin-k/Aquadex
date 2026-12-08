@@ -230,6 +230,15 @@ test('feeding scatters pellets that the specimens eat, and the button stays pres
   const feed = page.getByRole('button', { name: '먹이 주기' });
   const pellets = page.locator('#tank-freshwater .food-pellet');
 
+  // Note each specimen as it starts to eat.
+  await page.evaluate(() => {
+    window.eaters = [];
+    new MutationObserver(records => {
+      for (const { target } of records) {
+        if (target.classList.contains('eating')) window.eaters.push(target.getAttribute('aria-label'));
+      }
+    }).observe(document.getElementById('tank-freshwater'), { subtree: true, attributeFilter: ['class'] });
+  });
   await feed.click();
   await page.mouse.move(2, 2);
   assert.equal(await feed.getAttribute('aria-pressed'), 'true');
@@ -241,6 +250,10 @@ test('feeding scatters pellets that the specimens eat, and the button stays pres
   await page.waitForFunction(() => document.getElementById('tank-feed').getAttribute('aria-pressed') === 'false', null, { timeout: 45_000 });
   assert.equal(await pellets.count(), 0);
   assert.equal(await page.locator('#tank-freshwater .creature-link.eating').count(), 0);
+  // Five pellets among five specimens: every one, crabs too, gets one, and none gets two.
+  const eaters = await page.evaluate(() => window.eaters);
+  assert.equal(eaters.length, 5);
+  assert.equal(new Set(eaters).size, 5);
 
   // Switching tanks takes the pellets away with the tank left behind.
   await feed.click();

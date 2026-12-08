@@ -7,9 +7,9 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#e1e5e4">
   <title>아쿠아덱스 (Aquadex)</title>
-  <link rel="stylesheet" href="style.css?v=783abac685a3">
+  <link rel="stylesheet" href="style.css?v=fd8ff30ea9d6">
   <link rel="stylesheet" href="viewer.css?v=d2c68cd8c1e3">
-  <script type="module" src="aquarium.js?v=b2f038964dbd"></script>
+  <script type="module" src="aquarium.js?v=5020fef9c694"></script>
 </head>
 <body class="tank-page online-layout">
   <main class="aquarium" aria-label="아쿠아덱스 (Aquadex)">
@@ -35,15 +35,8 @@
         <button type="button" data-tank="marine" data-water="marine" aria-controls="tank-marine" aria-pressed="false"><span class="water-dot" aria-hidden="true"></span>해수</button>
       </div>
       <div class="tank-actions">
-        <button type="button" class="pixel-outline pixel-icon-button" id="tank-researcher" aria-label="연구자" hidden><span class="pixel-icon icon-person" aria-hidden="true"></span></button>
         <button type="button" id="tank-feed" class="pixel-outline pixel-icon-button" aria-label="먹이 주기" title="먹이 주기" aria-pressed="false">
-          <span class="fullscreen-icon feed-icon" aria-hidden="true"></span>
-        </button>
-        <button type="button" id="tank-page-fill" class="pixel-outline pixel-icon-button" aria-label="수조 페이지 가득 보기" title="수조 페이지 가득 보기">
-          <span class="fullscreen-icon page-fill-icon" aria-hidden="true"></span>
-        </button>
-        <button type="button" id="tank-fullscreen" class="pixel-outline pixel-icon-button" aria-label="수조 전체화면" title="수조 전체화면">
-          <span class="fullscreen-icon" aria-hidden="true"></span>
+          <span class="pixel-icon icon-feed" aria-hidden="true"></span>
         </button>
         <details class="site-menu tank-menu" id="tank-menu" hidden>
           <summary class="pixel-outline pixel-icon-button" aria-label="수조 메뉴"><span class="hamburger-icon" aria-hidden="true"></span></summary>
@@ -53,6 +46,13 @@
             <a id="mine-link" href="mine.html?from=freshwater"><span class="pixel-icon icon-settings" aria-hidden="true"></span>마이페이지</a>
           </div>
         </details>
+        <button type="button" class="pixel-outline pixel-icon-button" id="tank-researcher" aria-label="연구자" hidden><span class="pixel-icon icon-person" aria-hidden="true"></span></button>
+        <button type="button" id="tank-page-fill" class="pixel-outline pixel-icon-button" aria-label="수조 페이지 가득 보기" title="수조 페이지 가득 보기">
+          <span class="fullscreen-icon page-fill-icon" aria-hidden="true"></span>
+        </button>
+        <button type="button" id="tank-fullscreen" class="pixel-outline pixel-icon-button" aria-label="수조 전체화면" title="수조 전체화면">
+          <span class="fullscreen-icon" aria-hidden="true"></span>
+        </button>
       </div>
     </div>
 
