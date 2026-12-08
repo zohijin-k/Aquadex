@@ -814,12 +814,15 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   min-height: 38px;
   place-items: center;
   padding: 0;
-  border: 1px solid #638e90;
+  border: 1px solid #a9cdd066;
   border-radius: 6px;
-  background: #213538e8;
+  /* See-through, so the tank shows behind it; it firms up under the pointer or keyboard. */
+  background: #2135385c;
   color: #f1f8f5;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
-.tank-fullscreen-exit:hover { background: #192a2d; }
+.tank-fullscreen-exit:is(:hover, :focus-visible) { border-color: #638e90; background: #192a2dd9; }
 .tank-page .tank-view:is([data-expanded], :fullscreen) {
   position: fixed;
   inset: 0;
