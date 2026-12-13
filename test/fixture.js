@@ -53,6 +53,11 @@ export async function startFixture(t, { editorEmails = Object.values(accounts).m
 
   const objects = new Map();
   const apiRequests = [];
+  // Tests set these to make the storage service or the database fail at a chosen moment.
+  // `storage(method, key)` may return a Response to send instead of doing the work.
+  // `database(phase, sql)` runs 'before' and 'after' each statement of the API and may throw:
+  // thrown 'after', the write has happened and only its reply is lost.
+  const faults = { storage: null, database: null };
   let dispatch;
 
   async function route(request) {
@@ -72,6 +77,8 @@ export async function startFixture(t, { editorEmails = Object.values(accounts).m
     if (url.pathname.startsWith('/storage/v1/object/')) {
       assert.equal(request.headers.get('apikey'), 'sb_secret_fixture');
       const key = url.pathname.split('/').at(-1);
+      const forced = await faults.storage?.(request.method, key);
+      if (forced) return forced;
       if (request.method === 'POST' && url.pathname.startsWith('/storage/v1/object/specimen-photos/')) {
         objects.set(key, { body: await request.arrayBuffer(), type: request.headers.get('Content-Type') });
         return Response.json({});
@@ -133,7 +140,15 @@ export async function startFixture(t, { editorEmails = Object.values(accounts).m
     AQUADEX_EDITOR_EMAILS: editorEmails,
   });
   t.after(() => environment.pool.end());
-  dispatch = createDispatch(() => ({ ...environment, pool: db, DB: postgresBinding(db) }));
+  const statements = {
+    async query(sql, values) {
+      await faults.database?.('before', sql);
+      const result = await db.query(sql, values);
+      await faults.database?.('after', sql);
+      return result;
+    },
+  };
+  dispatch = createDispatch(() => ({ ...environment, pool: db, DB: postgresBinding(statements) }));
 
   function api(path, { method = 'GET', cookie, data, headers = {} } = {}) {
     return fetch(origin + '/api/' + path, {
@@ -155,5 +170,5 @@ export async function startFixture(t, { editorEmails = Object.values(accounts).m
     return cookie.split(';')[0];
   }
 
-  return { origin, db, api, login, legacyToken, apiRequests };
+  return { origin, db, api, login, legacyToken, apiRequests, objects, faults };
 }
