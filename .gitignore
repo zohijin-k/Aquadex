@@ -5,3 +5,4 @@
 .env
 .env.*
 !.env.example
+/tools/segmentation-bench/results/
