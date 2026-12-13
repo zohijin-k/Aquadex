@@ -1,5 +1,5 @@
 import { encodeSprite, encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=fb295b713483';
-import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=ec670c790600';
+import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=7531273604dc';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=0a6ae0cffaed';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { markBusy } from './stage-busy.js?v=c246cfde5515';
@@ -549,15 +549,24 @@ registration.addEventListener('submit', async event => {
         if (needsCutout() || pixelSize.value === '0') throw error;
       }
     }
-    const { tank, id } = await savePhotoSpecimen(selected, dots, originalPhoto, {
-      ...details, detailPhoto, useOriginal, displaySize,
-      spriteMode: needsCutout() ? pixelSize.value : pixelSize.value === '0' ? 'photo' : undefined,
-      cutout,
-    });
-    window.location.replace('./?' + new URLSearchParams({ tank, added: id }));
+    // One id per photo: if a save fails after the server stored it, saving again does not add a copy.
+    active.specimenId ??= crypto.randomUUID();
+    let saved;
+    try {
+      saved = await savePhotoSpecimen(selected, dots, originalPhoto, {
+        ...details, detailPhoto, useOriginal, displaySize,
+        spriteMode: needsCutout() ? pixelSize.value : pixelSize.value === '0' ? 'photo' : undefined,
+        cutout,
+      }, active.specimenId);
+    } catch (error) {
+      // The photo, the image and the fields stay as they are, so the same save can be tried again.
+      setRegistrationStatus(error.message || '개체를 저장하지 못했어요. 다시 시도해 주세요.', true);
+      return;
+    }
+    window.location.replace('./?' + new URLSearchParams({ tank: saved.tank, added: saved.id }));
     return;
   } catch {
-    setRegistrationStatus('이 브라우저에서 개체를 저장하지 못했습니다. 저장 공간이나 브라우저 설정을 확인해 주세요.', true);
+    setRegistrationStatus('개체 이미지를 만들지 못했어요. 다시 시도해 주세요.', true);
   } finally {
     if (registrationStatus.hasAttribute('data-error')) {
       saving = false;
