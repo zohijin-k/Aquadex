@@ -6,7 +6,7 @@
 
 ## 수조 둘러보기
 
-현재 한 명의 연구자가 수조와 표본을 관리하는 개인 도감으로 운영하고 있습니다. 연구자가 공유한 수조는 로그인 없이 볼 수 있습니다.
+한 명의 연구자(편집자)가 수조와 표본을 관리하는 개인 도감으로 만들었습니다. 연구자가 공유한 수조는 로그인 없이 볼 수 있습니다.
 
 - 담수·기수·해수 수조를 전환하고, 움직이는 개체를 누르면 표본 사진과 이름이 뜹니다.
 - 개체를 꾹 누르거나 마우스로 끌면 다른 자리로 옮길 수 있습니다. 옮긴 자리는 저장되지 않고, 놓으면 그 자리에서 다시 움직입니다.
@@ -94,6 +94,7 @@ flowchart TD
 - **표본과 사진** · `specimens`에 소유자 ID, 서식 환경, 수조에 표시할 이미지, 동정·채집 기록과 사진의 저장 키를 기록합니다. 사진 파일은 비공개 Storage 버킷에 보관합니다. 배경을 제거한 이미지는 상세 수정에도 재사용하며, 수정·삭제 요청은 `revision`을 비교해 오래된 변경을 거절합니다.
 - **계정과 동기화** · 로그인에 성공하면 API가 `HttpOnly` 쿠키를 발급하고, `aquadex_sessions`에 세션 토큰의 해시를 저장합니다. 서버가 세션으로 확인한 사용자 ID를 기준으로 조회·수정 범위를 제한하므로 같은 계정으로 다른 기기에서도 기록을 이어서 관리할 수 있습니다.
 - **읽기 전용 공유** · `aquarium_settings`에 수조 문구, 연구자 프로필, 공유 상태를 저장합니다. 관람 화면은 수조 문구, 표본 이름과 학명, 분류체계, 변환한 이미지, 공유 사진, 공개 프로필을 표시합니다. 사진 요청마다 서버가 공유 링크와 표본을 확인하므로 링크를 끄면 도감과 사진 접근이 함께 차단됩니다.
+- **행과 사진의 일관성** · 표본 행(PostgreSQL)과 사진 파일(Storage)은 한 트랜잭션으로 묶을 수 없어서, 업로드나 저장이 중간에 실패하면 서버가 행을 다시 읽어 어느 쪽에도 참조되지 않는 파일을 지웁니다. 저장은 됐지만 응답을 받지 못한 수정·삭제도 마무리하고, 등록을 다시 눌러도 같은 표본 ID를 보내 두 번 저장되지 않습니다. 자세한 규칙과 남은 한계는 [아키텍처와 데이터 흐름](docs/architecture.md)에 정리했습니다.
 
 ## 로컬에서 살펴보기
 
@@ -107,7 +108,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 
 ### 로컬 테스트
 
-Node.js 24에서 실행합니다. 테스트는 임시 PostgreSQL과 Chromium으로 계정별 데이터 분리, 새 브라우저의 사진 동기화, 공유 범위, 사진 변환(배경 제거·테두리만·일러스트), 예시 수조의 동작, 페이지별 로딩 스켈레톤, 개체 옮기기와 수조 크게 보기를 확인합니다.
+Node.js 24에서 실행합니다. 테스트는 임시 PostgreSQL(PGlite에 `supabase/migrations`를 적용)과 Chromium으로 계정별 데이터 분리, 새 브라우저의 사진 동기화, 공유 범위, 사진 변환(배경 제거·테두리만·일러스트), 예시 수조의 동작, 페이지별 로딩 스켈레톤, 개체 옮기기와 수조 크게 보기를 확인합니다. 운영 Supabase에는 접속하지 않습니다.
 
 ```sh
 npm ci
@@ -115,11 +116,21 @@ npx playwright install chromium
 npm test
 ```
 
+실패 상황은 따로 확인합니다. `test/consistency.test.js`는 가짜 Storage와 데이터베이스에 업로드 실패, 응답 유실, 중복·동시 요청을 일으킨 뒤 고아 파일과 깨진 참조가 없는지 세고, `test/recovery.test.js`는 읽을 수 없는 파일, 모델을 불러오지 못한 경우, 등록 응답이 끊긴 경우에 화면이 무엇을 알려 주고 작업을 어떻게 보존하는지 확인합니다. 테스트 목록과 실제 결과는 [테스트와 측정](docs/testing.md)에 있습니다.
+
+### 배경 분리 정확도와 처리 시간 측정
+
+```sh
+node tools/segmentation-bench/run.mjs --out /tmp/aquadex-bench
+```
+
+정답 윤곽을 알 수 있도록 그린 합성 사진 11종(단색·저대비·그림자·모래·복잡한 배경, 반투명 표본, 반사광 등)에서 색 분리, 모델 원출력, 모델+가장자리 보정의 IoU를 재고, 예시 사진 12장의 분리 결과를 이미지로 저장하며, 헤드리스 Chromium에서 단계별 처리 시간과 메모리를 측정합니다. 결과와 해석은 [배경 분리 평가](docs/segmentation.md)에 있습니다.
+
 ## 개발 및 라이선스
 
 AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 
-[ONNX Runtime 및 모델 출처·라이선스](public/assets/segmentation/ATTRIBUTION.txt) · [Pixelify Sans 라이선스](public/assets/fonts/OFL-Pixelify-Sans.txt) · [Galmuri 라이선스](public/assets/fonts/OFL-Galmuri.md)
+[제3자 자산 출처와 라이선스](docs/third-party-notices.md) · [ONNX Runtime 및 모델 출처·라이선스](public/assets/segmentation/ATTRIBUTION.txt) · [Pixelify Sans 라이선스](public/assets/fonts/OFL-Pixelify-Sans.txt) · [Galmuri 라이선스](public/assets/fonts/OFL-Galmuri.md)
 
 ### 예시 표본 이미지
 
