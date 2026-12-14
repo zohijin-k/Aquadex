@@ -4,6 +4,41 @@
 
 > 이 저장소에는 LICENSE 파일이 없고 `package.json`에도 `license` 필드가 없습니다. 따라서 이 프로젝트의 코드에는 별도 허락이 없는 한 저작권법의 기본 규칙(모든 권리 보유)이 적용됩니다. 아래의 제3자 자산은 프로젝트 라이선스와 관계없이 각자의 라이선스를 따릅니다.
 
+## 권리 확인 상태 (2026-12-14 기준)
+
+권리를 무엇으로 확인했는지에 따라 세 칸으로 나눴습니다. 저장소 소유자가 직접 확인해 준 것은 "사용자 확인됨", 라이선스 원문·배포처 정보처럼 공개 근거로 확인한 것은 "근거로 확인됨", 아직 확인되지 않은 것은 "사용자 확인 대기"에 둡니다. 확인되지 않은 것을 앞의 두 칸에 넣지 않습니다.
+
+### 사용자 확인됨
+
+| 항목 | 확인 내용 | 확인 날짜 |
+| :--- | :--- | :--- |
+| 예전 연구자 카드 예시에 쓰였던 인물의 정보(이 저장소 이력에만 있음) | 연구자(저장소 소유자의 동생)가 이력 속 이름·소속·개인 이메일·SNS·웹사이트·카드 캡처·아바타/로고 이미지의 공개를 알고 동의함 — 사용자 확인 | 2026-12-14 |
+| `docs/logo_px.png`(커밋 `8d92aca`에 추가, 현재 트리에서는 삭제) | 사용자가 Claude로 생성·편집(사용자 확인 2026-12-14), C2PA 기록과 일치 | 2026-12-14 |
+
+- 공개 동의가 확인됐지만 그 정보를 현재 코드·문서·화면 캡처에 다시 넣지는 않습니다. 예시 수조의 연구자 카드는 `예시 연구자`라는 이름만 보여 주고(`public/researcher-profile.js`), README의 마이페이지 캡처에는 지어낸 값(`예시 연구자`, `example.test` 주소)만 들어 있습니다.
+- `docs/logo_px.png`는 출처가 확인됐지만 삭제한 상태로 둡니다. 원래 `main`과 현재 트리의 README·문서·코드 어디에서도 이 파일 이름을 참조하지 않았고(`git grep logo_px`), 같은 바이트의 카드 아바타 사본은 원래 작업의 커밋 `02c3e19`에서 이미 지워졌기 때문입니다. 필요하면 `git show 8d92aca:docs/logo_px.png`로 되살릴 수 있습니다.
+
+### 근거로 확인됨
+
+| 항목 | 라이선스 | 근거 |
+| :--- | :--- | :--- |
+| ONNX Runtime Web 1.22.0 | MIT | `ORT-LICENSE`, npm 배포본과 해시 일치 |
+| Galmuri11, Pixelify Sans | SIL OFL 1.1 | 라이선스 원문 파일, npm 배포본과 바이트 일치 |
+| MABIK 표본 사진 8장 | 공공누리 제1유형 | MBRIS 저작권 정보 응답 `NURI_TYP: 1` |
+| Wikimedia Commons 사진 3장 | CC BY-SA 2.5 · CC0 · CC BY 4.0 | Commons 파일 정보 |
+| 줄새우 사진(Wu 외 2019) | CC BY 3.0 | 출판사가 Crossref에 등록한 최종본 라이선스. 출판사 웹페이지는 자동 조회가 막혀 직접 대조하지 못함 |
+| 변환 이미지 12장 | 원본 사진의 라이선스 | 변환 커밋 `953c75d`, `2702b59` |
+| 다시 그린 수조 배경·아바타·아이콘 | 이 프로젝트의 저작물 | 생성 코드 `tools/pixel-assets/draw.mjs`와 픽셀 일치 테스트 |
+| npm 의존성(`pg`, `@electric-sql/pglite`, `playwright`) | MIT · Apache-2.0 | 패키지 라이선스 |
+
+### 사용자 확인 대기
+
+| 항목 | 확인할 것 | 공개 판단에 미치는 영향 |
+| :--- | :--- | :--- |
+| IS-Net 가중치 8비트 파생본 | 재배포 조건. 원 저장소는 코드·평가 지표만 Apache-2.0이라 밝히고 가중치의 라이선스는 적지 않음(아래 표) | 비차단. 원래 `main`에 이미 있는 상태와 같음 |
+| `ui-feed.png`, `ui-researcher.png`, `ui-close.svg`, `ui-page-fill.svg` | 작성자가 직접 그렸는지. 커밋 설명에 그린 과정이 있어 자체 제작 정황은 있으나 작성자의 확인은 받지 않음 | 비차단 |
+| 교체 전 수조 배경 3장·아바타 2장·아이콘의 원래 출처 | 현재 트리에는 없고 이력에만 있음 | 비차단 |
+
 ## 분할 모델과 런타임 (`public/assets/segmentation/`)
 
 | 파일 | 내용 | 출처 | 라이선스 | 확인 근거 |
@@ -60,7 +95,7 @@
 | `public/assets/ui-pencil.svg` | `2366530` | 도트 SVG, 검색 결과 없음 | `.icon-pencil` | 미확인 | 다시 그림 |
 | `public/assets/ui-rotate.svg` | `f736e64`(기능 커밋, 아이콘 언급 없음) | 선 SVG, 검색 결과 없음 | 미리보기 회전 버튼 | 미확인 | 다시 그림 |
 | `public/assets/ui-settings.svg` | `8e7cb05`(기능 커밋, 아이콘 언급 없음) | 도트 SVG, 검색 결과 없음 | `.icon-settings` | 미확인 | 다시 그림 |
-| `docs/logo_px.png` | `8d92aca` | 38×38. C2PA 매니페스트(서명자 "Anthropic, PBC", 생성기 "Anthropic Files"): 원본 이미지를 연 뒤 "Claude provided this file at the request of a user and may have created or modified the file contents" | 어디에도 쓰이지 않음. 같은 커밋에 들어왔다가 `02c3e19`에서 지워진 연구자 카드 예시 아바타와 바이트까지 같음 | AI 생성 또는 수정(Claude). 누가 요청했는지, 바탕이 된 원본 이미지가 무엇인지는 저장소로 확인되지 않음 | 삭제(쓰이지 않음). 사용자가 출처를 확인하면 되살릴 수 있음 |
+| `docs/logo_px.png` | `8d92aca` | 38×38. C2PA 매니페스트(서명자 "Anthropic, PBC", 생성기 "Anthropic Files"): 원본 이미지를 연 뒤 "Claude provided this file at the request of a user and may have created or modified the file contents" | 어디에도 쓰이지 않음. 같은 커밋에 들어왔다가 `02c3e19`에서 지워진 연구자 카드 예시 아바타와 바이트까지 같음 | AI 생성 또는 수정(Claude). 사용자가 Claude로 생성·편집했다고 확인함(2026-12-14) | 삭제 유지(어디에서도 참조하지 않음, 위 "권리 확인 상태") |
 
 ### 다시 그린 자산 (이 저장소의 자체 제작물)
 
