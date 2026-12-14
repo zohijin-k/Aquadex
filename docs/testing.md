@@ -43,6 +43,7 @@ node tools/segmentation-bench/run.mjs --out /tmp/aquadex-bench   # 배경 분리
 | 작업 후 | `npm test` | **39개 중 39개 통과**, 101.1초 |
 | 2단계 시작 전(2026-12-14, `170bd09`) | `npm test` | 39개 중 39개 통과, 67.9초 |
 | 2단계 끝(2026-12-14) | `npm test` | **45개 중 45개 통과**, 52.6초(새 테스트 6개 포함) |
+| 4단계 시작(2026-12-14, `f671400`) | `npm test` | 45개 중 45개 통과, 60.7초 |
 
 "같은 revision에서 출발한 수정과 삭제가 경쟁하는" 시나리오는 처음에 진 쪽이 409를 받는다고 가정했지만, 삭제가 먼저 끝나 수정 요청이 행을 읽을 때 이미 삭제 상태이면 404를 받습니다. 둘 다 올바른 응답이어서 테스트가 두 경우를 모두 허용하도록 고쳤습니다.
 
@@ -72,6 +73,7 @@ PGlite가 흉내 내지 못하는 실제 Supabase 구성 요소(GoTrue, PostgRES
 | :--- | :--- | :--- |
 | 2026-12-14 | supabase CLI 3.6.0: postgres 17.12.0.006, gotrue v2.199.0, postgrest v16.7(이미지 태그), storage-api v1.106.5, kong 2.8.1 | 128개 항목 모두 기대대로 |
 | 2026-12-14(다시 실행) | 같음 | 128개 항목 모두 기대대로, 항목 목록도 첫 실행과 같음 |
+| 2026-12-14(4단계, 새 스택) | 같음 | 128개 항목 모두 기대대로 |
 
 Storage API는 권한이 없을 때 HTTP 403이 아니라 400과 `AccessDenied`·`NoSuchKey`·`NoSuchBucket` 같은 코드를 돌려줍니다. 비공개 버킷의 객체는 존재 여부도 드러내지 않습니다(`NoSuchKey`).
 
@@ -88,5 +90,30 @@ Storage API는 권한이 없을 때 HTTP 403이 아니라 400과 `AccessDenied`�
 | 날짜 | 브라우저 | 결과 |
 | :--- | :--- | :--- |
 | 2026-12-14 | Chromium 151, Firefox 153, WebKit 26.5 (Playwright 1.62.1) | 3개 브라우저 × 2개 조건 × 10단계 = 60단계 모두 통과. 배포 헤더 조건에서는 모든 페이지가 격리 상태(`crossOriginIsolated`)였고 새 창을 열고 다른 사이트에 다녀온 뒤에도 그대로였습니다. 새 창의 `window.opener`는 두 조건 모두 `null` |
+| 2026-12-14(4단계 다시 실행, 새 스택) | 같음 | 60단계 모두 통과 |
 
 로컬 스택의 Storage 응답(공개 객체, secret key로 읽은 객체 모두)에는 `Access-Control-Allow-Origin: *`가 있고 `Cross-Origin-Resource-Policy`는 없습니다. 그래서 격리된 페이지에서는 `crossorigin` 없는 `<img>`와 `no-cors` 요청이 세 브라우저 모두에서 막히고, `<img crossorigin="anonymous">`와 기본 `fetch()`는 허용됩니다. 지금 사이트는 사진을 Storage에서 직접 불러오지 않고 API를 거쳐 같은 출처로 받기 때문에 영향이 없습니다. 나중에 Storage URL을 화면에 직접 넣는다면 `crossorigin="anonymous"`를 붙여야 합니다. 호스팅 Supabase 앞단이 같은 헤더를 보내는지는 확인하지 않았습니다.
+
+## 실제 스택에서의 장애 주입과 계정 간 격리 `tools/supabase-local-check/consistency.mjs`
+
+`test/consistency.test.js`는 PGlite와 가짜 Storage에서 돌아갑니다. 이 스크립트는 같은 장애 시나리오를 위의 로컬 Supabase 스택에서 다시 실행합니다. 실제 Postgres, GoTrue, Storage API를 그대로 씁니다. 장애를 넣는 방법은 `test/fixture.js`와 같습니다. API가 보내는 모든 SQL 앞뒤에 훅을 걸고, API의 모든 Storage 호출에도 훅을 겁니다. 시나리오마다 실제 `storage.objects`와 `specimens` 행을 비교해 고아 파일과 깨진 참조의 수를 셉니다.
+
+시나리오는 다음과 같습니다.
+- **등록:** 두 번째 업로드 실패, INSERT 전 연결 끊김, INSERT 후 응답 유실과 재전송, 같은 요청 3개 동시 전송
+- **수정:** 업로드 실패, UPDATE 후 응답 유실, 옛 revision으로 재전송, UPDATE 전 연결 끊김
+- **삭제:** 응답 유실, Storage 삭제 1회 실패, Storage 삭제가 계속 실패
+- **경쟁:** 같은 revision에서 출발한 수정 두 개, 수정과 삭제
+
+편집자 계정 둘 사이의 격리도 확인합니다.
+- 상대 표본은 목록에 보이지 않습니다.
+- 상대 표본의 사진·누끼·갤러리 사진을 읽을 수 없고, 맞는 id와 revision을 보내도 수정·삭제할 수 없습니다.
+- 같은 id로 등록하면 별도의 행이 되고 상대 행은 바뀌지 않습니다.
+- 공유 토큰으로는 그 편집자의 표본만 보이고, 공유를 끄면 공유 화면과 사진이 막힙니다.
+
+| 날짜 | 스택 | 결과 |
+| :--- | :--- | :--- |
+| 2026-12-14 | check.mjs와 같음 | 27개 항목 모두 기대대로. 고아 파일 0개(Storage 삭제가 계속 실패하는 경우에만 의도대로 3개가 남고 로그에 키가 모두 찍힘). 실행 전후로 만든 계정·행·객체는 지움 |
+
+## 제품 경로 처리 시간 `tools/segmentation-bench/product-path.mjs`
+
+두 버전(예: 원래 `main`과 현재 HEAD)을 `git archive`로 풀어 나란히 띄웁니다. 같은 브라우저와 같은 사진으로 개체 추가 화면의 [배경 제거] 시간을 잽니다. 결과와 조건은 [배경 분리 평가](segmentation.md)의 "최종 코드로 다시 잰 결과"에 있습니다. 같은 컴퓨터에서 다른 작업이 돌면 절대값이 크게 흔들립니다. 예를 들어 1분 load average가 18일 때 한 번 실행하자 Chromium 1스레드가 15.4초로 나왔습니다. 그래서 측정할 때는 `uptime`을 함께 기록합니다.

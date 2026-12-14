@@ -1,0 +1,1312 @@
+{
+ "note": "tools/segmentation-bench/product-path.mjs, before=44f17ca, after=f671400, control=f671400 without COOP/COEP; Apple M2 8 cores 16 GB, macOS (Darwin 25.6.0), Node v26.13.1, Playwright 1.62.1; 2026-12-14",
+ "runs": {
+  "chromium": {
+   "browser": "chromium",
+   "photo": "after/public/assets/photos/nipponense.webp",
+   "started": "2026-12-14T12:54:57.329Z",
+   "coldRounds": 3,
+   "warmRounds": 8,
+   "rounds": [
+    {
+     "round": 0,
+     "kind": "cold",
+     "load": "4.60 3.89 3.31",
+     "at": "2026-12-14T12:54:57.768Z"
+    },
+    {
+     "round": 1,
+     "kind": "cold",
+     "load": "3.94 3.78 3.28",
+     "at": "2026-12-14T12:55:22.102Z"
+    },
+    {
+     "round": 2,
+     "kind": "cold",
+     "load": "4.45 3.90 3.34",
+     "at": "2026-12-14T12:55:46.373Z"
+    },
+    {
+     "round": 3,
+     "kind": "warm",
+     "load": "4.27 3.89 3.35",
+     "at": "2026-12-14T12:56:09.666Z"
+    },
+    {
+     "round": 4,
+     "kind": "warm",
+     "load": "3.55 3.75 3.31",
+     "at": "2026-12-14T12:56:30.487Z"
+    },
+    {
+     "round": 5,
+     "kind": "warm",
+     "load": "4.00 3.83 3.35",
+     "at": "2026-12-14T12:56:51.512Z"
+    },
+    {
+     "round": 6,
+     "kind": "warm",
+     "load": "3.75 3.78 3.34",
+     "at": "2026-12-14T12:57:13.090Z"
+    },
+    {
+     "round": 7,
+     "kind": "warm",
+     "load": "5.52 4.21 3.51",
+     "at": "2026-12-14T12:57:34.718Z"
+    },
+    {
+     "round": 8,
+     "kind": "warm",
+     "load": "4.91 4.15 3.50",
+     "at": "2026-12-14T12:57:56.840Z"
+    },
+    {
+     "round": 9,
+     "kind": "warm",
+     "load": "4.20 4.04 3.48",
+     "at": "2026-12-14T12:58:18.024Z"
+    },
+    {
+     "round": 10,
+     "kind": "warm",
+     "load": "4.29 4.06 3.50",
+     "at": "2026-12-14T12:58:39.033Z"
+    }
+   ],
+   "conditions": {
+    "before": {
+     "version": "151.0.7922.34",
+     "headers": {
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff"
+     },
+     "cold": [
+      {
+       "round": 0,
+       "load": "4.60 3.89 3.31",
+       "wallMs": 9339,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1421,
+       "requests": 19,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      },
+      {
+       "round": 1,
+       "load": "3.94 3.78 3.28",
+       "wallMs": 9776,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1342,
+       "requests": 19,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      },
+      {
+       "round": 2,
+       "load": "4.45 3.90 3.34",
+       "wallMs": 9201,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1402,
+       "requests": 19,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      }
+     ],
+     "warm": [
+      {
+       "round": 3,
+       "load": "4.27 3.89 3.35",
+       "wallMs": 8712,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1203
+      },
+      {
+       "round": 4,
+       "load": "3.55 3.75 3.31",
+       "wallMs": 8995,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1261
+      },
+      {
+       "round": 5,
+       "load": "4.00 3.83 3.35",
+       "wallMs": 8978,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1280
+      },
+      {
+       "round": 6,
+       "load": "3.75 3.78 3.34",
+       "wallMs": 9052,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1297
+      },
+      {
+       "round": 7,
+       "load": "5.52 4.21 3.51",
+       "wallMs": 9023,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1151
+      },
+      {
+       "round": 8,
+       "load": "4.91 4.15 3.50",
+       "wallMs": 8865,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1123
+      },
+      {
+       "round": 9,
+       "load": "4.20 4.04 3.48",
+       "wallMs": 8761,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1323
+      },
+      {
+       "round": 10,
+       "load": "4.29 4.06 3.50",
+       "wallMs": 9019,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1151
+      }
+     ],
+     "errors": [
+      "warning Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read"
+     ],
+     "failed": [],
+     "coldSummary": {
+      "n": 3,
+      "median": 9339,
+      "p10": 9201,
+      "p90": 9776,
+      "min": 9201,
+      "max": 9776,
+      "allOk": true
+     },
+     "warmSummary": {
+      "n": 8,
+      "median": 8987,
+      "p10": 8761,
+      "p90": 9023,
+      "min": 8712,
+      "max": 9052,
+      "allOk": true
+     }
+    },
+    "after": {
+     "version": "151.0.7922.34",
+     "headers": {
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp"
+     },
+     "cold": [
+      {
+       "round": 0,
+       "load": "4.60 3.89 3.31",
+       "wallMs": 3950,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1342,
+       "requests": 22,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 0",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 0",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 0",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      },
+      {
+       "round": 1,
+       "load": "3.94 3.78 3.28",
+       "wallMs": 3463,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1424,
+       "requests": 22,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 0",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 0",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 0",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      },
+      {
+       "round": 2,
+       "load": "4.45 3.90 3.34",
+       "wallMs": 3398,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1573,
+       "requests": 22,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 0",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 0",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 0",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      }
+     ],
+     "warm": [
+      {
+       "round": 3,
+       "load": "4.27 3.89 3.35",
+       "wallMs": 3117,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1332
+      },
+      {
+       "round": 4,
+       "load": "3.55 3.75 3.31",
+       "wallMs": 3119,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1347
+      },
+      {
+       "round": 5,
+       "load": "4.00 3.83 3.35",
+       "wallMs": 3410,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1235
+      },
+      {
+       "round": 6,
+       "load": "3.75 3.78 3.34",
+       "wallMs": 3283,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1254
+      },
+      {
+       "round": 7,
+       "load": "5.52 4.21 3.51",
+       "wallMs": 3640,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1162
+      },
+      {
+       "round": 8,
+       "load": "4.91 4.15 3.50",
+       "wallMs": 3200,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1129
+      },
+      {
+       "round": 9,
+       "load": "4.20 4.04 3.48",
+       "wallMs": 3125,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1233
+      },
+      {
+       "round": 10,
+       "load": "4.29 4.06 3.50",
+       "wallMs": 3325,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1169
+      }
+     ],
+     "errors": [
+      "warning Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read"
+     ],
+     "failed": [],
+     "coldSummary": {
+      "n": 3,
+      "median": 3463,
+      "p10": 3398,
+      "p90": 3950,
+      "min": 3398,
+      "max": 3950,
+      "allOk": true
+     },
+     "warmSummary": {
+      "n": 8,
+      "median": 3242,
+      "p10": 3119,
+      "p90": 3410,
+      "min": 3117,
+      "max": 3640,
+      "allOk": true
+     }
+    },
+    "control": {
+     "version": "151.0.7922.34",
+     "headers": {
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff"
+     },
+     "cold": [
+      {
+       "round": 0,
+       "load": "4.60 3.89 3.31",
+       "wallMs": 9579,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1217,
+       "requests": 19,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      },
+      {
+       "round": 1,
+       "load": "3.94 3.78 3.28",
+       "wallMs": 9637,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1412,
+       "requests": 19,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      },
+      {
+       "round": 2,
+       "load": "4.45 3.90 3.34",
+       "wallMs": 9422,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1368,
+       "requests": 19,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      }
+     ],
+     "warm": [
+      {
+       "round": 3,
+       "load": "4.27 3.89 3.35",
+       "wallMs": 8739,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1214
+      },
+      {
+       "round": 4,
+       "load": "3.55 3.75 3.31",
+       "wallMs": 8701,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1350
+      },
+      {
+       "round": 5,
+       "load": "4.00 3.83 3.35",
+       "wallMs": 8967,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1188
+      },
+      {
+       "round": 6,
+       "load": "3.75 3.78 3.34",
+       "wallMs": 9036,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1144
+      },
+      {
+       "round": 7,
+       "load": "5.52 4.21 3.51",
+       "wallMs": 9227,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1330
+      },
+      {
+       "round": 8,
+       "load": "4.91 4.15 3.50",
+       "wallMs": 8767,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1168
+      },
+      {
+       "round": 9,
+       "load": "4.20 4.04 3.48",
+       "wallMs": 8901,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1140
+      },
+      {
+       "round": 10,
+       "load": "4.29 4.06 3.50",
+       "wallMs": 9073,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1191
+      }
+     ],
+     "errors": [
+      "warning Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read"
+     ],
+     "failed": [],
+     "coldSummary": {
+      "n": 3,
+      "median": 9579,
+      "p10": 9422,
+      "p90": 9637,
+      "min": 9422,
+      "max": 9637,
+      "allOk": true
+     },
+     "warmSummary": {
+      "n": 8,
+      "median": 8934,
+      "p10": 8739,
+      "p90": 9073,
+      "min": 8701,
+      "max": 9227,
+      "allOk": true
+     }
+    }
+   },
+   "speedup": {
+    "afterVsBefore": 2.77,
+    "controlVsBefore": 1.01,
+    "afterVsControl": 2.76
+   },
+   "finished": "2026-12-14T12:59:00.657Z"
+  },
+  "webkit": {
+   "browser": "webkit",
+   "photo": "after/public/assets/photos/nipponense.webp",
+   "started": "2026-12-14T12:59:00.968Z",
+   "coldRounds": 2,
+   "warmRounds": 4,
+   "rounds": [
+    {
+     "round": 0,
+     "kind": "cold",
+     "load": "3.74 3.95 3.48",
+     "at": "2026-12-14T12:59:04.784Z"
+    },
+    {
+     "round": 1,
+     "kind": "cold",
+     "load": "4.12 4.02 3.52",
+     "at": "2026-12-14T12:59:29.846Z"
+    },
+    {
+     "round": 2,
+     "kind": "warm",
+     "load": "3.96 3.99 3.52",
+     "at": "2026-12-14T12:59:54.990Z"
+    },
+    {
+     "round": 3,
+     "kind": "warm",
+     "load": "3.94 3.97 3.52",
+     "at": "2026-12-14T13:00:16.758Z"
+    },
+    {
+     "round": 4,
+     "kind": "warm",
+     "load": "3.95 3.96 3.53",
+     "at": "2026-12-14T13:00:38.545Z"
+    },
+    {
+     "round": 5,
+     "kind": "warm",
+     "load": "3.60 3.88 3.51",
+     "at": "2026-12-14T13:00:59.749Z"
+    }
+   ],
+   "conditions": {
+    "before": {
+     "version": "26.5",
+     "headers": {
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff"
+     },
+     "cold": [
+      {
+       "round": 0,
+       "load": "3.74 3.95 3.48",
+       "wallMs": 9599,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 111,
+       "requests": 19,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      },
+      {
+       "round": 1,
+       "load": "4.12 4.02 3.52",
+       "wallMs": 9679,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 99,
+       "requests": 19,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      }
+     ],
+     "warm": [
+      {
+       "round": 2,
+       "load": "3.96 3.99 3.52",
+       "wallMs": 8795,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 97
+      },
+      {
+       "round": 3,
+       "load": "3.94 3.97 3.52",
+       "wallMs": 8706,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 96
+      },
+      {
+       "round": 4,
+       "load": "3.95 3.96 3.53",
+       "wallMs": 8880,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 95
+      },
+      {
+       "round": 5,
+       "load": "3.60 3.88 3.51",
+       "wallMs": 8767,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 96
+      }
+     ],
+     "errors": [],
+     "failed": [],
+     "coldSummary": {
+      "n": 2,
+      "median": 9639,
+      "p10": 9599,
+      "p90": 9679,
+      "min": 9599,
+      "max": 9679,
+      "allOk": true
+     },
+     "warmSummary": {
+      "n": 4,
+      "median": 8781,
+      "p10": 8706,
+      "p90": 8880,
+      "min": 8706,
+      "max": 8880,
+      "allOk": true
+     }
+    },
+    "after": {
+     "version": "26.5",
+     "headers": {
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp"
+     },
+     "cold": [
+      {
+       "round": 0,
+       "load": "3.74 3.95 3.48",
+       "wallMs": 4120,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 111,
+       "requests": 20,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.35,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      },
+      {
+       "round": 1,
+       "load": "4.12 4.02 3.52",
+       "wallMs": 4270,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 101,
+       "requests": 20,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.35,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      }
+     ],
+     "warm": [
+      {
+       "round": 2,
+       "load": "3.96 3.99 3.52",
+       "wallMs": 3615,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 96
+      },
+      {
+       "round": 3,
+       "load": "3.94 3.97 3.52",
+       "wallMs": 3382,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 96
+      },
+      {
+       "round": 4,
+       "load": "3.95 3.96 3.53",
+       "wallMs": 3149,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 96
+      },
+      {
+       "round": 5,
+       "load": "3.60 3.88 3.51",
+       "wallMs": 3357,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 96
+      }
+     ],
+     "errors": [],
+     "failed": [],
+     "coldSummary": {
+      "n": 2,
+      "median": 4195,
+      "p10": 4120,
+      "p90": 4270,
+      "min": 4120,
+      "max": 4270,
+      "allOk": true
+     },
+     "warmSummary": {
+      "n": 4,
+      "median": 3370,
+      "p10": 3149,
+      "p90": 3615,
+      "min": 3149,
+      "max": 3615,
+      "allOk": true
+     }
+    },
+    "control": {
+     "version": "26.5",
+     "headers": {
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff"
+     },
+     "cold": [
+      {
+       "round": 0,
+       "load": "3.74 3.95 3.48",
+       "wallMs": 9662,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 102,
+       "requests": 19,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      },
+      {
+       "round": 1,
+       "load": "4.12 4.02 3.52",
+       "wallMs": 9731,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 101,
+       "requests": 19,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.33,
+       "model": [
+        "200 /assets/segmentation/ort.wasm.min.mjs 48259",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.mjs 20856",
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      }
+     ],
+     "warm": [
+      {
+       "round": 2,
+       "load": "3.96 3.99 3.52",
+       "wallMs": 9059,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 97
+      },
+      {
+       "round": 3,
+       "load": "3.94 3.97 3.52",
+       "wallMs": 9309,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 96
+      },
+      {
+       "round": 4,
+       "load": "3.95 3.96 3.53",
+       "wallMs": 8877,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 95
+      },
+      {
+       "round": 5,
+       "load": "3.60 3.88 3.51",
+       "wallMs": 8972,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 96
+      }
+     ],
+     "errors": [],
+     "failed": [],
+     "coldSummary": {
+      "n": 2,
+      "median": 9697,
+      "p10": 9662,
+      "p90": 9731,
+      "min": 9662,
+      "max": 9731,
+      "allOk": true
+     },
+     "warmSummary": {
+      "n": 4,
+      "median": 9016,
+      "p10": 8877,
+      "p90": 9309,
+      "min": 8877,
+      "max": 9309,
+      "allOk": true
+     }
+    }
+   },
+   "speedup": {
+    "afterVsBefore": 2.61,
+    "controlVsBefore": 0.97,
+    "afterVsControl": 2.68
+   },
+   "finished": "2026-12-14T13:01:21.184Z"
+  },
+  "firefox": {
+   "browser": "firefox",
+   "photo": "after/public/assets/photos/nipponense.webp",
+   "started": "2026-12-14T13:01:21.634Z",
+   "coldRounds": 1,
+   "warmRounds": 2,
+   "rounds": [
+    {
+     "round": 0,
+     "kind": "cold",
+     "load": "9.10 5.00 3.91",
+     "at": "2026-12-14T13:01:24.767Z"
+    },
+    {
+     "round": 1,
+     "kind": "warm",
+     "load": "3.35 4.18 3.87",
+     "at": "2026-12-14T13:06:56.157Z"
+    },
+    {
+     "round": 2,
+     "kind": "warm",
+     "load": "2.75 3.38 3.61",
+     "at": "2026-12-14T13:12:23.436Z"
+    }
+   ],
+   "conditions": {
+    "before": {
+     "version": "153.0",
+     "headers": {
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff"
+     },
+     "cold": [
+      {
+       "round": 0,
+       "load": "9.10 5.00 3.91",
+       "wallMs": 143761,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 2083,
+       "requests": 16,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.25,
+       "model": [
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      }
+     ],
+     "warm": [
+      {
+       "round": 1,
+       "load": "3.35 4.18 3.87",
+       "wallMs": 142512,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1684
+      },
+      {
+       "round": 2,
+       "load": "2.75 3.38 3.61",
+       "wallMs": 141729,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1680
+      }
+     ],
+     "errors": [],
+     "failed": [],
+     "coldSummary": {
+      "n": 1,
+      "median": 143761,
+      "p10": 143761,
+      "p90": 143761,
+      "min": 143761,
+      "max": 143761,
+      "allOk": true
+     },
+     "warmSummary": {
+      "n": 2,
+      "median": 142121,
+      "p10": 141729,
+      "p90": 142512,
+      "min": 141729,
+      "max": 142512,
+      "allOk": true
+     }
+    },
+    "after": {
+     "version": "153.0",
+     "headers": {
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp"
+     },
+     "cold": [
+      {
+       "round": 0,
+       "load": "9.10 5.00 3.91",
+       "wallMs": 42858,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 2005,
+       "requests": 16,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.25,
+       "model": [
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      }
+     ],
+     "warm": [
+      {
+       "round": 1,
+       "load": "3.35 4.18 3.87",
+       "wallMs": 42321,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1825
+      },
+      {
+       "round": 2,
+       "load": "2.75 3.38 3.61",
+       "wallMs": 42708,
+       "ok": true,
+       "threads": 4,
+       "coi": true,
+       "sab": true,
+       "cores": 8,
+       "peakRssMB": 1695
+      }
+     ],
+     "errors": [],
+     "failed": [],
+     "coldSummary": {
+      "n": 1,
+      "median": 42858,
+      "p10": 42858,
+      "p90": 42858,
+      "min": 42858,
+      "max": 42858,
+      "allOk": true
+     },
+     "warmSummary": {
+      "n": 2,
+      "median": 42515,
+      "p10": 42321,
+      "p90": 42708,
+      "min": 42321,
+      "max": 42708,
+      "allOk": true
+     }
+    },
+    "control": {
+     "version": "153.0",
+     "headers": {
+      "Referrer-Policy": "no-referrer",
+      "X-Content-Type-Options": "nosniff"
+     },
+     "cold": [
+      {
+       "round": 0,
+       "load": "9.10 5.00 3.91",
+       "wallMs": 142956,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1937,
+       "requests": 16,
+       "crossOrigin": [],
+       "non2xx": [],
+       "bytesMB": 55.25,
+       "model": [
+        "200 /assets/segmentation/ort-wasm-simd-threaded.wasm 11210254",
+        "200 /assets/segmentation/isnet-general-use.onnx 46539538"
+       ]
+      }
+     ],
+     "warm": [
+      {
+       "round": 1,
+       "load": "3.35 4.18 3.87",
+       "wallMs": 142073,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1688
+      },
+      {
+       "round": 2,
+       "load": "2.75 3.38 3.61",
+       "wallMs": 143389,
+       "ok": true,
+       "threads": 1,
+       "coi": false,
+       "sab": false,
+       "cores": 8,
+       "peakRssMB": 1564
+      }
+     ],
+     "errors": [],
+     "failed": [],
+     "coldSummary": {
+      "n": 1,
+      "median": 142956,
+      "p10": 142956,
+      "p90": 142956,
+      "min": 142956,
+      "max": 142956,
+      "allOk": true
+     },
+     "warmSummary": {
+      "n": 2,
+      "median": 142731,
+      "p10": 142073,
+      "p90": 143389,
+      "min": 142073,
+      "max": 143389,
+      "allOk": true
+     }
+    }
+   },
+   "speedup": {
+    "afterVsBefore": 3.34,
+    "controlVsBefore": 1,
+    "afterVsControl": 3.36
+   },
+   "finished": "2026-12-14T13:17:51.648Z"
+  }
+ }
+}

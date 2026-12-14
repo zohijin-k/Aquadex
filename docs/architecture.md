@@ -69,7 +69,7 @@ confidence(0–255 불투명도) + colours(가장자리 색 보정)
 로컬 검증 범위:
 
 - PGlite: `test/api.test.js`가 실제 마이그레이션을 적용한 PGlite에서 `anon`·`authenticated`·`service_role`로 세 테이블의 SELECT·INSERT·UPDATE·DELETE가 모두 `42501`로 거부되고, 테이블 소유자 연결만 허용되며, 넓은 허용 정책이 있어도 비공개 버킷의 행이 보이지 않음을 확인합니다. 테스트 DB는 Supabase처럼 새 테이블에 세 역할의 권한을 기본으로 주도록 만들어 두어, `REVOKE`가 빠지면 실패합니다. 이 테스트의 `auth`·`storage` 스키마는 최소한의 모형이고 PostgREST·Storage API는 없습니다.
-- 실제 Supabase 구성 요소: `tools/supabase-local-check/check.mjs`가 로컬 `supabase start` 스택(GoTrue v2.199.0, PostgREST, Storage API v1.106.5, Postgres 17)에서 같은 내용을 HTTP로 확인하고, 실제 API를 그 위에 올려 로그인·사진 등록·삭제까지 확인합니다(128개 항목, `docs/testing.md`).
+- 실제 Supabase 구성 요소: `tools/supabase-local-check/check.mjs`가 로컬 `supabase start` 스택(GoTrue v2.199.0, PostgREST, Storage API v1.106.5, Postgres 17)에서 같은 내용을 HTTP로 확인하고, 실제 API를 그 위에 올려 로그인·사진 등록·삭제까지 확인합니다(128개 항목, `docs/testing.md`). 같은 스택에서 `tools/supabase-local-check/consistency.mjs`가 업로드 실패·응답 유실·중복·동시 요청 시나리오와 편집자 계정 간 격리를 확인합니다(27개 항목).
 - `service_role`은 RLS를 우회하는 역할이지만 권한 회수 때문에 PostgREST로는 세 테이블에 접근하지 못합니다. 서버는 테이블에는 소유자 연결(`DATABASE_URL`)로, Storage에는 secret key(`service_role`)로 접근합니다.
 - 운영 DB에 이 마이그레이션이 모두 적용돼 있는지, 대시보드에서 따로 바꾼 정책·버킷 설정이 있는지는 [미검증]입니다(운영 DB에 접속하지 않았습니다).
 
