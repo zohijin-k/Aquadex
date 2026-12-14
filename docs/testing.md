@@ -71,5 +71,22 @@ PGlite가 흉내 내지 못하는 실제 Supabase 구성 요소(GoTrue, PostgRES
 | 날짜 | 스택 | 결과 |
 | :--- | :--- | :--- |
 | 2026-12-14 | supabase CLI 3.6.0: postgres 17.12.0.006, gotrue v2.199.0, postgrest v16.7(이미지 태그), storage-api v1.106.5, kong 2.8.1 | 128개 항목 모두 기대대로 |
+| 2026-12-14(다시 실행) | 같음 | 128개 항목 모두 기대대로, 항목 목록도 첫 실행과 같음 |
 
 Storage API는 권한이 없을 때 HTTP 403이 아니라 400과 `AccessDenied`·`NoSuchKey`·`NoSuchBucket` 같은 코드를 돌려줍니다. 비공개 버킷의 객체는 존재 여부도 드러내지 않습니다(`NoSuchKey`).
+
+## 배포 헤더를 붙인 브라우저 점검 `tools/supabase-local-check/browsers.mjs`
+
+`vercel.json`의 `Cross-Origin-Opener-Policy: same-origin`·`Cross-Origin-Embedder-Policy: require-corp`가 사이트 기능을 깨지 않는지, 위의 로컬 Supabase 스택 위에서 세 브라우저로 확인합니다. 같은 사이트를 두 조건(배포 헤더 그대로 / COOP·COEP만 뺌)으로 HTTPS(실행할 때 만드는 임시 자체 서명 인증서)로 띄우고, 브라우저마다 같은 순서로 실행합니다.
+
+- 마이페이지 로그인(실제 GoTrue), 개체 추가 화면의 PNG 저장(다운로드), 사진이 있는 표본 저장(실제 Storage 업로드), 표본 상세에서 저장한 사진 보기
+- 공유 링크를 켜고 방문자 화면의 사진 팝업 보기, 연구자 카드의 웹사이트 링크(`target=_blank`, 새 창), 예시 표본의 출처 링크(같은 탭에서 다른 사이트로 갔다가 뒤로 가기)
+- 스택의 Storage가 실제로 보내는 응답 헤더를 기록하고, 그 객체를 격리된 페이지에서 `<img>`·`<img crossorigin>`·`fetch`로 불러 보기
+
+다른 사이트로 가는 요청은 네트워크로 나가지 않고 브라우저 안에서 빈 안내 페이지로 대신합니다. 테스트 계정은 임의의 주소와 비밀번호로 만들고, 연구자 카드에는 지어낸 값(`example.test`)만 넣습니다.
+
+| 날짜 | 브라우저 | 결과 |
+| :--- | :--- | :--- |
+| 2026-12-14 | Chromium 151, Firefox 153, WebKit 26.5 (Playwright 1.62.1) | 3개 브라우저 × 2개 조건 × 10단계 = 60단계 모두 통과. 배포 헤더 조건에서는 모든 페이지가 격리 상태(`crossOriginIsolated`)였고 새 창을 열고 다른 사이트에 다녀온 뒤에도 그대로였습니다. 새 창의 `window.opener`는 두 조건 모두 `null` |
+
+로컬 스택의 Storage 응답(공개 객체, secret key로 읽은 객체 모두)에는 `Access-Control-Allow-Origin: *`가 있고 `Cross-Origin-Resource-Policy`는 없습니다. 그래서 격리된 페이지에서는 `crossorigin` 없는 `<img>`와 `no-cors` 요청이 세 브라우저 모두에서 막히고, `<img crossorigin="anonymous">`와 기본 `fetch()`는 허용됩니다. 지금 사이트는 사진을 Storage에서 직접 불러오지 않고 API를 거쳐 같은 출처로 받기 때문에 영향이 없습니다. 나중에 Storage URL을 화면에 직접 넣는다면 `crossorigin="anonymous"`를 붙여야 합니다. 호스팅 Supabase 앞단이 같은 헤더를 보내는지는 확인하지 않았습니다.

@@ -118,7 +118,7 @@ npm test
 
 실패 상황은 따로 확인합니다. `test/consistency.test.js`는 가짜 Storage와 데이터베이스에 업로드 실패, 응답 유실, 중복·동시 요청을 일으킨 뒤 고아 파일과 깨진 참조가 없는지 세고, `test/recovery.test.js`는 읽을 수 없는 파일, 모델을 불러오지 못한 경우, 등록 응답이 끊긴 경우에 화면이 무엇을 알려 주고 작업을 어떻게 보존하는지 확인합니다. 테스트 목록과 실제 결과는 [테스트와 측정](docs/testing.md)에 있습니다.
 
-PGlite가 재현하지 못하는 실제 Supabase 구성 요소(GoTrue·PostgREST·Storage API)에서의 권한과 정책은 Docker로 띄운 로컬 Supabase 스택에서 `tools/supabase-local-check/check.mjs`로 따로 확인합니다. 실행 방법은 그 파일 머리말과 [테스트와 측정](docs/testing.md)에 있습니다.
+PGlite가 재현하지 못하는 실제 Supabase 구성 요소(GoTrue·PostgREST·Storage API)에서의 권한과 정책은 Docker로 띄운 로컬 Supabase 스택에서 `tools/supabase-local-check/check.mjs`로 따로 확인합니다. 같은 스택 위에서 `tools/supabase-local-check/browsers.mjs`는 배포 헤더(COOP·COEP)를 붙인 사이트를 Chromium·Firefox·WebKit으로 열어 로그인, 저장, 사진 보기, 외부 링크, 새 창, PNG 다운로드가 헤더 없이 띄운 경우와 똑같이 동작하는지 확인합니다. 실행 방법은 두 파일 머리말과 [테스트와 측정](docs/testing.md)에 있습니다.
 
 ### 배경 분리 정확도와 처리 시간 측정
 
