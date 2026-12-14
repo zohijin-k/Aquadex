@@ -138,7 +138,7 @@ AI 코딩 도구를 활용해 기획·구현한 개인 프로젝트입니다.
 
 | 수조 | 표본 | 원본 사진 | 라이선스 | 변환할 때 한 보정 |
 | :--- | :--- | :--- | :--- | :--- |
-| 담수 | 줄새우 | [Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6) | CC BY | C 개체만 잘라 배경 제거 강도를 높여 변환하고 90° 회전 |
+| 담수 | 줄새우 | [Wu 외 (2019), 그림 3](https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | C 개체만 잘라 배경 제거 강도를 높여 변환하고 90° 회전 |
 | 담수 | 징거미새우 | [OpenCage](https://commons.wikimedia.org/wiki/File:Macrobrachium_nipponense_by_OpenCage.jpg) | [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/) | 반투명한 몸통을 영역 복원, 뒤쪽 바위를 영역 지우기 |
 | 담수 | 일본민물게 | [heikindai_87 · iNaturalist](https://commons.wikimedia.org/wiki/File:Geothelphusa_dehaani_121458431.jpg) | CC0 | 자르기만 적용 |
 | 담수 | 동남참게 | [국립해양생물자원관 · MABIK CR00248228](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000006230) | [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do) | 표본 주변 자르기만 적용 |

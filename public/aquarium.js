@@ -1,9 +1,9 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
-import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=7531273604dc';
-import { mountAquarium } from './aquarium-live.js?v=35989b3e6740';
-import { previewStock } from './specimen-preview.js?v=1965e419e385';
+import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=6577a647c76d';
+import { mountAquarium } from './aquarium-live.js?v=71168d870a7b';
+import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=c620ba858068';
-import { mountSpecimenPhotos } from './viewer-photos.js?v=c4eb0e336c5c';
+import { mountSpecimenPhotos } from './viewer-photos.js?v=6cb8bc41cde7';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');

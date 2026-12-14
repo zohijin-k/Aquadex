@@ -1,6 +1,6 @@
 # 제3자 자산 출처와 라이선스
 
-저장소에 들어 있는 모델·라이브러리·폰트·이미지의 출처와 라이선스를 확인된 사실만으로 정리했습니다. 확인 방법은 커밋 이력(`git log --follow`), 파일 내부 정보(폰트 name 테이블, 라이브러리 머리말), 원본 배포처와의 바이트 비교, 공개 페이지의 라이선스 표기입니다. 출처를 저장소와 공개 자료에서 확인할 수 없는 자산은 **출처 미확인 — 사용자 확인 필요**로 적었고, 추정으로 채우지 않았습니다.
+저장소에 들어 있는 모델·라이브러리·폰트·이미지의 출처와 라이선스를 확인된 사실만으로 정리했습니다. 확인 방법은 커밋 이력(`git log --follow`), 파일 내부 정보(폰트 name 테이블, 라이브러리 머리말), 원본 배포처와의 바이트 비교, 공개 페이지의 라이선스 표기입니다. 출처를 저장소와 공개 자료에서 확인할 수 없던 그림은 추정으로 출처를 채우지 않고, 이 저장소의 코드로 새로 그린 것으로 바꿨습니다(아래 "수조 배경·연구자 아바타·UI 아이콘").
 
 > 이 저장소에는 LICENSE 파일이 없고 `package.json`에도 `license` 필드가 없습니다. 따라서 이 프로젝트의 코드에는 별도 허락이 없는 한 저작권법의 기본 규칙(모든 권리 보유)이 적용됩니다. 아래의 제3자 자산은 프로젝트 라이선스와 관계없이 각자의 라이선스를 따릅니다.
 
@@ -29,20 +29,44 @@
 
 - MABIK 자원번호가 있는 8장은 MBRIS 종 정보의 저작권 정보 응답에서 각 사진의 공공누리 유형이 1(`NURI_TYP: 1`, 제1유형: 출처표시)인 것을 확인했고, 저장소의 사진과 해당 원본 이미지를 나란히 비교했습니다.
 - Wikimedia Commons의 3장(OpenCage CC BY-SA 2.5, heikindai_87 CC0, Laura Flamme·MNHN CC BY 4.0)은 Commons의 라이선스 정보와 일치합니다.
-- 줄새우 사진(Wu 외 2019, *Ecosphere* 10(4):e02628, doi:10.1002/ecs2.2628 그림 3)은 논문 본문에 "Creative Commons Attribution License"로만 적혀 있고 버전이 없습니다. Crossref 메타데이터는 CC BY 3.0으로 기록합니다. 저장소의 README와 카탈로그에는 버전과 라이선스 링크가 없습니다(사용자 확인 필요).
+- 줄새우 사진(Wu 외 2019, *Ecosphere* 10(4):e02628, doi:10.1002/ecs2.2628 그림 3)은 논문 PDF에 "Creative Commons Attribution License"로만 적혀 있고 버전이 없습니다. 출판사(Wiley)가 Crossref에 등록한 최종본(version of record)의 라이선스는 `http://creativecommons.org/licenses/by/3.0/`입니다(2026-12-15 Crossref API 조회). 출판사 웹페이지는 자동 조회를 막아(HTTP 403) 직접 열어 보지 못했습니다. 그래서 README와 카탈로그의 표기를 **CC BY 3.0**과 라이선스 링크로 바꿨습니다.
 - `public/assets/specimens/*.png` 12장은 커밋 `953c75d`, `2702b59`의 설명대로 위 사진을 앱의 개체 추가 화면에서 변환한 결과이며, 원본 사진의 라이선스를 따릅니다. 징거미새우 이미지는 CC BY-SA 2.5 사진에서 만들었으므로 같은 라이선스를 따릅니다(README에 명시).
 - `docs/screenshots/`의 화면 캡처에는 위 사진과 변환 이미지가 들어 있습니다.
 
-## 출처를 확인하지 못한 자산
+## 수조 배경·연구자 아바타·UI 아이콘
 
-아래 파일은 저장소에 처음 추가된 커밋 외에 출처를 알려 주는 기록(생성 스크립트, 커밋 설명, 파일 메타데이터)이 없습니다. **출처 미확인 — 사용자 확인 필요**입니다.
+2026-12-15에 파일마다 다시 조사했습니다. 확인한 것은 처음 들어온 커밋과 그 설명, 파일 내부 정보(PNG 텍스트·eXIf 청크, WebP의 EXIF·XMP·ICC 청크, C2PA 매니페스트), 코드에서 쓰이는 곳입니다. SVG 경로 문자열은 GitHub 코드 검색으로 같은 문자열이 다른 곳에 있는지 찾아봤습니다. 래스터 이미지는 이미지 역검색 서비스에 올리지 않았으므로, 같은 그림이 웹에 있는지는 확인하지 못했습니다.
 
-| 파일 | 처음 추가된 커밋 | 참고 |
-| :--- | :--- | :--- |
-| `public/assets/freshwater.webp`, `brackish-estuary.webp`, `marine.webp` | `2366530` | 수조 배경. 메타데이터 없음 |
-| `public/assets/researcher-diver-helmet.png`, `researcher-lab-goggles.png` | `85e8b5c` | 연구자 기본 아바타 |
-| `public/assets/ui-*.png`, `ui-*.svg` 17개 | `2366530` 외 | `ui-feed.png`, `ui-researcher.png`는 커밋 설명상 프로젝트 안에서 그렸지만 도구·작성자는 적혀 있지 않습니다. |
-| `docs/logo_px.png` | `8d92aca` | 파일에 C2PA 정보("Claude provided this file … may have created or modified")가 들어 있습니다. 원작자는 알 수 없고, 저장소의 어느 파일도 이 이미지를 참조하지 않습니다. |
+판정은 네 가지입니다. **자체 제작 근거 있음**은 저장소 안에서 그림을 그리거나 고친 기록(커밋 설명, 여러 번의 수정)이 있다는 뜻입니다. **미확인**은 그런 근거도, 외부 출처도 찾지 못했다는 뜻입니다. 미확인 자산은 아래 "다시 그린 자산"처럼 이 저장소의 코드로 새로 그린 것으로 바꿨습니다.
+
+| 파일 | 처음 들어온 커밋 | 파일 내부 정보 | 쓰이는 곳 | 판정 | 조치 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `public/assets/freshwater.webp` | `2366530` "Initial Aquadex import" | 무손실 WebP 1536×1024, 메타데이터 청크 없음 | `index.html`, `lab.html` 수조 배경 | 미확인 | 다시 그림 |
+| `public/assets/brackish-estuary.webp` | `2366530` | 같음 | 같음 | 미확인 | 다시 그림 |
+| `public/assets/marine.webp` | `2366530` | 같음 | 같음 | 미확인 | 다시 그림 |
+| `public/assets/researcher-diver-helmet.png` | `85e8b5c` "Offer two built-in researcher avatars" | 256×256 RGB(32×32 도트를 8배 확대). eXIf에 색 공간과 크기만 있음 | `researcher-avatars.js` 기본 아바타 | 미확인 | 다시 그림 |
+| `public/assets/researcher-lab-goggles.png` | `85e8b5c` | 같음 | 같음(기본값) | 미확인 | 다시 그림 |
+| `public/assets/ui-book.png` | `2366530` | 16×16, 메타데이터 없음 | `style.css` `.icon-book` | 미확인 | 다시 그림 |
+| `public/assets/ui-specimen-add.png` | `2366530` | 같음 | `.icon-add` | 미확인 | 다시 그림 |
+| `public/assets/ui-trash.png` | `2366530` | 같음 | `.icon-trash` | 미확인 | 다시 그림 |
+| `public/assets/ui-fullscreen.png`, `ui-fullscreen-exit.png`, `ui-pencil.png`, `ui-person.png` | `2366530` | 같음 | **어디에도 쓰이지 않음** | 미확인 | 삭제 |
+| `public/assets/ui-feed.png` | `3e6a1e8`, `4f0c7f2` | 16×16 | `.icon-feed` | 자체 제작 근거 있음: 커밋 설명이 "도감 책의 팔레트로 그린 색 도트 그림", "사료 알이 따로 보이는 그릇으로 다시 그림"이라고 그리는 과정을 적음 | 유지 |
+| `public/assets/ui-researcher.png` | `3e6a1e8`, `4f0c7f2`, `a2536d1` "Give the researcher icon hair with a fringe" | 16×16 | 수조의 연구자 버튼 | 자체 제작 근거 있음: 세 커밋에 걸쳐 저장소 안에서 고쳐 그림(옛 아바타의 보안경·가운이라는 착상만 따름) | 유지 |
+| `public/assets/ui-close.svg` | `11c97f9` "…and the pixel close icon" | 사각형 9개로 된 SVG | `.icon-close`, 사진 팝업 | 자체 제작 근거 있음: 커밋 제목이 이 아이콘 추가를 밝힘 | 유지 |
+| `public/assets/ui-page-fill.svg` | `d97f47c` "…with a wide frame for its icon" | 선 SVG | `.page-fill-icon` | 자체 제작 근거 있음: 새 버튼과 아이콘 모양을 커밋 설명에 적음 | 유지 |
+| `public/assets/ui-expand.svg` | `2366530` | 선 SVG. 같은 경로 문자열이 관련 없는 공개 저장소 여러 곳에 있음(흔한 도형, 원본 특정 불가) | `.fullscreen-icon` | 미확인 | 다시 그림 |
+| `public/assets/ui-person.svg` | `2366530` | 선 SVG, 같은 문자열 검색 결과 없음 | `.icon-person` | 미확인 | 다시 그림 |
+| `public/assets/ui-logout.svg` | `2366530` | 도트 SVG, 검색 결과는 이 저장소뿐 | `mine.html` 로그아웃 | 미확인 | 다시 그림 |
+| `public/assets/ui-pencil.svg` | `2366530` | 도트 SVG, 검색 결과 없음 | `.icon-pencil` | 미확인 | 다시 그림 |
+| `public/assets/ui-rotate.svg` | `f736e64`(기능 커밋, 아이콘 언급 없음) | 선 SVG, 검색 결과 없음 | 미리보기 회전 버튼 | 미확인 | 다시 그림 |
+| `public/assets/ui-settings.svg` | `8e7cb05`(기능 커밋, 아이콘 언급 없음) | 도트 SVG, 검색 결과 없음 | `.icon-settings` | 미확인 | 다시 그림 |
+| `docs/logo_px.png` | `8d92aca` | 38×38. C2PA 매니페스트(서명자 "Anthropic, PBC", 생성기 "Anthropic Files"): 원본 이미지를 연 뒤 "Claude provided this file at the request of a user and may have created or modified the file contents" | 어디에도 쓰이지 않음. 같은 커밋에 들어왔다가 `02c3e19`에서 지워진 연구자 카드 예시 아바타와 바이트까지 같음 | AI 생성 또는 수정(Claude). 누가 요청했는지, 바탕이 된 원본 이미지가 무엇인지는 저장소로 확인되지 않음 | 삭제(쓰이지 않음). 사용자가 출처를 확인하면 되살릴 수 있음 |
+
+### 다시 그린 자산 (이 저장소의 자체 제작물)
+
+`tools/pixel-assets/draw.mjs`가 수조 배경 3장, 연구자 아바타 2장, 아이콘 9개(`ui-book.png`, `ui-specimen-add.png`, `ui-trash.png`, `ui-pencil.svg`, `ui-logout.svg`, `ui-settings.svg`, `ui-expand.svg`, `ui-person.svg`, `ui-rotate.svg`)를 그립니다. 원본 이미지를 읽거나 따라 그리지 않고 도형과 도트 배열을 코드로 적었습니다. 옛 그림에서 가져온 것은 크기, 파일 이름과 쓰임, 팔레트의 색 값, 무엇을 그리는지(예: 수초와 자갈이 있는 담수 수조, 잠수 헬멧)뿐입니다. 수조 배경의 모래 윗선은 개체가 걷는 기준선(`--specimen-baseline` 14.5%)에 맞췄습니다. `test/pixel-assets.test.js`가 저장소의 파일이 이 스크립트의 결과와 픽셀 단위로 같은지 확인합니다. 이 그림들은 이 프로젝트의 저작물이며, 프로젝트 라이선스가 정해지면 그것을 따릅니다.
+
+README의 수조 화면 3장, 움직이는 화면 GIF, 표본 도감, 사진 팝업, 편집자 마이페이지 캡처는 새 그림으로 다시 찍었습니다. 개체 추가 화면 2장과 상세 수정 화면 1장에는 옛 회전·휴지통 아이콘이 작게 남아 있습니다. 쓰이지 않던 `docs/screenshots/researcher-card.png`는 지웠습니다.
 
 ## npm 의존성
 

@@ -1,9 +1,9 @@
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=fb295b713483';
-import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=0a6ae0cffaed';
-import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=7531273604dc';
-import { previewStock } from './specimen-preview.js?v=1965e419e385';
-import { readViewerPhoto } from './viewer-photos.js?v=c4eb0e336c5c';
+import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
+import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=6577a647c76d';
+import { previewStock } from './specimen-preview.js?v=f36e95130db3';
+import { readViewerPhoto } from './viewer-photos.js?v=6cb8bc41cde7';
 import { markBusy, nextPaint } from './stage-busy.js?v=c246cfde5515';
 import { segmentPhoto } from './segment-photo.js?v=13fc8423beb8';
 
