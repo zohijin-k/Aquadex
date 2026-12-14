@@ -46,7 +46,7 @@
 
 | 사진과 도트 | 표본 정보 |
 | :---: | :---: |
-| ![해수 수조를 선택한 무늬발게 원본 사진과 배경을 제거한 128px 도트 미리보기. 도트 해상도 메뉴가 펼쳐져 있습니다](docs/screenshots/specimen-conversion.jpg) | ![무늬발게 도트 미리보기와 표본 정보를 확인하고 해수 수조에 넣는 등록 화면](docs/screenshots/specimen-registration.jpg) |
+| ![해수 수조를 선택한 무늬발게 원본 사진과 배경을 제거한 128px 도트 미리보기, 도트 해상도와 배경 제거 보정 도구](docs/screenshots/specimen-conversion.jpg) | ![무늬발게 도트 미리보기와 표본 정보를 확인하고 해수 수조에 넣는 등록 화면](docs/screenshots/specimen-registration.jpg) |
 
 도트 해상도 메뉴에서 수조에 넣을 이미지의 형태를 고릅니다.
 
@@ -65,7 +65,7 @@
 
 ![예시 계정의 수조 문구, 연구자 카드, 수조 공유 설정이 보이는 편집자 마이페이지](docs/screenshots/editor-my-page.png)
 
-> 예시 데이터를 사용해 촬영한 화면입니다.
+> 예시 데이터를 사용해 촬영한 화면입니다. 모든 캡처와 GIF는 `node tools/readme-screenshots/shoot.mjs`로 테스트용 로컬 서버에서 다시 만들 수 있습니다.
 
 ## 기술 구성과 데이터 흐름
 
