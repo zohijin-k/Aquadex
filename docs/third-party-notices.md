@@ -29,13 +29,13 @@
 
 - MABIK 자원번호가 있는 8장은 MBRIS 종 정보의 저작권 정보 응답에서 각 사진의 공공누리 유형이 1(`NURI_TYP: 1`, 제1유형: 출처표시)인 것을 확인했고, 저장소의 사진과 해당 원본 이미지를 나란히 비교했습니다.
 - Wikimedia Commons의 3장(OpenCage CC BY-SA 2.5, heikindai_87 CC0, Laura Flamme·MNHN CC BY 4.0)은 Commons의 라이선스 정보와 일치합니다.
-- 줄새우 사진(Wu 외 2019, *Ecosphere* 10(4):e02628, doi:10.1002/ecs2.2628 그림 3)은 논문 PDF에 "Creative Commons Attribution License"로만 적혀 있고 버전이 없습니다. 출판사(Wiley)가 Crossref에 등록한 최종본(version of record)의 라이선스는 `http://creativecommons.org/licenses/by/3.0/`입니다(2026-12-15 Crossref API 조회). 출판사 웹페이지는 자동 조회를 막아(HTTP 403) 직접 열어 보지 못했습니다. 그래서 README와 카탈로그의 표기를 **CC BY 3.0**과 라이선스 링크로 바꿨습니다.
+- 줄새우 사진(Wu 외 2019, *Ecosphere* 10(4):e02628, doi:10.1002/ecs2.2628 그림 3)은 논문 PDF에 "Creative Commons Attribution License"로만 적혀 있고 버전이 없습니다. 출판사(Wiley)가 Crossref에 등록한 최종본(version of record)의 라이선스는 `http://creativecommons.org/licenses/by/3.0/`입니다(2026-12-14 Crossref API 조회). 출판사 웹페이지는 자동 조회를 막아(HTTP 403) 직접 열어 보지 못했습니다. 그래서 README와 카탈로그의 표기를 **CC BY 3.0**과 라이선스 링크로 바꿨습니다.
 - `public/assets/specimens/*.png` 12장은 커밋 `953c75d`, `2702b59`의 설명대로 위 사진을 앱의 개체 추가 화면에서 변환한 결과이며, 원본 사진의 라이선스를 따릅니다. 징거미새우 이미지는 CC BY-SA 2.5 사진에서 만들었으므로 같은 라이선스를 따릅니다(README에 명시).
 - `docs/screenshots/`의 화면 캡처에는 위 사진과 변환 이미지가 들어 있습니다.
 
 ## 수조 배경·연구자 아바타·UI 아이콘
 
-2026-12-15에 파일마다 다시 조사했습니다. 확인한 것은 처음 들어온 커밋과 그 설명, 파일 내부 정보(PNG 텍스트·eXIf 청크, WebP의 EXIF·XMP·ICC 청크, C2PA 매니페스트), 코드에서 쓰이는 곳입니다. SVG 경로 문자열은 GitHub 코드 검색으로 같은 문자열이 다른 곳에 있는지 찾아봤습니다. 래스터 이미지는 이미지 역검색 서비스에 올리지 않았으므로, 같은 그림이 웹에 있는지는 확인하지 못했습니다.
+2026-12-14에 파일마다 다시 조사했습니다. 확인한 것은 처음 들어온 커밋과 그 설명, 파일 내부 정보(PNG 텍스트·eXIf 청크, WebP의 EXIF·XMP·ICC 청크, C2PA 매니페스트), 코드에서 쓰이는 곳입니다. SVG 경로 문자열은 GitHub 코드 검색으로 같은 문자열이 다른 곳에 있는지 찾아봤습니다. 래스터 이미지는 이미지 역검색 서비스에 올리지 않았으므로, 같은 그림이 웹에 있는지는 확인하지 못했습니다.
 
 판정은 네 가지입니다. **자체 제작 근거 있음**은 저장소 안에서 그림을 그리거나 고친 기록(커밋 설명, 여러 번의 수정)이 있다는 뜻입니다. **미확인**은 그런 근거도, 외부 출처도 찾지 못했다는 뜻입니다. 미확인 자산은 아래 "다시 그린 자산"처럼 이 저장소의 코드로 새로 그린 것으로 바꿨습니다.
 

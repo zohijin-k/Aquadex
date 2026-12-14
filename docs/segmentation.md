@@ -8,7 +8,7 @@
 | :--- | :--- | :--- |
 | 투명도가 있는 PNG | `existingAlpha` (`public/sprite-renderer.js:111`) | 이미 배경이 지워진 사진 |
 | 색 분리(고전적 영상 처리) | `uniformBackground` (`public/sprite-renderer.js:136`) | 가장자리 색이 고른 사진. 검은 배경이면 사진을 올리자마자(`darkOnly`), 그 밖에는 모델이 실패했을 때의 대체 경로 |
-| 분할 모델 IS-Net(general use) | `public/segment-worker.js` | [배경 제거]를 누를 때. 브라우저 Web Worker에서 ONNX Runtime Web(WASM, 단일 스레드)으로 실행. 입력 1024×1024, 가중치는 8비트로 압축한 46.5 MB 파일을 저장소에서 내려받습니다(외부 CDN 아님). |
+| 분할 모델 IS-Net(general use) | `public/segment-worker.js` | [배경 제거]를 누를 때. 브라우저 Web Worker에서 ONNX Runtime Web(WASM)으로 실행. 페이지가 교차 출처 격리돼 있으면 코어 수의 절반(최대 4)개 스레드, 아니면 1스레드. 입력 1024×1024, 가중치는 8비트로 압축한 46.5 MB 파일을 저장소에서 내려받습니다(외부 CDN 아님). |
 | 가장자리 보정 | `refineMatte` (`public/matte.js:261`) | 모델 출력 뒤에 항상. 윤곽 주변 띠에서 사진 색으로 불투명도를 다시 계산하고, 검은 배경이면 색 마스크로 다리 사이 틈을 엽니다. |
 | 수동 보정 | 영역 복원·지우기, 배경 제거 강도(`public/convert.js`) | 사용자가 직접 |
 
@@ -101,14 +101,30 @@
 
 ### 스레드 실험: 교차 출처 격리를 켜면 [실측, 실험 환경]
 
-워커는 `ort.env.wasm.numThreads = 1`로 고정돼 있습니다(`public/segment-worker.js:5`). WASM 멀티스레드는 `SharedArrayBuffer`가 필요하고, 이는 페이지가 COOP/COEP 헤더로 교차 출처 격리(cross-origin isolation)돼 있을 때만 쓸 수 있습니다. 현재 `vercel.json`에는 이 헤더가 없습니다. 측정 서버에 헤더를 붙여 같은 사진으로 비교했습니다(반복 10회).
+1단계 당시 워커는 `ort.env.wasm.numThreads = 1`로 고정돼 있었습니다. WASM 멀티스레드는 `SharedArrayBuffer`가 필요하고, 이는 페이지가 COOP/COEP 헤더로 교차 출처 격리(cross-origin isolation)돼 있을 때만 쓸 수 있습니다. 당시 `vercel.json`에는 이 헤더가 없었습니다. 측정 서버에 헤더를 붙여 같은 사진으로 비교했습니다(반복 10회).
 
 | 설정 | 추론 | 전체 |
 | :--- | ---: | ---: |
 | 격리, 1스레드 | 8,063 [7,913–8,121] | 8,583 |
 | 격리, 4스레드 | **2,612 [2,513–2,645]** | **3,103** |
 
-4스레드는 추론을 약 3.1배 빠르게 했습니다. 제품에 적용하려면 `vercel.json`에 `Cross-Origin-Opener-Policy: same-origin`과 `Cross-Origin-Embedder-Policy: require-corp`(또는 `credentialless`)를 추가하고 워커의 스레드 수를 바꿔야 합니다. 운영 배포 설정이 바뀌고, 격리 때문에 다른 출처의 자원을 쓰는 기능이 막힐 수 있으며, 실제 Vercel 환경과 Safari·모바일에서의 동작을 검증하지 못했으므로 **적용하지 않고 승인이 필요한 제안으로 남깁니다.**
+4스레드는 추론을 약 3.1배 빠르게 했습니다.
+
+### 제품 경로에서 확인하고 적용한 것 (2단계)
+
+측정 페이지가 아닌 실제 편집 화면(사진 올리기 → [배경 제거] → 결과)에서, 로컬 서버가 `vercel.json`의 헤더를 모든 응답(정적 파일, API, 사진, 워커, WASM, 모델)에 그대로 붙이게 하고 세 조건을 비교했습니다. 운영 Supabase와 Vercel에는 접속하지 않았습니다.
+
+| 조건 | Chromium 151 | Firefox 153 | WebKit 26.5 |
+| :--- | :--- | :--- | :--- |
+| 헤더 없음(이전) | 격리 안 됨, 1스레드, 9,225 ms | 격리 안 됨, 1스레드 | 격리 안 됨, 1스레드, 9,599 ms |
+| COOP `same-origin` + COEP `require-corp` | 격리, 4스레드, **3,701 ms** | 격리, 4스레드(약 3배 빠름) | 격리, 4스레드, **3,776 ms** |
+| COOP `same-origin` + COEP `credentialless` | 격리, 4스레드, 3,841 ms | 격리, 4스레드 | **격리 안 됨**(지원하지 않음), 1스레드 |
+
+- 시간은 같은 세션에서 반복한 값의 중앙값입니다(Chromium 6회, WebKit 3회, 조건을 번갈아 실행, 1분 load average 3.7–13) [실측]. Firefox는 Playwright용 빌드에서 1스레드 추론이 비정상적으로 느려(약 155초) 비율만 의미가 있습니다.
+- 모든 조건과 브라우저에서 수조, 표본 도감, 로그인, 사진 등록, 공유 링크와 사진 팝업, 배경 제거가 동작했고, 다른 출처로 나가는 요청은 하나도 없었습니다. 브라우저는 Supabase에 직접 접속하지 않습니다(사진도 같은 출처의 `/api`가 전달). 렌더러 메모리 최고치는 910 MB에서 979 MB로 늘었습니다.
+- 그래서 `vercel.json`에 `require-corp`를 넣고, 워커가 `crossOriginIsolated`와 `SharedArrayBuffer`가 있을 때만 여러 스레드를 쓰도록 바꿨습니다(`public/segment-worker.js`). `credentialless`는 Safari 계열이 무시해 속도 이득이 없고, 이 사이트에는 그것이 필요한 다른 출처 자원이 없어서 고르지 않았습니다.
+- 격리되지 않은 브라우저나 헤더가 빠진 배포에서는 지금처럼 1스레드로 동작합니다. `test/segment-threads.test.js`가 두 경우를 모두 실제 모델로 확인합니다.
+- Playwright의 WebKit은 Safari가 아닙니다. 실제 Safari·iPhone, Vercel 프리뷰 배포에서 헤더가 붙는지는 확인하지 못했습니다[미검증].
 
 ## 5. 메모리 [실측, 한계 있음]
 

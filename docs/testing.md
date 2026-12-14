@@ -14,7 +14,7 @@ node tools/segmentation-bench/run.mjs --out /tmp/aquadex-bench   # 배경 분리
 
 - **데이터베이스**: PGlite(WebAssembly로 컴파일한 PostgreSQL)에 `anon`·`authenticated`·`service_role` 역할과 최소한의 `auth`·`storage` 스키마를 만든 뒤, `supabase/migrations/`의 SQL 다섯 개를 순서대로 적용합니다. Supabase 프로젝트처럼 `public` 스키마의 새 테이블에 세 역할의 모든 권한이 기본으로 붙도록(`ALTER DEFAULT PRIVILEGES`) 해 두었기 때문에, 마이그레이션의 `REVOKE`를 지우면 역할 차단 테스트가 실패합니다. PGlite는 Supabase의 실제 `auth`·`storage` 스키마, PostgREST, Storage API를 재현하지 않으므로, 그 부분은 아래의 로컬 Supabase 점검으로 따로 확인합니다.
 - **Supabase Auth·Storage**: 같은 HTTP 서버가 `/auth/v1/token`과 `/storage/v1/object/...`를 흉내 냅니다. Storage는 메모리의 `Map`입니다.
-- **API**: 실제 `api/dispatch.js`를 `vercel.json`의 rewrite 규칙대로 호출합니다.
+- **API**: 실제 `api/dispatch.js`를 `vercel.json`의 rewrite 규칙대로 호출합니다. 모든 응답에 `vercel.json`의 헤더(COOP·COEP 포함)를 붙이므로 브라우저 테스트는 배포와 같은 교차 출처 격리 상태에서 돕니다. `startFixture(t, { isolated: false })`는 COOP·COEP를 빼고 띄웁니다.
 - **장애 주입**: `faults.storage(method, key)`가 응답을 대신 돌려주면 Storage 요청이 실패하고, `faults.database(phase, sql)`가 `'before'`에서 던지면 쿼리가 실행되지 않은 채, `'after'`에서 던지면 쿼리는 실행됐지만 응답만 유실된 것처럼 실패합니다.
 
 ## 테스트 파일
@@ -26,7 +26,10 @@ node tools/segmentation-bench/run.mjs --out /tmp/aquadex-bench   # 배경 분리
 | `test/cutout.test.js` | 5 | `matte.js`·`subjectPixels`의 단위 테스트(자보다 표본 우선, 가는 더듬이 보존 등) |
 | `test/tank.test.js` | 7 | 수조 크기·배치·드래그·전체화면·먹이 주기 |
 | `test/consistency.test.js` | 13 | **새로 추가.** 행과 파일의 일관성: 업로드 중간 실패, 행 저장 실패, 응답 유실(등록·수정·삭제), 같은 요청의 동시 전송, 같은 revision에서 출발한 동시 수정·삭제, 삭제 직후 목록·공유 화면·사진 요청, Storage 삭제 재시도, 읽기 실패 |
-| `test/recovery.test.js` | 3 | **새로 추가.** 이미지가 아닌 파일·깨진 PNG·20 MB 초과 파일·6000×4000 사진, 모델 파일을 불러오지 못한 뒤 다시 시도, 등록 응답 유실 뒤 재시도 |
+| `test/recovery.test.js` | 4 | 이미지가 아닌 파일·깨진 PNG·20 MB 초과 파일·6000×4000 사진, 모델 파일 또는 WebAssembly 런타임을 불러오지 못한 뒤 다시 시도(두 번째는 2단계에서 추가: 실패한 워커를 새로 만드는지), 등록 응답 유실 뒤 재시도 |
+| `test/segment-threads.test.js` | 2 | 2단계 추가. `vercel.json`이 COOP `same-origin`·COEP `require-corp`를 주는지, 실제 모델로 배경을 제거할 때 격리된 페이지에서는 여러 스레드, 격리되지 않은 페이지에서는 1스레드로 경고 없이 결과가 나오는지 |
+| `test/pixel-assets.test.js` | 1 | 2단계 추가. 수조 배경·아바타·아이콘 파일이 `tools/pixel-assets/draw.mjs`가 그린 결과와 픽셀 단위로 같은지(Chromium으로 디코드) |
+| `test/stamps.test.js` | 1 | 2단계 추가. `public/`의 모든 `파일?v=해시` 참조가 실제 파일 내용과 맞는지(`tools/stamp.mjs`) |
 
 ## 실제 결과
 
@@ -38,6 +41,8 @@ node tools/segmentation-bench/run.mjs --out /tmp/aquadex-bench   # 배경 분리
 | `test/consistency.test.js`를 원래 `worker/index.js`에 실행 | `node --test test/consistency.test.js` | 13개 중 10개 통과, **3개 실패**: 응답을 잃은 수정이 교체한 사진 1개를 고아 파일로 남김, 응답을 잃은 삭제가 사진 3개를 고아 파일로 남김, Storage 삭제가 한 번 실패하면 다시 시도하지 않음 |
 | `test/recovery.test.js`의 등록 재시도 시나리오를 원래 `convert.js`·`specimen-storage.js`에 실행 | (메시지 확인을 뺀 사본으로) | 표본이 **두 번** 저장됨(`['응답을 잃은 표본', '응답을 잃은 표본']`), 실패 문구는 "이 브라우저에서 개체를 저장하지 못했습니다…"로 실제 원인과 다름 |
 | 작업 후 | `npm test` | **39개 중 39개 통과**, 101.1초 |
+| 2단계 시작 전(2026-12-14, `170bd09`) | `npm test` | 39개 중 39개 통과, 67.9초 |
+| 2단계 끝(2026-12-14) | `npm test` | 아래 보고서 참고 |
 
 "같은 revision에서 출발한 수정과 삭제가 경쟁하는" 시나리오는 처음에 진 쪽이 409를 받는다고 가정했지만, 삭제가 먼저 끝나 수정 요청이 행을 읽을 때 이미 삭제 상태이면 404를 받습니다. 둘 다 올바른 응답이어서 테스트가 두 경우를 모두 허용하도록 고쳤습니다.
 
@@ -65,6 +70,6 @@ PGlite가 흉내 내지 못하는 실제 Supabase 구성 요소(GoTrue, PostgRES
 
 | 날짜 | 스택 | 결과 |
 | :--- | :--- | :--- |
-| 2026-12-15 | supabase CLI 3.6.0: postgres 17.12.0.006, gotrue v2.199.0, postgrest v16.7(이미지 태그), storage-api v1.106.5, kong 2.8.1 | 128개 항목 모두 기대대로 |
+| 2026-12-14 | supabase CLI 3.6.0: postgres 17.12.0.006, gotrue v2.199.0, postgrest v16.7(이미지 태그), storage-api v1.106.5, kong 2.8.1 | 128개 항목 모두 기대대로 |
 
 Storage API는 권한이 없을 때 HTTP 403이 아니라 400과 `AccessDenied`·`NoSuchKey`·`NoSuchBucket` 같은 코드를 돌려줍니다. 비공개 버킷의 객체는 존재 여부도 드러내지 않습니다(`NoSuchKey`).

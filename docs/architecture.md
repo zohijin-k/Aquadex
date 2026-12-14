@@ -9,7 +9,7 @@
  ├─ convert.html / convert.js      개체 추가: 사진 읽기 → 배경 분리 → 도트·일러스트 변환 → 등록
  │    ├─ sprite-renderer.js        사진 읽기(readPhoto), 색 기반 배경 분리, 도트·테두리·일러스트 렌더링
  │    ├─ segment-photo.js          Web Worker 요청/응답 관리
- │    └─ segment-worker.js         ONNX Runtime Web(WASM, 단일 스레드)으로 IS-Net 실행 → matte.js로 가장자리 보정
+ │    └─ segment-worker.js         ONNX Runtime Web(WASM, 격리되면 최대 4스레드)으로 IS-Net 실행 → matte.js로 가장자리 보정
  ├─ specimen.html / specimen.js    개체 상세·수정·삭제, 배경 다시 제거
  ├─ index.html / aquarium*.js      수조 화면(애니메이션, 먹이 주기)
  ├─ lab.html / lab.js              표본 도감, 국명·학명 검색(불러온 목록 안에서 브라우저가 검색)
@@ -66,7 +66,16 @@ confidence(0–255 불투명도) + colours(가장자리 색 보정)
 - 모든 조회·수정은 세션에서 확인한 `owner`로 범위를 제한합니다(`worker/index.js:162-164`).
 - 인덱스: 표본 목록 조회 `WHERE owner = ? AND deleted = 0 ORDER BY created_at, id`는 PK의 앞 열(`owner`)을 씁니다. 한 사람이 쓰는 도감 규모에서는 충분하지만, 표본이 수만 건이 되면 `(owner, deleted, created_at)` 인덱스를 검토할 수 있습니다[추정].
 
-로컬 검증 범위: `test/api.test.js:221`이 PGlite에 실제 마이그레이션을 적용하고 `SET ROLE anon/authenticated`로 세 테이블 읽기가 거부되고, 넓은 허용 정책이 있어도 비공개 버킷의 행이 보이지 않음을 확인합니다. 이 테스트의 `auth`·`storage` 스키마는 테스트가 직접 만든 최소한의 모형입니다. 실제 Supabase의 Storage API가 이 정책을 어떻게 적용하는지, 운영 DB에 이 마이그레이션이 모두 적용돼 있는지는 [미검증]입니다(운영 DB에 접속하지 않았습니다).
+로컬 검증 범위:
+
+- PGlite: `test/api.test.js`가 실제 마이그레이션을 적용한 PGlite에서 `anon`·`authenticated`·`service_role`로 세 테이블의 SELECT·INSERT·UPDATE·DELETE가 모두 `42501`로 거부되고, 테이블 소유자 연결만 허용되며, 넓은 허용 정책이 있어도 비공개 버킷의 행이 보이지 않음을 확인합니다. 테스트 DB는 Supabase처럼 새 테이블에 세 역할의 권한을 기본으로 주도록 만들어 두어, `REVOKE`가 빠지면 실패합니다. 이 테스트의 `auth`·`storage` 스키마는 최소한의 모형이고 PostgREST·Storage API는 없습니다.
+- 실제 Supabase 구성 요소: `tools/supabase-local-check/check.mjs`가 로컬 `supabase start` 스택(GoTrue v2.199.0, PostgREST, Storage API v1.106.5, Postgres 17)에서 같은 내용을 HTTP로 확인하고, 실제 API를 그 위에 올려 로그인·사진 등록·삭제까지 확인합니다(128개 항목, `docs/testing.md`).
+- `service_role`은 RLS를 우회하는 역할이지만 권한 회수 때문에 PostgREST로는 세 테이블에 접근하지 못합니다. 서버는 테이블에는 소유자 연결(`DATABASE_URL`)로, Storage에는 secret key(`service_role`)로 접근합니다.
+- 운영 DB에 이 마이그레이션이 모두 적용돼 있는지, 대시보드에서 따로 바꾼 정책·버킷 설정이 있는지는 [미검증]입니다(운영 DB에 접속하지 않았습니다).
+
+## 배포 헤더와 교차 출처 격리
+
+`vercel.json`은 모든 경로에 `Cross-Origin-Opener-Policy: same-origin`과 `Cross-Origin-Embedder-Policy: require-corp`를 붙입니다. 페이지가 교차 출처 격리되면 `SharedArrayBuffer`를 쓸 수 있어 배경 제거 워커가 WASM 스레드를 여럿 씁니다. 대신 다른 출처의 이미지·스크립트를 넣으려면 그 응답에 CORS 또는 `Cross-Origin-Resource-Policy`가 있어야 합니다. 지금 브라우저가 불러오는 자원은 모두 같은 출처입니다(폰트·모델·런타임은 저장소에, 사진은 `/api`를 거침, 연구자 아바타는 data URL 또는 내장 그림만 허용 — `public/researcher-profile.js:82-87`). Supabase Storage URL을 브라우저에 직접 넣는 기능을 추가하면 `crossorigin` 속성이나 CORP 헤더가 필요해집니다. `test/fixture.js`가 이 헤더를 그대로 붙여 서버를 띄우므로, 브라우저 테스트가 이런 회귀를 잡습니다.
 
 ## 행과 파일의 일관성
 
@@ -86,5 +95,6 @@ confidence(0–255 불투명도) + colours(가장자리 색 보정)
 
 - Storage가 계속 실패하면 파일이 버킷에 남습니다. 행은 이미 삭제됐으므로 사용자에게 보이지는 않고, 로그에 키가 남습니다. 버킷 전체를 행과 대조해 고아 파일을 지우는 정리 작업은 없습니다.
 - 정리 작업 도중 서버 프로세스가 죽으면(예: 함수 시간 초과) 위의 보상 동작도 실행되지 않습니다.
-- `auth.users`에서 계정을 지우면 세션은 함께 지워지지만 `specimens`·`aquarium_settings` 행과 사진 파일은 남습니다. PGlite에서 확인했습니다[실측]. 계정 삭제 기능 자체가 앱에 없어서 이번에는 고치지 않았습니다.
+- `auth.users`에서 계정을 지우면 세션은 함께 지워지지만 `specimens`·`aquarium_settings` 행과 사진 파일은 남습니다. PGlite에서 확인했습니다[실측]. 계정 삭제 기능 자체가 앱에 없어서 고치지 않았습니다. 운영자가 Supabase 대시보드에서 계정을 지울 때는 그 계정의 행과 사진을 따로 지워야 합니다.
+- 배경 제거 워커가 응답하지 않을 때의 시간 제한은 없습니다. 런타임·모델을 불러오다 실패한 경우는 다음 요청에서 워커를 새로 만들어 회복합니다(`public/segment-photo.js`, `test/recovery.test.js`).
 - 다른 탭에 이미 열어 둔 도감은 다시 불러오기 전까지 삭제 전 목록으로 검색합니다. 검색은 브라우저가 불러온 목록 안에서 하기 때문입니다(`lab.js:178-186`). 사진·상세 요청은 서버가 매번 확인하므로 404가 됩니다.
