@@ -83,6 +83,25 @@ test('when the model cannot be loaded the editor is told, and removing the backg
   assert.equal(corner, 0, 'the backdrop is cut out on the second try');
 });
 
+test('when the WebAssembly runtime cannot be loaded, removing the background again works once it can', { timeout: 120_000 }, async t => {
+  const { page, status } = await openConverter(t);
+  let blocked = true;
+  // A runtime that failed to start stays failed in its worker, so the second try needs a new worker.
+  await page.route('**/ort-wasm-simd-threaded.wasm', route => blocked ? route.fulfill({ status: 404 }) : route.continue());
+  await page.getByLabel('사진 추가').setInputFiles(photo('nipponense.webp'));
+  await page.locator('#manual-tools summary').click();
+  await page.getByRole('button', { name: '배경 제거' }).click();
+  await page.locator('#converter-status[data-error]').getByText('배경을 분리하지 못했어요. 다른 사진으로 다시 시도해 주세요.').waitFor({ timeout: 30_000 });
+  assert.equal(await page.locator('#toggle-cutout').isEnabled(), true);
+
+  blocked = false;
+  await page.getByRole('button', { name: '배경 제거' }).click();
+  await page.locator('#toggle-cutout[aria-pressed=true]:enabled').waitFor({ timeout: 90_000 });
+  assert.equal(await page.locator('#converter-status[data-error]').count(), 0, await status());
+  const corner = await page.locator('#sprite').evaluate(canvas => canvas.getContext('2d').getImageData(0, 0, 1, 1).data[3]);
+  assert.equal(corner, 0, 'the backdrop is cut out on the second try');
+});
+
 test('a registration whose reply is lost keeps the form, and saving again stores the specimen once', { timeout: 40_000 }, async t => {
   const { page, api, login, origin } = await openConverter(t);
   // Without the model; the plain backdrop is separated by colour.

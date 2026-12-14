@@ -2,7 +2,13 @@ import * as ort from './assets/segmentation/ort.wasm.min.mjs';
 import { refineMatte } from './matte.js';
 
 const modelSize = 1024;
-ort.env.wasm.numThreads = 1;
+// WebAssembly threads need SharedArrayBuffer, which browsers give only to cross-origin isolated pages
+// (vercel.json's Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy headers). Without them, or
+// where the browser withholds it anyway, one thread; otherwise half the cores, at most 4.
+const threads = self.crossOriginIsolated && typeof SharedArrayBuffer === 'function'
+  ? Math.min(4, Math.max(1, Math.floor((navigator.hardwareConcurrency || 1) / 2)))
+  : 1;
+ort.env.wasm.numThreads = threads;
 ort.env.wasm.wasmPaths = new URL('./assets/segmentation/', import.meta.url).href;
 let session;
 let queue = Promise.resolve();
@@ -11,9 +17,9 @@ self.addEventListener('message', ({ data }) => {
   queue = queue.then(async () => {
     try {
       const { confidence, colours } = await foreground(data.photo, data.backdrop);
-      self.postMessage({ id: data.id, confidence, colours }, [confidence.buffer, colours.buffer]);
+      self.postMessage({ id: data.id, confidence, colours, threads }, [confidence.buffer, colours.buffer]);
     } catch (error) {
-      self.postMessage({ id: data.id, error: String(error?.message ?? error) });
+      self.postMessage({ id: data.id, error: String(error?.message ?? error), threads });
     }
   });
 });

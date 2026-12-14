@@ -3,7 +3,7 @@ import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=75312736
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=0a6ae0cffaed';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { markBusy } from './stage-busy.js?v=c246cfde5515';
-import { segmentPhoto } from './segment-photo.js?v=b895cd354e0e';
+import { segmentPhoto } from './segment-photo.js?v=13fc8423beb8';
 
 const uploader = document.getElementById('specimen-photo');
 const drop = document.getElementById('photo-drop');

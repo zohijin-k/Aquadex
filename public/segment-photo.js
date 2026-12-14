@@ -8,19 +8,25 @@ const requests = new Map();
 export async function segmentPhoto(photo, backdrop) {
   if (!worker) {
     worker = new Worker(new URL('./segment-worker.js', import.meta.url), { type: 'module' });
-    worker.addEventListener('message', ({ data }) => {
+    const current = worker;
+    // A worker whose runtime failed to start stays broken (ONNX Runtime keeps the failed start), so after
+    // an error the next request gets a new worker instead of the same error.
+    const retire = message => {
+      for (const request of requests.values()) request.reject(new Error(message));
+      requests.clear();
+      current.terminate();
+      if (worker === current) worker = undefined;
+    };
+    current.addEventListener('message', ({ data }) => {
       const request = requests.get(data.id);
       if (!request) return;
       requests.delete(data.id);
-      if (data.error) request.reject(new Error(data.error));
-      else request.resolve({ confidence: data.confidence, colours: data.colours });
+      if (data.error) {
+        request.reject(new Error(data.error));
+        retire(data.error);
+      } else request.resolve({ confidence: data.confidence, colours: data.colours });
     });
-    worker.addEventListener('error', () => {
-      for (const request of requests.values()) request.reject(new Error('Worker load failed'));
-      requests.clear();
-      worker.terminate();
-      worker = undefined;
-    });
+    current.addEventListener('error', () => retire('Worker load failed'));
   }
   const id = ++nextRequest;
   return new Promise((resolve, reject) => {

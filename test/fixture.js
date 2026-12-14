@@ -10,6 +10,10 @@ import { postgresBinding, supabaseEnvironment } from '../server/supabase.js';
 const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url)));
 const apiRewrite = config.rewrites.find(rule => rule.source.startsWith('/api/'));
 const mineRewrite = config.rewrites.find(rule => rule.source === '/mine');
+// Every response carries the headers vercel.json gives the site, so the browser tests see what visitors see.
+const deployedHeaders = Object.fromEntries(config.headers.find(rule => rule.source === '/(.*)').headers
+  .map(({ key, value }) => [key, value]));
+const isolationHeaders = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' };
 const publicRoot = new URL('../public/', import.meta.url);
 const types = new Map([
   ['html', 'text/html'], ['css', 'text/css'], ['js', 'text/javascript'], ['mjs', 'text/javascript'],
@@ -23,7 +27,14 @@ export const accounts = {
   bob: { id: 'bb000000-0000-4000-a000-000000000002', email: 'bob@example.test' },
 };
 
-export async function startFixture(t, { editorEmails = Object.values(accounts).map(account => account.email).join(',') } = {}) {
+// `isolated` overrides the deployed headers: true adds COOP/COEP (a cross-origin isolated page), false
+// leaves them out (a browser that ignores them, or the site without them).
+export async function startFixture(t, { editorEmails = Object.values(accounts).map(account => account.email).join(','), isolated } = {}) {
+  const headers = { ...deployedHeaders };
+  for (const name of Object.keys(isolationHeaders)) {
+    if (isolated === true) headers[name] = isolationHeaders[name];
+    if (isolated === false) delete headers[name];
+  }
   const db = new PGlite();
   t.after(() => db.close());
   await db.exec(`
@@ -124,12 +135,12 @@ export async function startFixture(t, { editorEmails = Object.values(accounts).m
         body: ['GET', 'HEAD'].includes(incoming.method) ? undefined : Readable.toWeb(incoming),
       });
       const response = await route(request);
-      outgoing.writeHead(response.status, Object.fromEntries(response.headers));
+      outgoing.writeHead(response.status, { ...Object.fromEntries(response.headers), ...headers });
       if (response.body) Readable.fromWeb(response.body).pipe(outgoing);
       else outgoing.end();
     } catch (error) {
       t.diagnostic(error.stack);
-      outgoing.writeHead(500).end();
+      outgoing.writeHead(500, headers).end();
     }
   });
   server.listen(0, '127.0.0.1');

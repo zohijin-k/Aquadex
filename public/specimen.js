@@ -5,7 +5,7 @@ import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen
 import { previewStock } from './specimen-preview.js?v=1965e419e385';
 import { readViewerPhoto } from './viewer-photos.js?v=c4eb0e336c5c';
 import { markBusy, nextPaint } from './stage-busy.js?v=c246cfde5515';
-import { segmentPhoto } from './segment-photo.js?v=b895cd354e0e';
+import { segmentPhoto } from './segment-photo.js?v=13fc8423beb8';
 
 const get = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
