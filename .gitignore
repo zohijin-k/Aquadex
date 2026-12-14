@@ -6,3 +6,6 @@
 .env.*
 !.env.example
 /tools/segmentation-bench/results/
+# Local Supabase CLI state (supabase init/start); only the migrations belong in the repository.
+/supabase/*
+!/supabase/migrations/

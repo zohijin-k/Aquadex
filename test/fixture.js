@@ -30,6 +30,9 @@ export async function startFixture(t, { editorEmails = Object.values(accounts).m
     CREATE ROLE anon;
     CREATE ROLE authenticated;
     CREATE ROLE service_role BYPASSRLS;
+    -- Like a Supabase project: the client roles get every privilege on new public tables unless revoked.
+    GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
     CREATE SCHEMA auth;
     CREATE TABLE auth.users (id uuid PRIMARY KEY);
     CREATE SCHEMA storage;
