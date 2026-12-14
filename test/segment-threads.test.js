@@ -2,6 +2,7 @@
 // cross-origin isolated page (vercel.json's COOP/COEP headers). Anywhere else it must still work, on one
 // thread, without an error.
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { chromium } from 'playwright';
 import { startFixture } from './fixture.js';
@@ -27,6 +28,14 @@ function segment(page) {
     };
   });
 }
+
+test('the site is served cross-origin isolated, and with require-corp rather than credentialless', async () => {
+  // Safari ignores credentialless, and the site embeds nothing from other origins that needs it.
+  const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url)));
+  const headers = Object.fromEntries(config.headers.find(rule => rule.source === '/(.*)').headers.map(({ key, value }) => [key, value]));
+  assert.equal(headers['Cross-Origin-Opener-Policy'], 'same-origin');
+  assert.equal(headers['Cross-Origin-Embedder-Policy'], 'require-corp');
+});
 
 test('background removal uses threads on an isolated page and one thread elsewhere', { timeout: 120_000 }, async t => {
   const browser = await chromium.launch();
