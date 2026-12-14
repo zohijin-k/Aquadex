@@ -1,5 +1,5 @@
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
-import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=0a6ae0cffaed';
+import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 
 const legacyKey = 'decapoda-atlas.marine-specimen.v1';
 const pngUrl = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
@@ -65,6 +65,9 @@ async function api(path, { method = 'GET', data, headers, credentials } = {}) {
     credentials,
     headers: data ? { ...headers, 'Content-Type': 'application/json' } : headers,
     body: data ? JSON.stringify(data) : undefined,
+  }).catch(() => {
+    // The request never got an answer: offline, or the connection dropped while the photos were sent.
+    throw new Error('서버에 연결하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.');
   });
 
   const result = await response.json().catch(() => null);
@@ -163,14 +166,15 @@ function specimenFields(sprite, fields, legacy = false) {
   };
 }
 
-export async function savePhotoSpecimen(tank, sprite, originalPhoto, details) {
+// `id` names the specimen before it is sent. A retry after a failed reply passes the same id, so a
+// specimen the server already stored is not stored a second time.
+export async function savePhotoSpecimen(tank, sprite, originalPhoto, details, id = crypto.randomUUID()) {
   if (!Object.hasOwn(tankNames, tank)) throw new Error('등록할 수조를 선택해 주세요.');
   const fields = specimenFields(sprite, details);
   const [photo, detailPhoto] = await Promise.all([
     encodePhoto(originalPhoto).then(encodeUpload),
     encodeUpload(details.useOriginal ? null : details.detailPhoto),
   ]);
-  const id = crypto.randomUUID();
   await api('specimens', { method: 'POST', data: { id, tank, ...fields, photo, detailPhoto, cutout: details.cutout } });
   return { tank, id };
 }

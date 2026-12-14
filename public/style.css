@@ -409,21 +409,21 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 
 /* Pixel controls shared by the aquarium, guide and specimen screens. */
 .pixel-icon { display: inline-block; flex: none; width: 28px; height: 28px; background: center / contain no-repeat; image-rendering: pixelated; }
-.icon-book { background-image: url("assets/ui-book.png"); }
+.icon-book { background-image: url("assets/ui-book.png?v=cb65e334146a"); }
 .icon-close { width: 24px; height: 24px; background: currentColor; mask: url("assets/ui-close.svg") center / contain no-repeat; }
 .icon-person, .fullscreen-icon {
   background: currentColor;
   mask: var(--line-icon) center / contain no-repeat;
   image-rendering: auto;
 }
-.icon-person { --line-icon: url("assets/ui-person.svg"); }
-.icon-settings { background: currentColor; mask: url("assets/ui-settings.svg") center / contain no-repeat; }
-.fullscreen-icon { --line-icon: url("assets/ui-expand.svg"); width: 24px; height: 24px; }
+.icon-person { --line-icon: url("assets/ui-person.svg?v=6ac0ef744327"); }
+.icon-settings { background: currentColor; mask: url("assets/ui-settings.svg?v=5cc4616ffedc") center / contain no-repeat; }
+.fullscreen-icon { --line-icon: url("assets/ui-expand.svg?v=86140a013524"); width: 24px; height: 24px; }
 .page-fill-icon { --line-icon: url("assets/ui-page-fill.svg"); }
 .icon-feed { background-image: url("assets/ui-feed.png"); }
-.icon-trash { background-image: url("assets/ui-trash.png"); }
-.icon-pencil { background-image: url("assets/ui-pencil.svg?v=9c1490653cb3"); }
-.icon-add { background-image: url("assets/ui-specimen-add.png"); }
+.icon-trash { background-image: url("assets/ui-trash.png?v=ff2449aee5a3"); }
+.icon-pencil { background-image: url("assets/ui-pencil.svg?v=509f19ae6a45"); }
+.icon-add { background-image: url("assets/ui-specimen-add.png?v=6dad11c53c1c"); }
 .triangle { display: inline-block; width: 13px; height: 19px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .triangle.left { transform: scaleX(-1); }
 .home-icon {
@@ -619,7 +619,7 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
 .preview-buttons button:focus-visible { outline: 2px solid #9cd1de; outline-offset: -2px; }
 .preview-size output { min-width: 48px; padding-inline: 3px; color: #9cc4d8; text-align: center; font: 400 1rem/1 Galmuri11, monospace; }
 .preview-rotation { gap: 1px; margin-inline-start: 6px; padding-inline-start: 6px; border-inline-start: 1px solid #46595f; }
-.preview-rotation-icon { width: 22px; height: 22px; background: currentColor; mask: url("assets/ui-rotate.svg") center / contain no-repeat; }
+.preview-rotation-icon { width: 22px; height: 22px; background: currentColor; mask: url("assets/ui-rotate.svg?v=57d563af0226") center / contain no-repeat; }
 .preview-rotation [data-rotate="90"] .preview-rotation-icon { scale: -1 1; }
 @media (max-width: 430px) {
   .preview-size output { min-width: 44px; }

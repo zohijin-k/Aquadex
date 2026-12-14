@@ -237,3 +237,48 @@ test('Supabase client roles cannot bypass Aquadex or read its private bucket thr
     }
   }
 });
+
+test('no Supabase client role, service_role included, can read or write Aquadex tables; only the server connection can', async t => {
+  const { db } = await startFixture(t);
+  const owner = accounts.alice.id;
+  await db.query("INSERT INTO specimens (owner, id, tank, sprite, metadata, revision, created_at) VALUES ($1, 'seed', 'freshwater', 'x', '{}', 'r', 1)", [owner]);
+  await db.query("INSERT INTO aquadex_sessions VALUES ($1, $2, 'alice@example.test', now() + interval '1 hour')", ['a'.repeat(64), owner]);
+  const attempts = {
+    specimens: [
+      'SELECT * FROM public.specimens',
+      `INSERT INTO public.specimens (owner, id, tank, sprite, metadata, revision, created_at) VALUES ('${owner}', 'x', 'marine', 'x', '{}', 'r', 1)`,
+      `UPDATE public.specimens SET owner = '${accounts.bob.id}'`,
+      'DELETE FROM public.specimens',
+    ],
+    aquarium_settings: [
+      'SELECT * FROM public.aquarium_settings',
+      `INSERT INTO public.aquarium_settings (owner) VALUES ('${owner}')`,
+      "UPDATE public.aquarium_settings SET viewer_token = NULL, viewer_photos = false",
+      'DELETE FROM public.aquarium_settings',
+    ],
+    aquadex_sessions: [
+      'SELECT * FROM public.aquadex_sessions',
+      `INSERT INTO public.aquadex_sessions VALUES ('${'b'.repeat(64)}', '${owner}', 'x@example.test', now())`,
+      "UPDATE public.aquadex_sessions SET expires_at = now() + interval '1 year'",
+      'DELETE FROM public.aquadex_sessions',
+    ],
+  };
+  // service_role bypasses RLS, so only the revoked grants keep it out: the server uses the table owner instead.
+  for (const role of ['anon', 'authenticated', 'service_role']) {
+    await db.exec('SET ROLE ' + role);
+    try {
+      for (const statements of Object.values(attempts)) {
+        for (const sql of statements) await assert.rejects(db.query(sql), { code: '42501' }, role + ': ' + sql);
+      }
+    } finally {
+      await db.exec('RESET ROLE');
+    }
+  }
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM specimens WHERE id = 'seed' AND owner = $1", [owner])).rows[0].n, 1);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM aquadex_sessions')).rows[0].n, 1);
+  await db.exec('BEGIN');
+  for (const statements of Object.values(attempts)) {
+    for (const sql of statements) await db.query(sql);
+  }
+  await db.exec('ROLLBACK');
+});

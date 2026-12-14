@@ -346,13 +346,18 @@ async function putPhoto(bucket, photo, written) {
   return key;
 }
 
+// Files no row refers to any more. A failed deletion is tried once more; if that fails too, the
+// request still succeeds (the row is already right), and the log names the files left in the bucket.
 async function cleanup(bucket, keys) {
   const paths = keys.filter(Boolean);
   if (!paths.length) return;
-  try {
-    await bucket.delete(paths);
-  } catch (error) {
-    console.error('Photo cleanup failed', error);
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      await bucket.delete(paths);
+      return;
+    } catch (error) {
+      if (attempt === 2) console.error('Photo cleanup failed', paths.join(' '), error);
+    }
   }
 }
 
@@ -460,9 +465,15 @@ async function update(request, env, owner, row) {
       'WHERE owner = ? AND id = ? AND revision = ? AND deleted = 0'
     ).bind(body.sprite, JSON.stringify(metadata), detailKey, galleryColumn, revision, owner, row.id, row.revision).run();
   } catch (error) {
-    const current = assignedPhotoKeys(await scope(env.DB, owner, row.id).first());
-    await cleanup(env.BUCKET, written.filter(key => !current.has(key)));
-    throw error;
+    // A write can succeed even if its reply is lost. If the row carries this request's revision, the
+    // update landed: finish it below, so the photos it replaced are removed and the editor gets the revision.
+    const current = await scope(env.DB, owner, row.id).first();
+    if (current?.revision !== revision) {
+      const assigned = assignedPhotoKeys(current);
+      await cleanup(env.BUCKET, written.filter(key => !assigned.has(key)));
+      throw error;
+    }
+    saved = { meta: { changes: 1 } };
   }
   if (!saved.meta.changes) {
     await cleanup(env.BUCKET, written);
@@ -475,10 +486,17 @@ async function update(request, env, owner, row) {
 
 async function remove(request, env, owner, row) {
   verifyRevision(row, request.headers.get('If-Match'));
-  const result = await env.DB.prepare(
-    "UPDATE specimens SET deleted = 1, sprite = '', metadata = '', original_key = NULL, detail_key = NULL, gallery_keys = NULL " +
-    'WHERE owner = ? AND id = ? AND revision = ? AND deleted = 0'
-  ).bind(owner, row.id, row.revision).run();
+  let result;
+  try {
+    result = await env.DB.prepare(
+      "UPDATE specimens SET deleted = 1, sprite = '', metadata = '', original_key = NULL, detail_key = NULL, gallery_keys = NULL " +
+      'WHERE owner = ? AND id = ? AND revision = ? AND deleted = 0'
+    ).bind(owner, row.id, row.revision).run();
+  } catch (error) {
+    // If the removal landed although its reply was lost, nothing refers to the photos any more: remove them too.
+    if (!(await scope(env.DB, owner, row.id).first())?.deleted) throw error;
+    result = { meta: { changes: 1 } };
+  }
   if (!result.meta.changes) throw new RequestError(409, changed);
   await cleanup(env.BUCKET, [...assignedPhotoKeys(row)]);
   return json({ id: row.id });

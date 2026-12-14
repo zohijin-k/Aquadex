@@ -1,0 +1,1014 @@
+{
+  "environment": {
+    "date": "2026-12-13T14:57:45.944Z",
+    "node": "v26.13.1",
+    "os": "25.6.0 arm64",
+    "cpu": "Apple M2",
+    "cores": 8,
+    "memoryGiB": 16,
+    "chromium": "151.0.7922.34",
+    "headless": true,
+    "repeat": 10
+  },
+  "fidelity": [
+    {
+      "scene": "white",
+      "differentPixels": 0
+    },
+    {
+      "scene": "black",
+      "differentPixels": 0
+    },
+    {
+      "scene": "busy",
+      "differentPixels": 0
+    }
+  ],
+  "accuracy": [
+    {
+      "scene": "black",
+      "cause": "단색 검은 배경",
+      "productPath": "검은 배경: 색 분리 → 모델로 다듬기",
+      "colour": {
+        "iou": 0.9725469193871373,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0020589103317482575
+      },
+      "darkColour": {
+        "iou": 0.9725469193871373,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0020589103317482575
+      },
+      "modelRaw": {
+        "iou": 0.9736572174561731,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.001971594371962496
+      },
+      "model": {
+        "iou": 0.9783102616353969,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.001617091575232304
+      },
+      "dark": {
+        "iou": 0.9782873471682204,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016188378944280194
+      },
+      "product": {
+        "iou": 0.9782873471682204,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016188378944280194
+      },
+      "originalModel": {
+        "iou": 0.9783102616353969,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.001617091575232304
+      },
+      "quantization": {
+        "meanAbsProbability": 0.0000333499285130719,
+        "maxAbsProbability": 0.023529411764705882,
+        "maskAgreementIoU": 1
+      }
+    },
+    {
+      "scene": "white",
+      "cause": "단색 밝은 배경",
+      "productPath": "모델(IS-Net) + refineMatte",
+      "colour": {
+        "iou": 0.9737486303126385,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0019663554143753504
+      },
+      "darkColour": null,
+      "modelRaw": {
+        "iou": 0.9779661413819749,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016415400439723173
+      },
+      "model": {
+        "iou": 0.9781727909318719,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016275694904065955
+      },
+      "dark": null,
+      "product": {
+        "iou": 0.9781727909318719,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016275694904065955
+      },
+      "originalModel": {
+        "iou": 0.9781727909318719,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016275694904065955
+      },
+      "quantization": {
+        "meanAbsProbability": 0.00003370098039215687,
+        "maxAbsProbability": 0.023529411764705882,
+        "maskAgreementIoU": 1
+      }
+    },
+    {
+      "scene": "low-contrast",
+      "cause": "저대비(배경과 비슷한 색)",
+      "productPath": "모델(IS-Net) + refineMatte",
+      "colour": null,
+      "darkColour": null,
+      "modelRaw": {
+        "iou": 0.9842398752421908,
+        "thinRecall": 0.9630956646363311,
+        "feelerRecall": 0.9961685823754789,
+        "backdropKept": 0.0009692071536219533
+      },
+      "model": {
+        "iou": 0.9575194864740945,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0032359294696603235
+      },
+      "dark": null,
+      "product": {
+        "iou": 0.9575194864740945,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0032359294696603235
+      },
+      "originalModel": {
+        "iou": 0.9571903288644437,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.003262124257596052
+      },
+      "quantization": {
+        "meanAbsProbability": 0.00007911432802287582,
+        "maxAbsProbability": 0.0392156862745098,
+        "maskAgreementIoU": 0.9992896913594391
+      }
+    },
+    {
+      "scene": "vignette",
+      "cause": "조명 불균일(가장자리가 어두움)",
+      "productPath": "모델(IS-Net) + refineMatte",
+      "colour": null,
+      "darkColour": null,
+      "modelRaw": {
+        "iou": 0.9781264637002341,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016293158096023106
+      },
+      "model": {
+        "iou": 0.9781727909318719,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016275694904065955
+      },
+      "dark": null,
+      "product": {
+        "iou": 0.9781727909318719,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016275694904065955
+      },
+      "originalModel": {
+        "iou": 0.9781727909318719,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016275694904065955
+      },
+      "quantization": {
+        "meanAbsProbability": 0.000028716043709150327,
+        "maxAbsProbability": 0.027450980392156862,
+        "maskAgreementIoU": 1
+      }
+    },
+    {
+      "scene": "sand",
+      "cause": "질감 있는 배경(모래·자갈)",
+      "productPath": "모델(IS-Net) + refineMatte",
+      "colour": null,
+      "darkColour": null,
+      "modelRaw": {
+        "iou": 0.9809452116022489,
+        "thinRecall": 0.9892511644571838,
+        "feelerRecall": 0.9897828863346104,
+        "backdropKept": 0.0012957688432207015
+      },
+      "model": {
+        "iou": 0.9164234777838728,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0066499834972836005
+      },
+      "dark": null,
+      "product": {
+        "iou": 0.9164234777838728,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0066499834972836005
+      },
+      "originalModel": {
+        "iou": 0.9165039169647363,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.00664299822050074
+      },
+      "quantization": {
+        "meanAbsProbability": 0.00005261310253267974,
+        "maxAbsProbability": 0.03137254901960784,
+        "maskAgreementIoU": 0.9998244690187819
+      }
+    },
+    {
+      "scene": "busy",
+      "cause": "복잡한 배경(여러 물체)",
+      "productPath": "모델(IS-Net) + refineMatte",
+      "colour": null,
+      "darkColour": null,
+      "modelRaw": {
+        "iou": 0.2709779283576198,
+        "thinRecall": 0.8509494804729487,
+        "feelerRecall": 0.9489144316730523,
+        "backdropKept": 0.19251073549725567
+      },
+      "model": {
+        "iou": 0.3194177232794789,
+        "thinRecall": 0.8470082407739161,
+        "feelerRecall": 0.9833971902937421,
+        "backdropKept": 0.1530753554196143
+      },
+      "dark": null,
+      "product": {
+        "iou": 0.3194177232794789,
+        "thinRecall": 0.8470082407739161,
+        "feelerRecall": 0.9833971902937421,
+        "backdropKept": 0.1530753554196143
+      },
+      "originalModel": {
+        "iou": 0.3191587919214378,
+        "thinRecall": 0.8470082407739161,
+        "feelerRecall": 0.9833971902937421,
+        "backdropKept": 0.1532587189351644
+      },
+      "quantization": {
+        "meanAbsProbability": 0.0022226115706699347,
+        "maxAbsProbability": 0.1450980392156863,
+        "maskAgreementIoU": 0.9977785002167316
+      }
+    },
+    {
+      "scene": "ruler",
+      "cause": "자·축척 막대가 함께 찍힘",
+      "productPath": "모델(IS-Net) + refineMatte",
+      "colour": {
+        "iou": 0.9737486303126385,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0019663554143753504
+      },
+      "darkColour": null,
+      "modelRaw": {
+        "iou": 0.9785379568884723,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0015943894256880062
+      },
+      "model": {
+        "iou": 0.9781727909318719,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016275694904065955
+      },
+      "dark": null,
+      "product": {
+        "iou": 0.9781727909318719,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016275694904065955
+      },
+      "originalModel": {
+        "iou": 0.9781727909318719,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0016275694904065955
+      },
+      "quantization": {
+        "meanAbsProbability": 0.00003363715277777778,
+        "maxAbsProbability": 0.023529411764705882,
+        "maskAgreementIoU": 1
+      }
+    },
+    {
+      "scene": "shadow",
+      "cause": "그림자",
+      "productPath": "모델(IS-Net) + refineMatte",
+      "colour": {
+        "iou": 0.6717435707737588,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.03564237478454787
+      },
+      "darkColour": null,
+      "modelRaw": {
+        "iou": 0.9692061355672615,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0023156192535183965
+      },
+      "model": {
+        "iou": 0.9691618711713385,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.002320858211105542
+      },
+      "dark": null,
+      "product": {
+        "iou": 0.9691618711713385,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.002320858211105542
+      },
+      "originalModel": {
+        "iou": 0.9691618711713385,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.002320858211105542
+      },
+      "quantization": {
+        "meanAbsProbability": 0.00003122446895424837,
+        "maxAbsProbability": 0.023529411764705882,
+        "maskAgreementIoU": 1
+      }
+    },
+    {
+      "scene": "glass-on-white",
+      "cause": "반투명 표본(밝은 배경)",
+      "productPath": "모델(IS-Net) + refineMatte",
+      "colour": {
+        "iou": 0.9860655541456174,
+        "thinRecall": 0.8738803296309566,
+        "feelerRecall": 0.7803320561941252,
+        "backdropKept": 0
+      },
+      "darkColour": null,
+      "modelRaw": {
+        "iou": 0.9782781891461243,
+        "thinRecall": 0.9992834109638122,
+        "feelerRecall": 0.9974457215836526,
+        "backdropKept": 0.001587404148905145
+      },
+      "model": {
+        "iou": 0.9780353588572767,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.001638047405580887
+      },
+      "dark": null,
+      "product": {
+        "iou": 0.9780353588572767,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.001638047405580887
+      },
+      "originalModel": {
+        "iou": 0.9780353588572767,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.001638047405580887
+      },
+      "quantization": {
+        "meanAbsProbability": 0.000049900428921568625,
+        "maxAbsProbability": 0.03137254901960784,
+        "maskAgreementIoU": 1
+      }
+    },
+    {
+      "scene": "glass-on-black",
+      "cause": "반투명 표본(검은 배경)",
+      "productPath": "검은 배경: 색 분리 → 모델로 다듬기",
+      "colour": {
+        "iou": 0.9463868935668804,
+        "thinRecall": 0.9992834109638122,
+        "feelerRecall": 1,
+        "backdropKept": 0.0041282985786708064
+      },
+      "darkColour": {
+        "iou": 0.9463868935668804,
+        "thinRecall": 0.9992834109638122,
+        "feelerRecall": 1,
+        "backdropKept": 0.0041282985786708064
+      },
+      "modelRaw": {
+        "iou": 0.9447800022621875,
+        "thinRecall": 0.9989251164457184,
+        "feelerRecall": 1,
+        "backdropKept": 0.004257526199153734
+      },
+      "model": {
+        "iou": 0.9484337020967266,
+        "thinRecall": 0.994267287710498,
+        "feelerRecall": 0.9885057471264368,
+        "backdropKept": 0.0039362034671421315
+      },
+      "dark": {
+        "iou": 0.9507662878874138,
+        "thinRecall": 0.994267287710498,
+        "feelerRecall": 0.9885057471264368,
+        "backdropKept": 0.003747600994004886
+      },
+      "product": {
+        "iou": 0.9507662878874138,
+        "thinRecall": 0.994267287710498,
+        "feelerRecall": 0.9885057471264368,
+        "backdropKept": 0.003747600994004886
+      },
+      "originalModel": {
+        "iou": 0.9484337020967266,
+        "thinRecall": 0.994267287710498,
+        "feelerRecall": 0.9885057471264368,
+        "backdropKept": 0.0039362034671421315
+      },
+      "quantization": {
+        "meanAbsProbability": 0.000042853860294117646,
+        "maxAbsProbability": 0.023529411764705882,
+        "maskAgreementIoU": 1
+      }
+    },
+    {
+      "scene": "glare",
+      "cause": "반사광(하이라이트가 배경색과 같음)",
+      "productPath": "모델(IS-Net) + refineMatte",
+      "colour": {
+        "iou": 0.9737486303126385,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0019663554143753504
+      },
+      "darkColour": null,
+      "modelRaw": {
+        "iou": 0.8310449859418931,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0015943894256880062
+      },
+      "model": {
+        "iou": 0.8343050592439345,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0013429194615050127
+      },
+      "dark": null,
+      "product": {
+        "iou": 0.8343050592439345,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0013429194615050127
+      },
+      "originalModel": {
+        "iou": 0.8343050592439345,
+        "thinRecall": 1,
+        "feelerRecall": 1,
+        "backdropKept": 0.0013429194615050127
+      },
+      "quantization": {
+        "meanAbsProbability": 0.00003525837418300654,
+        "maxAbsProbability": 0.023529411764705882,
+        "maskAgreementIoU": 1
+      }
+    }
+  ],
+  "real": [
+    {
+      "photo": "abbreviatus.webp",
+      "width": 900,
+      "height": 601,
+      "productPath": "검은 배경: 색 분리 → 모델로 다듬기",
+      "kept": {
+        "colour": 0.16952116842299872,
+        "modelRaw": 0.1681808097615086,
+        "model": 0.16717322980218155,
+        "dark": 0.16708079127380293
+      },
+      "original": {
+        "share": 0.16716768349047884,
+        "agreementIoU": 0.9999004722040983
+      }
+    },
+    {
+      "photo": "dehaani.webp",
+      "width": 900,
+      "height": 675,
+      "productPath": "모델(IS-Net) + refineMatte",
+      "kept": {
+        "colour": null,
+        "modelRaw": 0.16791769547325103,
+        "model": 0.16699094650205762,
+        "dark": null
+      },
+      "original": {
+        "share": 0.1669514403292181,
+        "agreementIoU": 0.9986010679171674
+      }
+    },
+    {
+      "photo": "denticulata.webp",
+      "width": 900,
+      "height": 675,
+      "productPath": "검은 배경: 색 분리 → 모델로 다듬기",
+      "kept": {
+        "colour": 0.175679012345679,
+        "modelRaw": 0.29845102880658436,
+        "model": 0.17821069958847738,
+        "dark": 0.1770469135802469
+      },
+      "original": {
+        "share": 0.17821234567901234,
+        "agreementIoU": 0.9999907633192936
+      }
+    },
+    {
+      "photo": "digitalis.webp",
+      "width": 900,
+      "height": 600,
+      "productPath": "모델(IS-Net) + refineMatte",
+      "kept": {
+        "colour": 0.06895185185185185,
+        "modelRaw": 0.06777777777777778,
+        "model": 0.0683,
+        "dark": null
+      },
+      "original": {
+        "share": 0.06829814814814815,
+        "agreementIoU": 0.9999728865029012
+      }
+    },
+    {
+      "photo": "japonica.webp",
+      "width": 900,
+      "height": 601,
+      "productPath": "모델(IS-Net) + refineMatte",
+      "kept": {
+        "colour": 0.18126455906821964,
+        "modelRaw": 0.26794231835829174,
+        "model": 0.2047439452763912,
+        "dark": null
+      },
+      "original": {
+        "share": 0.20469772601220187,
+        "agreementIoU": 0.9995756475888657
+      }
+    },
+    {
+      "photo": "japonicus.webp",
+      "width": 900,
+      "height": 601,
+      "productPath": "모델(IS-Net) + refineMatte",
+      "kept": {
+        "colour": null,
+        "modelRaw": 0.09658716953226104,
+        "model": 0.09702717692734332,
+        "dark": null
+      },
+      "original": {
+        "share": 0.09701978184507302,
+        "agreementIoU": 0.9999237833924012
+      }
+    },
+    {
+      "photo": "macrodactylus.webp",
+      "width": 900,
+      "height": 601,
+      "productPath": "검은 배경: 색 분리 → 모델로 다듬기",
+      "kept": {
+        "colour": 0.16871140691440192,
+        "modelRaw": 0.17068774265113698,
+        "model": 0.1715233869476798,
+        "dark": 0.1718117951562211
+      },
+      "original": {
+        "share": 0.17151968940654463,
+        "agreementIoU": 0.9999784429330545
+      }
+    },
+    {
+      "photo": "nipponense.webp",
+      "width": 900,
+      "height": 901,
+      "productPath": "모델(IS-Net) + refineMatte",
+      "kept": {
+        "colour": null,
+        "modelRaw": 0.07735109137994821,
+        "model": 0.10363176717227772,
+        "dark": null
+      },
+      "original": {
+        "share": 0.09263411024787273,
+        "agreementIoU": 0.8850171739902878
+      }
+    },
+    {
+      "photo": "penicillatus.webp",
+      "width": 900,
+      "height": 601,
+      "productPath": "검은 배경: 색 분리 → 모델로 다듬기",
+      "kept": {
+        "colour": 0.1615640599001664,
+        "modelRaw": 0.15811055647994085,
+        "model": 0.1585043446108338,
+        "dark": 0.1583287114069144
+      },
+      "original": {
+        "share": 0.15849510075799594,
+        "agreementIoU": 0.9998950278176283
+      }
+    },
+    {
+      "photo": "planirostris.webp",
+      "width": 900,
+      "height": 601,
+      "productPath": "검은 배경: 색 분리 → 모델로 다듬기",
+      "kept": {
+        "colour": 0.01769273433166944,
+        "modelRaw": 0.20567572564244777,
+        "model": 0.016918099463856535,
+        "dark": 0.01695692364577556
+      },
+      "original": {
+        "share": 0.016918099463856535,
+        "agreementIoU": 1
+      }
+    },
+    {
+      "photo": "sanguineus.webp",
+      "width": 900,
+      "height": 601,
+      "productPath": "검은 배경: 색 분리 → 모델로 다듬기",
+      "kept": {
+        "colour": 0.13897208356442967,
+        "modelRaw": 0.13921427250878166,
+        "model": 0.13871510445553706,
+        "dark": 0.13872619707894251
+      },
+      "original": {
+        "share": 0.13870955814383434,
+        "agreementIoU": 0.9999600165265023
+      }
+    },
+    {
+      "photo": "paucidens-wu-2019-fig3.jpg",
+      "width": 799,
+      "height": 960,
+      "productPath": "모델(IS-Net) + refineMatte",
+      "kept": {
+        "colour": 0.5338443888193576,
+        "modelRaw": 0.25775839591155614,
+        "model": 0.16491969128076764,
+        "dark": null
+      },
+      "original": {
+        "share": 0.16487927617855652,
+        "agreementIoU": 0.9995178437339446
+      }
+    }
+  ],
+  "stages": {
+    "crossOriginIsolated": false,
+    "hardwareConcurrency": 8,
+    "readPhoto": {
+      "960x640 JPEG 262 KiB": {
+        "n": 10,
+        "median": 4.199999999254942,
+        "p10": 4,
+        "p90": 4.300000000745058,
+        "min": 4,
+        "max": 4.599999997764826
+      },
+      "1600x1067 JPEG 490 KiB": {
+        "n": 10,
+        "median": 8.899999998509884,
+        "p10": 8.700000002980232,
+        "p90": 9.300000000745058,
+        "min": 8.699999999254942,
+        "max": 9.5
+      },
+      "4032x2688 JPEG 1788 KiB": {
+        "n": 10,
+        "median": 32.400000002235174,
+        "p10": 31.700000002980232,
+        "p90": 32.80000000074506,
+        "min": 31.599999997764826,
+        "max": 33
+      }
+    },
+    "colourCutoutDark": {
+      "n": 10,
+      "median": 115.39999999850988,
+      "p10": 114.80000000074506,
+      "p90": 116.59999999776483,
+      "min": 114.5,
+      "max": 151.70000000298023
+    },
+    "colourCutoutPlain": {
+      "n": 10,
+      "median": 14.599999997764826,
+      "p10": 14.5,
+      "p90": 14.699999999254942,
+      "min": 14.399999998509884,
+      "max": 14.900000002235174
+    },
+    "render": {
+      "renderSprite 도트 없음": {
+        "n": 10,
+        "median": 83.30000000074506,
+        "p10": 82.39999999850988,
+        "p90": 86.19999999925494,
+        "min": 82,
+        "max": 86.80000000074506
+      },
+      "renderSprite 96": {
+        "n": 10,
+        "median": 81.60000000149012,
+        "p10": 81.30000000074506,
+        "p90": 87.89999999850988,
+        "min": 81.29999999701977,
+        "max": 132.30000000074506
+      },
+      "renderSprite 128": {
+        "n": 10,
+        "median": 81.60000000149012,
+        "p10": 81.40000000223517,
+        "p90": 82,
+        "min": 81.19999999925494,
+        "max": 82
+      },
+      "renderSprite 160": {
+        "n": 10,
+        "median": 83,
+        "p10": 80.89999999850988,
+        "p90": 89.20000000298023,
+        "min": 80.60000000149012,
+        "max": 89.79999999701977
+      },
+      "pixelateOutline": {
+        "n": 10,
+        "median": 3.899999998509884,
+        "p10": 1.2000000029802322,
+        "p90": 5,
+        "min": 1.199999999254942,
+        "max": 5.199999999254942
+      },
+      "illustrateCutout": {
+        "n": 10,
+        "median": 108.19999999925494,
+        "p10": 101.80000000074506,
+        "p90": 118.69999999925494,
+        "min": 101.69999999925494,
+        "max": 147.19999999925494
+      },
+      "encodeSpriteImage (PNG)": {
+        "n": 10,
+        "median": 1,
+        "p10": 0.8999999985098839,
+        "p90": 1,
+        "min": 0.8999999985098839,
+        "max": 2.300000000745058
+      },
+      "encodePhoto (WebP)": {
+        "n": 10,
+        "median": 22,
+        "p10": 21.5,
+        "p90": 22.100000001490116,
+        "min": 21.5,
+        "max": 22.300000000745058
+      }
+    }
+  },
+  "inference": {
+    "crossOriginIsolated": false,
+    "cold": [
+      {
+        "total": 9200.300000000745,
+        "load": 325.69999999925494,
+        "preprocess": 34.5,
+        "inference": 8317.800000000745,
+        "postprocess": 46.69999999925494,
+        "refine": 467.6000000014901
+      },
+      {
+        "total": 9280.300000000745,
+        "load": 257.79999999701977,
+        "preprocess": 34.20000000298023,
+        "inference": 8435.199999999255,
+        "postprocess": 46.19999999925494,
+        "refine": 468.19999999925494
+      },
+      {
+        "total": 9159.099999997765,
+        "load": 230.69999999925494,
+        "preprocess": 36.5,
+        "inference": 8354.300000000745,
+        "postprocess": 47.19999999925494,
+        "refine": 481.4000000022352
+      }
+    ],
+    "warm": {
+      "threads=1": {
+        "total": {
+          "n": 10,
+          "median": 8743.400000002235,
+          "p10": 8497.79999999702,
+          "p90": 8853.199999999255,
+          "min": 8333.5,
+          "max": 8935.89999999851
+        },
+        "preprocess": {
+          "n": 10,
+          "median": 23.800000000745058,
+          "p10": 23.200000002980232,
+          "p90": 25.399999998509884,
+          "min": 23.099999997764826,
+          "max": 45.5
+        },
+        "inference": {
+          "n": 10,
+          "median": 8245.29999999702,
+          "p10": 7968.699999999255,
+          "p90": 8367,
+          "min": 7829.699999999255,
+          "max": 8418.20000000298
+        },
+        "postprocess": {
+          "n": 10,
+          "median": 44.5,
+          "p10": 43.19999999925494,
+          "p90": 55.80000000074506,
+          "min": 42.599999997764826,
+          "max": 57
+        },
+        "refine": {
+          "n": 10,
+          "median": 445.6000000014901,
+          "p10": 416.1000000014901,
+          "p90": 449.19999999925494,
+          "min": 409.80000000074506,
+          "max": 475.8999999985099
+        }
+      }
+    }
+  },
+  "threadsExperiment": {
+    "crossOriginIsolated": true,
+    "cold": [],
+    "warm": {
+      "threads=1": {
+        "total": {
+          "n": 10,
+          "median": 8583.134999997914,
+          "p10": 8404.604999996722,
+          "p90": 8637.444999996573,
+          "min": 8368.570000000298,
+          "max": 8669.815000001341
+        },
+        "preprocess": {
+          "n": 10,
+          "median": 23.16499999910593,
+          "p10": 22.490000002086163,
+          "p90": 24.75499999895692,
+          "min": 22.25,
+          "max": 44.28000000119209
+        },
+        "inference": {
+          "n": 10,
+          "median": 8063.445000000298,
+          "p10": 7913.125,
+          "p90": 8120.945000000298,
+          "min": 7904.914999999106,
+          "max": 8166.620000001043
+        },
+        "postprocess": {
+          "n": 10,
+          "median": 44.184999998658895,
+          "p10": 42.00999999791384,
+          "p90": 54.00499999895692,
+          "min": 41.935000002384186,
+          "max": 55.225000001490116
+        },
+        "refine": {
+          "n": 10,
+          "median": 438.11500000208616,
+          "p10": 415.554999999702,
+          "p90": 443.85500000044703,
+          "min": 397.6149999983609,
+          "max": 462.160000000149
+        }
+      },
+      "threads=4": {
+        "total": {
+          "n": 10,
+          "median": 3102.834999997169,
+          "p10": 3056.765000000596,
+          "p90": 3168.234999999404,
+          "min": 3032.004999998957,
+          "max": 3347.439999997616
+        },
+        "preprocess": {
+          "n": 10,
+          "median": 23.549999997019768,
+          "p10": 22.730000000447035,
+          "p90": 24.184999998658895,
+          "min": 22.70499999821186,
+          "max": 45.190000001341105
+        },
+        "inference": {
+          "n": 10,
+          "median": 2611.795000001788,
+          "p10": 2512.72500000149,
+          "p90": 2644.925000000745,
+          "min": 2505.454999998212,
+          "max": 2808.02499999851
+        },
+        "postprocess": {
+          "n": 10,
+          "median": 52.894999999552965,
+          "p10": 48.71499999985099,
+          "p90": 62.269999999552965,
+          "min": 48.24000000208616,
+          "max": 62.934999998658895
+        },
+        "refine": {
+          "n": 10,
+          "median": 444.83500000089407,
+          "p10": 415.8499999977648,
+          "p90": 464.7200000025332,
+          "min": 415.214999999851,
+          "max": 500.73000000044703
+        }
+      }
+    }
+  },
+  "memory": {
+    "before": {
+      "page": {
+        "mainHeapUsed": 18875494,
+        "userAgentSpecific": {
+          "unavailable": "SecurityError: Failed to execute 'measureUserAgentSpecificMemory' on 'Performance': performance.measureUserAgentSpecificMemory is not available."
+        }
+      },
+      "cdpMainThread": {
+        "JSHeapUsedSize": 13288388,
+        "JSHeapTotalSize": 23658496
+      },
+      "os": {
+        "total": 313917440,
+        "renderer": 127287296
+      }
+    },
+    "afterModelLoad": {
+      "page": {
+        "mainHeapUsed": 7474384,
+        "userAgentSpecific": {
+          "unavailable": "SecurityError: Failed to execute 'measureUserAgentSpecificMemory' on 'Performance': performance.measureUserAgentSpecificMemory is not available."
+        }
+      },
+      "cdpMainThread": {
+        "JSHeapUsedSize": 1233140,
+        "JSHeapTotalSize": 15269888
+      },
+      "os": {
+        "total": 1279950848,
+        "renderer": 1092288512
+      }
+    },
+    "peakDuringFirstLoad": {
+      "total": 1341292544,
+      "renderer": 1153630208
+    },
+    "peakDuringThreeWarmRuns": {
+      "total": 1422753792,
+      "renderer": 1235091456
+    },
+    "afterWorkerTerminated": {
+      "page": {
+        "mainHeapUsed": 7474444,
+        "userAgentSpecific": {
+          "unavailable": "SecurityError: Failed to execute 'measureUserAgentSpecificMemory' on 'Performance': performance.measureUserAgentSpecificMemory is not available."
+        }
+      },
+      "os": {
+        "total": 452952064,
+        "renderer": 265699328
+      }
+    }
+  }
+}

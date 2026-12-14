@@ -25,7 +25,10 @@ export const speciesCatalog = {
       url: 'assets/photos/paucidens-wu-2019-fig3.jpg',
       alt: '비와호에서 채집한 줄새우 표본 세 개체',
       source: 'https://da.lib.kobe-u.ac.jp/da/kernel/90005940/90005940.pdf#page=6',
-      credit: 'Wu 외 (2019), 그림 3 · CC BY',
+      credit: 'Wu 외 (2019), 그림 3',
+      // The publisher's Crossref record gives CC BY 3.0 for the version of record; the PDF says only "Creative Commons Attribution".
+      license: 'https://creativecommons.org/licenses/by/3.0/',
+      licenseLabel: 'CC BY 3.0',
     },
     record: 'https://pubmed.ncbi.nlm.nih.gov/18831367/',
     recordLabel: '국내 호수 서식 연구',
