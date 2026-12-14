@@ -28,7 +28,7 @@
 
 *배경 제거 예시: [국립해양생물자원관 MABIK CR00247501](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000008130), [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do). 공개 예시 사진으로 변환했으며 실제 운영 수조에 등록하지 않았습니다.*
 
-[예시 수조 GIF와 편집·공유 화면 더 보기](docs/PROJECT_DETAILS.md#실행-화면)
+[예시 수조 3종과 편집·공유 화면 더 보기](docs/PROJECT_DETAILS.md#실행-화면)
 
 ## 핵심 기능
 
