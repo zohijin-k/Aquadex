@@ -43,7 +43,9 @@
 
 | 담수 수조 | 기수 수조 | 해수 수조 |
 | :---: | :---: | :---: |
-| ![담수 수조](screenshots/freshwater.jpg) | ![기수 수조](screenshots/brackish.jpg) | ![해수 수조](screenshots/marine.jpg) |
+| ![예시 담수 수조](screenshots/freshwater.jpg) | ![예시 기수 수조](screenshots/brackish.jpg) | ![예시 해수 수조](screenshots/marine.jpg) |
+
+*예시 수조: 공개 예시 표본으로 구성한 기능 시연 화면입니다. 실제 운영 수조에는 직접 채집한 담수 표본만 등록되어 있습니다.*
 
 ### 표본 도감과 사진 팝업
 

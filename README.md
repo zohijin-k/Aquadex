@@ -14,6 +14,10 @@
 
 *실제 운영판의 읽기 전용 공유 수조. 2026-12-15 캡처.*
 
+![공개 예시 표본으로 담수·기수·해수 수조를 전환하는 Aquadex 예시 수조](docs/screenshots/aquadex-motion.gif)
+
+*기능 시연용 예시 데이터: 공개 예시 표본으로 만든 [예시 수조](https://aquadex-three.vercel.app/?preview=aquarium)이며 실제 운영 수조의 등록 자료가 아닙니다.*
+
 ### 개체 추가
 
 | 도트 변환 | 도감 |
@@ -24,7 +28,7 @@
 
 *배경 제거 예시: [국립해양생물자원관 MABIK CR00247501](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000008130), [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do). 공개 예시 사진으로 변환했으며 실제 운영 수조에 등록하지 않았습니다.*
 
-[예시 수조 GIF와 편집·공유 화면 더 보기](docs/PROJECT_DETAILS.md#실행-화면)
+[예시 수조 3종과 편집·공유 화면 더 보기](docs/PROJECT_DETAILS.md#실행-화면)
 
 ## 핵심 기능
 
