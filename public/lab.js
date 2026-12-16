@@ -69,7 +69,7 @@ async function openDeepOverview() {
   if (overviewLook !== 'deep' || deepTanks || !compare.open || !overviewInView || !overviewStock) return;
   deepTanks = [];
   try {
-    const { mountDeepTank } = await import('./tank3d.js?v=a09a6f0e98cf');
+    const { mountDeepTank } = await import('./tank3d.js?v=5e02d111a35e');
     for (const { key, scene } of overview.tanks) {
       const tank = mountDeepTank(scene, {
         names: tankNames,

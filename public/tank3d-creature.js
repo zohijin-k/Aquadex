@@ -214,7 +214,7 @@ export function shapeFromCutout({ pixels, width, height }) {
   geometry.setAttribute('trait', new THREE.Float32BufferAttribute(traits, 4));
   geometry.setIndex(index);
   return {
-    geometry, across: w * unit, up: h * unit, thick: thickest * unit,
+    geometry, across: w * unit, up: h * unit, thick: thickest * unit, reach: longest * unit,
     core: new THREE.Vector2((cx - w / 2) * unit, (h / 2 - cy) * unit),
   };
 }
@@ -228,12 +228,15 @@ const motionHead = /* glsl */`
   uniform float uSeed;
   uniform vec2 uCore;
   uniform float uLift;
+  uniform float uSpread;
   uniform float uBend;
   uniform float uFear;
 `;
 
 // A walker's cutout shows its back, so it is laid down, the back raised and leaned a little toward the
 // front glass, with the legs coming down from it to the sand. A wave of steps runs around the legs.
+// uSpread is 0 where the limbs are folded in against a stout body: lifting claws and knees there would pull
+// the outline up into horns, so its whole front stays as it lies in the picture.
 const lean = .62;
 const walkerGlsl = /* glsl */`
   {
@@ -249,9 +252,10 @@ const walkerGlsl = /* glsl */`
     float breath = sin(uTime * 1.7 + uSeed) * .004;
     float down = smoothstep(.05, .95, limb);
     float bodyHeight = uLift + breath + flatPlace.y * ${Math.sin(lean).toFixed(4)};
-    float arch = sin(limb * 3.14159) * uLift * .75;
-    float raise = claw * (uLift * 1.1 + sin(uTime * .8 + uSeed * 2.) * .02 + uFear * .12);
-    float height = mix(bodyHeight, .012, down * (1. - claw)) + arch + step_ + raise;
+    float arch = sin(limb * 3.14159) * uLift * mix(.2, .75, uSpread);
+    float raise = claw * uSpread * (uLift * 1.1 + sin(uTime * .8 + uSeed * 2.) * .02 + uFear * .12);
+    float held = mix(smoothstep(-.2, .45, sin(trait.y)), claw, uSpread);
+    float height = mix(bodyHeight, .012, down * (1. - held)) + arch + step_ + raise;
     float thick = position.z * (trait.w > 0. ? 1. : .45);
     transformed = vec3(flatPlace.x, height + thick * ${Math.cos(lean).toFixed(4)}, -flatPlace.y * ${Math.cos(lean).toFixed(4)} + thick * ${Math.sin(lean).toFixed(4)});
   }
@@ -292,7 +296,7 @@ export async function makeCreature(source, { swimmer, crisp }) {
   const map = cutoutTexture(picture, crisp);
   const uniforms = {
     uBeat: { value: 0 }, uGo: { value: 0 }, uSeed: { value: Math.random() * 6.283 }, uCore: { value: shape.core },
-    uLift: { value: Math.max(.05, shape.thick * .86) }, uBend: { value: 0 }, uFear: { value: 0 }, uChosen: { value: 0 }, uThere: { value: 1 },
+    uLift: { value: Math.max(.05, shape.thick * .86) }, uSpread: { value: Math.min(1, Math.max(0, (shape.reach / shape.thick - .9) / .6)) }, uBend: { value: 0 }, uFear: { value: 0 }, uChosen: { value: 0 }, uThere: { value: 1 },
   };
   const look = { head: motionHead.replace('uniform float uTime;', ''), vertex: swimmer ? swimmerGlsl : walkerGlsl, normal: swimmer ? '' : walkerNormal };
   const material = underwater(new THREE.MeshStandardMaterial({
@@ -304,8 +308,8 @@ export async function makeCreature(source, { swimmer, crisp }) {
     albedo: 'if (uThere < .99 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > uThere) discard;',
     // Photographs are already lit; a little of their own light keeps the colours a specimen is known by.
     glow: `outgoingLight += diffuseColor.rgb * .3;
-      float rim = pow(1. - max(0., dot(normal, normalize(vViewPosition))), 2.5);
-      outgoingLight += uTop * rim * (.12 + uChosen * .6);`,
+      float rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5);
+      outgoingLight += uTop * rim * (.12 + uChosen * .4);`,
   });
   const shadow = new THREE.MeshDepthMaterial({ map, alphaTest: .42, side: THREE.DoubleSide });
   shadow.customProgramCacheKey = () => 'creature-shadow-' + swimmer;

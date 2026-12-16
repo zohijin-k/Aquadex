@@ -2,7 +2,7 @@ import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=6577a647c76d';
 import { mountAquarium, swims } from './aquarium-live.js?v=3875c61b9e05';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
-import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=756bb2d1c010';
+import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=966098268f97';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { mountSpecimenPhotos } from './viewer-photos.js?v=6cb8bc41cde7';
@@ -184,7 +184,7 @@ function applyLook() {
 
 async function openDeepTank() {
   if (!deep) {
-    const { mountDeepTank } = await import('./tank3d.js?v=a09a6f0e98cf');
+    const { mountDeepTank } = await import('./tank3d.js?v=5e02d111a35e');
     if (look !== 'deep') return;
     deep ??= mountDeepTank(tankView, {
       names: tankNames,
