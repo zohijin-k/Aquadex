@@ -755,6 +755,7 @@ test('two independent browsers can sign in, register a photo and reopen the same
   const sharedSpecimenUrl = visitor.url();
   await visitor.getByRole('heading', { name: '테스트 줄새우' }).waitFor();
   await visitor.waitForFunction(() => document.querySelector('#registered-gallery img')?.naturalWidth > 0);
+  assert.equal(await visitor.locator('#specimen-empty-photos').isVisible(), false);
   assert.equal(await visitor.getByRole('dialog').count(), 0);
   assert.equal(await visitor.getByRole('button', { name: '정보 수정' }).count(), 0);
   assert.equal(await visitor.getByRole('button', { name: '개체 삭제' }).count(), 0);
