@@ -5,7 +5,7 @@ import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=cccb1128fd6e';
 import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=55ef54b8d6d4';
-import { makeCreature } from './tank3d-creature.js?v=6d9eaba19a2d';
+import { makeCreature } from './tank3d-creature.js?v=205ea39f8944';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
@@ -163,7 +163,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       facing: Math.random() < .5 ? -1 : 1,
       yaw: 0, pitch: 0, beat: between(0, 6), rest: between(0, 2.5), patience: 0,
       pace: swimmer ? between(.5, .8) : between(.26, .42),
-      fear: 0, fed: 0, food: null, eating: 0,
+      fear: 0, food: null, eating: 0,
     };
     entry.yaw = swimmer ? (entry.facing > 0 ? Math.PI : 0) : between(-.25, .25);
     // Neighbours in the list start apart: side by side, and nearer or further back by turns.
@@ -340,24 +340,43 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
   function feed() {
     if (feeding || !active || !creatures.length) return null;
     const done = Promise.withResolvers();
-    // One for every specimen, or, with one brought close, a single one just for it.
-    const guest = chosen;
-    const count = guest ? 1 : creatures.length;
-    const pellets = Array.from({ length: count }, (_, i) => {
+    // One for every specimen, coming down beside it, or, with one brought close, a single one just for that.
+    const pellets = [];
+    for (const guest of chosen ? [chosen] : creatures) {
+      const { x, z } = besides(guest, pellets);
       const mesh = new THREE.Mesh(pelletShape, pelletSkin);
       mesh.castShadow = true;
-      const x = guest ? guest.place.x + guest.facing * guest.radius * .8 : ((i + Math.random()) / count * 2 - 1) * room.x * .72;
-      const z = guest ? guest.place.z + .15 : between(room.far * .45, room.near * .7);
-      const drop = guest ? Math.min(surfaceHeight - .2, guest.place.y + guest.tall + .75) : surfaceHeight - between(.15, 1.1);
+      const drop = Math.min(surfaceHeight - .2, guest.place.y + guest.tall + (guest.swimmer ? .75 : between(1.1, 1.9)));
       mesh.position.set(x, still.matches ? groundHeight(x, z) + .05 : drop, z);
       scene.add(mesh);
-      return { mesh, guest, sink: between(.5, .8), wobble: between(0, 6), settled: 0, eater: null, left: 1 };
-    });
-    for (const creature of creatures) creature.fed = 0;
+      pellets.push({ mesh, guest, sink: between(.5, .8), wobble: between(0, 6), settled: 0, eater: null, left: 1 });
+    }
     feeding = { pellets, done };
+    root.dataset.pellets = String(pellets.length);
     if (still.matches) feeding.timer = setTimeout(endFeeding, 2600);
     draw();
     return done.promise;
+  }
+
+  // Of a few spots around a specimen, the one with the most room, so that they do not crowd to eat.
+  function besides(guest, pellets) {
+    const reach = guest.radius * .85;
+    let best = null;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const side = attempt % 2 ? -guest.facing : guest.facing;
+      const spot = new THREE.Vector3(guest.place.x + side * (reach + between(.1, .7)), guest.place.y, guest.place.z + between(-.3, .6));
+      if (guest.swimmer) {
+        spot.z = clamp(spot.z, room.far, room.near);
+        spot.x = clamp(spot.x, -sideways(spot.z, guest), sideways(spot.z, guest));
+      } else freeSpot(guest, spot);
+      let space = 4;
+      for (const other of creatures) {
+        if (other !== guest) space = Math.min(space, Math.hypot(spot.x - other.place.x, spot.z - other.place.z) - other.radius);
+      }
+      for (const { mesh } of pellets) space = Math.min(space, Math.hypot(spot.x - mesh.position.x, spot.z - mesh.position.z) - reach);
+      if (!best || space > best.space) best = { space, x: spot.x, z: spot.z };
+    }
+    return best;
   }
 
   function endFeeding() {
@@ -369,6 +388,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     }
     const { done } = feeding;
     feeding = null;
+    delete root.dataset.pellets;
     done.resolve();
     draw();
   }
@@ -395,23 +415,12 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
         if (pellet.settled > 12 && !pellet.eater) pellet.left -= delta;
       }
       if (!pellet.eater) {
-        // Everyone gets one before anyone gets two, and as many are left to sink as there are walkers
-        // still waiting on the sand.
-        const least = creatures.reduce((low, creature) => Math.min(low, creature.fed), Infinity);
-        const waiting = creatures.filter(creature => !creature.swimmer && creature.fed === least && !creature.food).length;
-        const free = feeding.pellets.filter(item => item.left > 0 && !item.eater).length;
-        let nearest = null;
-        for (const creature of creatures) {
-          if (creature.food || (pellet.guest ? creature !== pellet.guest : creature.fed > least)) continue;
-          if (creature.swimmer ? !pellet.guest && free <= waiting : position.y > floor + .5) continue;
-          const distance = creature.place.distanceTo(position);
-          if (!nearest || distance < nearest.distance) nearest = { creature, distance };
-        }
-        if (nearest) {
-          pellet.eater = nearest.creature;
-          nearest.creature.food = pellet;
-          nearest.creature.fed += 1;
-          nearest.creature.hunt = 0;
+        // Each keeps to its own. A walker waits until it has all but come down to the sand.
+        const { guest } = pellet;
+        if (!guest.food && (guest.swimmer || position.y <= floor + .5)) {
+          pellet.eater = guest;
+          guest.food = pellet;
+          guest.hunt = 0;
         }
       }
       pellet.mesh.scale.setScalar(Math.max(.001, pellet.left));

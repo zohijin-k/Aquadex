@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { chromium } from 'playwright';
+import { enlarge } from '../public/smooth-pixels.js';
 import { startFixture } from './fixture.js';
 
 const viewerHash = '#view=' + 'a'.repeat(32);
@@ -116,6 +117,25 @@ test('the 3D tank shows every specimen of each tank, and brings one close before
   });
   await page.waitForFunction(() => !document.querySelector('.deep-specimens button[aria-pressed="true"]'));
   assert.equal(await label.count(), 0);
+
+  // One pellet for each specimen.
+  const tank = page.locator('.deep-tank');
+  await page.locator('.icon-feed').click();
+  assert.equal(await tank.getAttribute('data-pellets'), await tank.getAttribute('data-creatures'));
+});
+
+test('a small drawing is enlarged with its slanted edges carried on', () => {
+  const ink = [20, 30, 40, 255];
+  const clear = [80, 180, 200, 255];
+  // A corner of ink on clear water, with the slight noise of compression.
+  const small = Uint8ClampedArray.from([ink, ink, clear, ink, clear, clear, clear, clear, [84, 176, 203, 255]].flat());
+  const large = enlarge(small, 3, 3);
+  assert.equal(large.length, 6 * 6 * 4);
+  const at = (x, y) => [...large.slice((y * 6 + x) * 4, (y * 6 + x) * 4 + 4)];
+  assert.deepEqual(at(0, 0), ink);
+  assert.deepEqual(at(2, 2), ink); // The inner corner is filled in,
+  assert.deepEqual(at(3, 3), clear); // and only there.
+  assert.deepEqual(at(5, 5), [84, 176, 203, 255]);
 });
 
 test('without a graphics processor the pixel tank stands in', { timeout: 60_000 }, async t => {

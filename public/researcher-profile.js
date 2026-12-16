@@ -1,4 +1,5 @@
 import { defaultAvatarId, researcherAvatars } from './researcher-avatars.js?v=c13872eff5d6';
+import { smoothSmallPicture } from './smooth-pixels.js?v=79cfed97ebb9';
 
 const researcherAvatar = researcherAvatars[defaultAvatarId].src;
 export const demoResearcher = {
@@ -84,6 +85,12 @@ export function mountResearcherCard(card, titleAction, defaultAvatar = researche
     const photo = typeof avatar === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(avatar);
     const preset = typeof avatar === 'string' && Object.hasOwn(researcherAvatars, avatar) ? researcherAvatars[avatar] : null;
     avatarImage.src = preset?.src ?? (photo ? avatar : defaultAvatar);
+    const shown = avatarImage.src;
+    if (photo) {
+      smoothSmallPicture(avatar).then(larger => {
+        if (larger && avatarImage.src === shown) avatarImage.src = larger;
+      }, () => {});
+    }
     avatarImage.classList.toggle('researcher-avatar-photo', photo);
     avatarImage.classList.toggle('researcher-avatar-preset', Boolean(preset) || (!photo && defaultAvatar === researcherAvatar));
   }
