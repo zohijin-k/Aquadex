@@ -1,4 +1,4 @@
-import { mountAquarium, swims } from './aquarium-live.js?v=d583418f93d8';
+import { mountAquarium, swims } from './aquarium-live.js?v=3875c61b9e05';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=6577a647c76d';
@@ -69,13 +69,14 @@ async function openDeepOverview() {
   if (overviewLook !== 'deep' || deepTanks || !compare.open || !overviewInView || !overviewStock) return;
   deepTanks = [];
   try {
-    const { mountDeepTank } = await import('./tank3d.js?v=a2077a5d5593');
+    const { mountDeepTank } = await import('./tank3d.js?v=a09a6f0e98cf');
     for (const { key, scene } of overview.tanks) {
       const tank = mountDeepTank(scene, {
         names: tankNames,
         small: true,
         modest: drawsInSoftware(),
         specimenName: overview.specimenName,
+        specimenScientific: overview.specimenScientific,
         swims,
         specimenHref: overviewSpecimenHref,
       });

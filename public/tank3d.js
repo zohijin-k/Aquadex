@@ -19,18 +19,20 @@ const photoModes = ['photo', 'outline', 'illustration'];
 // `modest` is for a browser that draws without a graphics processor: fewer pixels, no shadows.
 // `small` is for a tank among others on a page: its view stays put and leaves scrolling to the page, and a
 // press on a specimen goes straight to its own page.
-export function mountDeepTank(parent, { names, modest = false, small = false, specimenName, swims, photos, specimenHref }) {
+export function mountDeepTank(parent, { names, modest = false, small = false, specimenName, specimenScientific, swims, photos, specimenHref }) {
   const root = document.createElement('div');
   root.className = 'deep-tank';
   if (!small) root.setAttribute('role', 'region');
   root.innerHTML = `
     <canvas class="deep-canvas" aria-hidden="true"></canvas>
     <p class="deep-wait visually-hidden" role="status">수조를 불러오는 중이에요.</p>
-    <button type="button" class="deep-name" aria-hidden="true" disabled hidden></button>
+    <button type="button" class="deep-name" aria-hidden="true" disabled hidden><span></span><i></i></button>
     <ul class="deep-specimens visually-hidden" aria-label="이 수조의 표본"></ul>`;
   const canvas = root.querySelector('canvas');
   const wait = root.querySelector('.deep-wait');
   const nameTag = root.querySelector('.deep-name');
+  const [commonName, scientificName] = nameTag.children;
+  let nameReach = 90;
   const list = root.querySelector('.deep-specimens');
 
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -590,7 +592,8 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     nameTag.hidden = !shown;
     if (!shown) return;
     const name = specimenName(shown.record);
-    nameTag.textContent = name;
+    commonName.textContent = name;
+    scientificName.textContent = specimenScientific(shown.record);
     if (shown !== chosen) {
       nameTag.disabled = true;
       nameTag.setAttribute('aria-hidden', 'true');
@@ -600,6 +603,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       nameTag.setAttribute('aria-label', name + (photos.hasPhotos(chosen.record) ? ' 사진 보기' : ' 상세 페이지'));
       blink();
     }
+    nameReach = nameTag.offsetWidth / 2 + 8;
   }
 
   const seen = new THREE.Vector3();
@@ -783,7 +787,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     const shown = named();
     if (shown) {
       const at = onScreen(shown, shown.tall * 1.25);
-      nameTag.style.transform = `translate(${clamp(at.x, 90, width - 90).toFixed(1)}px, ${Math.max(40, at.y).toFixed(1)}px) translate(-50%, -100%)`;
+      nameTag.style.transform = `translate(${clamp(at.x, nameReach, width - nameReach).toFixed(1)}px, ${Math.max(60, at.y).toFixed(1)}px) translate(-50%, -100%)`;
     }
     renderer.render(scene, camera);
     cost = performance.now() - began;
