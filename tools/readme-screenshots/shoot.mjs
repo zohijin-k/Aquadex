@@ -1,4 +1,4 @@
-// Recaptures every screenshot and the GIF in the README from the current code.
+// Recaptures the screenshots and the moving picture in the README and docs/PROJECT_DETAILS.md from the current code.
 //
 //   node tools/readme-screenshots/shoot.mjs [outdir]     # default: docs/screenshots
 //
@@ -11,12 +11,16 @@
 // The 개체 추가 screens run the segmentation model on the 무늬발게 photo, so the first run takes a
 // little longer. Native <select> menus are drawn outside the page and do not appear in headless
 // screenshots, so the 도트 해상도 menu is shown closed.
+//
+// The 3D tank is drawn by the graphics processor where there is one (asked for below as on macOS), and
+// otherwise slowly in software. Two kinds of picture are not taken here: live-freshwater.jpg is a capture of
+// the public tank in production, and docs/screenshots/phase1/ holds the pixel-art screens as they were.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { accounts, fixturePassword, startFixture } from '../../test/fixture.js';
 import { speciesCatalog, speciesTaxonomy } from '../../public/specimen-catalog.js';
-import { encodeGIF } from './gif.mjs';
+import { animate } from './webp.mjs';
 
 const repo = new URL('../../', import.meta.url);
 const out = process.argv[2] ?? fileURLToPath(new URL('docs/screenshots/', repo));
@@ -26,8 +30,15 @@ const dataUrl = (path, type) => `data:${type};base64,` + readFileSync(asset(path
 
 const cleanups = [];
 const { origin, api, login } = await startFixture({ after: fn => cleanups.push(fn), diagnostic: () => {} });
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : [] });
 const settle = async page => { await page.waitForLoadState('networkidle'); await page.waitForTimeout(2500); };
+async function openTank(page, tank) {
+  await page.goto(`${origin}/?preview=aquarium&look=3d&tank=${tank}`);
+  await page.locator('.deep-tank[data-ready]').waitFor({ state: 'attached' });
+  await settle(page);
+}
+// By the list that screen readers and the keyboard use: the first press brings a specimen close.
+const press = (page, name) => page.locator('.deep-specimens button', { hasText: name }).evaluate(button => button.click());
 async function signIn(page) {
   await page.goto(origin + '/mine');
   await page.locator('#mine-login-open').click();
@@ -38,21 +49,23 @@ async function signIn(page) {
 }
 
 try {
-  // 수조 3장과 사진 팝업: the example viewer, no account.
+  // 수조 3장, 확대한 개체와 사진 팝업: the example viewer, no account.
   for (const tank of ['freshwater', 'brackish', 'marine']) {
     const page = await browser.newPage({ viewport: { width: 974, height: 712 } });
-    await page.goto(origin + '/?preview=aquarium&tank=' + tank);
-    await settle(page);
+    await openTank(page, tank);
     await page.screenshot({ path: `${out}/${tank}.jpg`, quality: 90 });
     await page.close();
   }
   {
     const page = await browser.newPage({ viewport: { width: 974, height: 712 } });
-    await page.goto(origin + '/?preview=aquarium&tank=marine');
-    await settle(page);
-    await page.getByRole('button', { name: /풀게/ }).first().click({ force: true });
+    await openTank(page, 'marine');
+    await press(page, '풀게');
     await page.waitForTimeout(2000);
-    await page.screenshot({ path: `${out}/viewer-photo-popup.png` });
+    await page.screenshot({ path: `${out}/specimen-close.jpg`, quality: 90 });
+    await page.locator('.deep-name:enabled').click({ force: true });
+    await page.locator('#viewer-photo-dialog .viewer-photo-gallery img').waitFor();
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${out}/viewer-photo-popup.jpg`, quality: 90 });
     await page.close();
   }
   {
@@ -60,6 +73,11 @@ try {
     await page.goto(origin + '/lab.html?preview=catalog');
     await settle(page);
     await page.screenshot({ path: `${out}/catalog.jpg`, quality: 90 });
+    await page.locator('#compare summary').click();
+    await page.locator('#compare .deep-tank[data-ready]').nth(2).waitFor({ state: 'attached' });
+    await page.locator('#compare').scrollIntoViewIfNeeded();
+    await settle(page);
+    await page.locator('#compare').screenshot({ path: `${out}/catalog-tanks.jpg`, quality: 90 });
     await page.close();
   }
 
@@ -74,7 +92,7 @@ try {
     const page = await browser.newPage({ viewport: { width: 1024, height: 899 } });
     await signIn(page);
     await settle(page);
-    await page.screenshot({ path: `${out}/editor-my-page.png` });
+    await page.screenshot({ path: `${out}/editor-my-page.jpg`, quality: 90 });
     await page.close();
   }
 
@@ -91,6 +109,12 @@ try {
     await page.locator('#pixel-size').selectOption('128');
     await settle(page);
     await page.screenshot({ path: `${out}/specimen-conversion.jpg`, quality: 90 });
+    // The same photo with only its background removed.
+    await page.locator('#pixel-size').selectOption('0');
+    await settle(page);
+    await page.screenshot({ path: `${out}/specimen-cutout-only.jpg`, quality: 90 });
+    await page.locator('#pixel-size').selectOption('128');
+    await settle(page);
 
     await page.locator('#continue-registration').click();
     await page.locator('input[name=name]').fill('무늬발게');
@@ -124,35 +148,41 @@ try {
     await page.close();
   }
 
-  // The GIF: the example viewer switching tanks.
+  // The moving picture: the three tanks in turn, then one specimen brought close and its photo.
   {
-    const page = await browser.newPage({ viewport: { width: 740, height: 541 } });
-    await page.goto(origin + '/?preview=aquarium&tank=freshwater');
-    await settle(page);
-    const frames = [];
-    for (const tank of ['freshwater', 'brackish', 'marine']) {
+    const size = { width: 740, height: 541 };
+    const page = await browser.newPage({ viewport: size });
+    await openTank(page, 'freshwater');
+    const shots = [];
+    const film = async seconds => {
+      for (const end = performance.now() + seconds * 1000; performance.now() < end;) {
+        const began = performance.now();
+        const png = await page.screenshot();
+        await page.waitForTimeout(Math.max(0, 125 - (performance.now() - began)));
+        shots.push({ png, lasts: performance.now() - began });
+      }
+    };
+    await film(2);
+    for (const tank of ['brackish', 'marine']) {
       await page.locator(`button[data-tank=${tank}]`).click();
       await page.waitForTimeout(800);
-      for (let i = 0; i < 11; i++) {
-        frames.push(await page.screenshot());
-        await page.waitForTimeout(120);
-      }
+      await film(2);
     }
-    const rgba = [];
-    for (const png of frames) {
+    await press(page, '무늬발게');
+    await film(2.4);
+    await page.locator('.deep-name:enabled').click({ force: true });
+    await film(2);
+    const frames = [];
+    for (const { png, lasts } of shots) {
       const encoded = await page.evaluate(async source => {
         const bitmap = await createImageBitmap(await (await fetch(source)).blob());
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-        const context = canvas.getContext('2d');
-        context.drawImage(bitmap, 0, 0);
-        const data = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
-        let text = '';
-        for (let i = 0; i < data.length; i += 8192) text += String.fromCharCode(...data.subarray(i, i + 8192));
-        return btoa(text);
+        const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        return canvas.toDataURL('image/webp', .6).split(',')[1];
       }, 'data:image/png;base64,' + png.toString('base64'));
-      rgba.push(Buffer.from(encoded, 'base64'));
+      frames.push({ image: Buffer.from(encoded, 'base64'), lasts });
     }
-    writeFileSync(`${out}/aquadex-motion.gif`, encodeGIF(rgba, 740, 541, 12));
+    writeFileSync(`${out}/aquadex-motion.webp`, animate(frames, size.width, size.height));
     await page.close();
   }
 } finally {

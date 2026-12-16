@@ -1,6 +1,6 @@
 # Aquadex
 
-**직접 채집한 표본의 사진을 정리하고 움직이는 수조와 도감에서 다시 찾는 웹서비스**
+**직접 채집한 표본의 사진을 정리하고 살아 움직이는 3D 수조와 도감에서 다시 찾는 웹서비스**
 
 **[실제 운영 수조 관람 (담수)](https://aquadex-three.vercel.app/?tank=freshwater#view=5b5a5a5935b192835495d29a45f1cb06)** · [예시 수조 체험](https://aquadex-three.vercel.app/?preview=aquarium)
 
@@ -12,13 +12,13 @@
 
 ![실제 운영 중인 담수 수조 — 직접 채집한 표본](docs/screenshots/live-freshwater.jpg)
 
-*실제 운영판의 읽기 전용 공유 수조. 2026-12-15 캡처.*
+*실제 운영판의 읽기 전용 공유 수조. 2026-12-16 캡처.*
 
-![공개 예시 표본으로 담수·기수·해수 수조를 전환하는 Aquadex 예시 수조](docs/screenshots/aquadex-motion.gif)
+![담수·기수·해수 3D 수조를 차례로 보고, 무늬발게를 확대해 사진을 여는 예시 수조](docs/screenshots/aquadex-motion.webp)
 
 *기능 시연용 예시 데이터: 공개 예시 표본으로 만든 [예시 수조](https://aquadex-three.vercel.app/?preview=aquarium)이며 실제 운영 수조의 등록 자료가 아닙니다.*
 
-### 개체 추가
+### 개체 추가와 도감
 
 | 도트 변환 | 도감 |
 | :---: | :---: |
@@ -28,13 +28,14 @@
 
 *배경 제거 예시: [국립해양생물자원관 MABIK CR00247501](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000008130), [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do). 공개 예시 사진으로 변환했으며 실제 운영 수조에 등록하지 않았습니다.*
 
-[예시 수조 3종과 편집·공유 화면 더 보기](docs/PROJECT_DETAILS.md#실행-화면)
+[예시 수조 3종과 편집·공유 화면 더 보기](docs/PROJECT_DETAILS.md#실행-화면) · [3D로 바뀌기 전의 도트 수조 (Phase 1)](docs/PHASE1.md)
 
 ## 핵심 기능
 
 - IS-Net으로 브라우저에서 배경 제거, 도트·일러스트·원본 질감 유지 변환
+- 사진에서 얻은 이미지 한 장으로 입체를 만들어 3D 수조에서 헤엄치고 걷게 표현, 3D를 그릴 수 없는 기기에서는 도트 수조로 대체
 - 국명·학명·동정 포인트를 표본 카드에 기록하고 서식 환경별 수조에 배치
-- 편집자 인증 및 저장, 읽기 전용 공유 링크, 개체 움직임과 먹이 주기
+- 편집자 인증 및 저장, 읽기 전용 공유 링크, 개체 확대와 먹이 주기
 
 ## 시스템 아키텍처
 
@@ -47,7 +48,7 @@ flowchart LR
   F["관람자 공유 링크"] --> C
 ```
 
-**기술:** HTML · CSS · JavaScript · Web Worker · ONNX Runtime Web · Canvas · Node.js · Supabase · Vercel
+**기술:** HTML · CSS · JavaScript · Web Worker · ONNX Runtime Web · Canvas · three.js(WebGL 2) · Node.js · Supabase · Vercel
 
 ## 기술적 성과와 검증
 
@@ -57,6 +58,7 @@ flowchart LR
 | 배경 제거 처리시간 | Chromium 약 9.0 → 3.2초 | Apple M2, 같은 사진·모델 다운로드 제외 |
 | 배경 제거 처리시간 | WebKit 약 8.8 → 3.4초 | 동일 로컬 조건, Safari 실기기 아님 |
 | 운영 배포 | 고도화 로컬 45개 통과, 운영 관리자 수동 확인 | PR #20 병합 후 사용자 확인 |
+| 3D 수조 배포 | 로컬 52개 통과, 운영 공개 화면 확인 | PR #25–#27, 데스크톱 Chromium. 휴대폰 실기기 아님 |
 
 배경 제거 시간은 로컬 측정값이며 운영 네트워크의 최초 다운로드나 실기기 성능을 뜻하지 않습니다. Preview 배경 제거 실패 원인은 미확인이나 운영판 수동 점검에서 정상 동작했습니다. [측정 근거](docs/segmentation.md) · [테스트](docs/testing.md)
 
@@ -74,7 +76,7 @@ npm test
 
 ## 상세 문서
 
-- [프로젝트 상세 및 모든 화면](docs/PROJECT_DETAILS.md)
+- [프로젝트 상세 및 모든 화면](docs/PROJECT_DETAILS.md) · [Phase 1 도트 수조 기록](docs/PHASE1.md)
 - [아키텍처](docs/architecture.md) · [배경 분리](docs/segmentation.md) · [테스트](docs/testing.md)
 
 ## 예시 표본 이미지
