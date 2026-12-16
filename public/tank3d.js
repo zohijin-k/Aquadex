@@ -5,7 +5,7 @@ import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=cccb1128fd6e';
 import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=55ef54b8d6d4';
-import { makeCreature } from './tank3d-creature.js?v=0f93c515b194';
+import { makeCreature } from './tank3d-creature.js?v=f97dbd2a3077';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
