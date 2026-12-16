@@ -5,7 +5,7 @@ import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=cccb1128fd6e';
 import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=55ef54b8d6d4';
-import { makeCreature } from './tank3d-creature.js?v=f97dbd2a3077';
+import { makeCreature } from './tank3d-creature.js?v=d6ea344a2518';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
@@ -82,14 +82,18 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
   let room = { x: 4.2, near: 2.3, far: -3, slope: .7 };
 
   // --- habitats --------------------------------------------------------------------------------
-  function enterHabitat(key) {
-    if (current) scene.remove(current.land.group, current.water.group);
-    pourWater(key);
+  function habitatOf(key) {
     if (!habitats.has(key)) {
       const land = buildHabitat(key, { light });
       habitats.set(key, { land, water: fillWithWater(land.springs, { light }) });
     }
-    current = habitats.get(key);
+    return habitats.get(key);
+  }
+
+  function enterHabitat(key) {
+    if (current) scene.remove(current.land.group, current.water.group);
+    pourWater(key);
+    current = habitatOf(key);
     scene.add(current.land.group, current.water.group);
     sun.color.copy(shared.uSunColour.value);
     sky.color.copy(shared.uTop.value).lerp(new THREE.Color('#ffffff'), .55);
@@ -859,6 +863,12 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     get active() { return active; },
     get chosen() { return Boolean(chosen); },
     release: () => choose(null),
+    // Builds a habitat ahead of its specimens, while the page still waits for them.
+    async prepare(key) {
+      pourWater(key);
+      const { land, water } = habitatOf(key);
+      await Promise.all([land.group, water.group].map(group => renderer.compileAsync(group, camera, scene)));
+    },
     show(key) {
       const change = key !== habitat || !active;
       habitat = key;

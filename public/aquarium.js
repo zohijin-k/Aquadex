@@ -182,9 +182,9 @@ function applyLook() {
   else tankView.after(plate);
 }
 
-async function openDeepTank() {
+async function mountDeep() {
   if (!deep) {
-    const { mountDeepTank } = await import('./tank3d.js?v=7ec593797949');
+    const { mountDeepTank } = await import('./tank3d.js?v=5f8235dbe222');
     if (look !== 'deep') return;
     deep ??= mountDeepTank(tankView, {
       names: tankNames,
@@ -197,6 +197,11 @@ async function openDeepTank() {
     });
     deep.root.addEventListener('deeptanklost', () => abandonDeepTank());
   }
+  return deep;
+}
+
+async function openDeepTank() {
+  if (!await mountDeep()) return;
   if (latestStock) deep.setStock(latestStock);
   await deep.show(tanks[selected].key);
 }
@@ -373,6 +378,9 @@ applyLook();
 const requested = initialParams.get('tank');
 selectTank(Math.max(0, tanks.findIndex(tank => tank.key === requested)));
 syncStock();
+// The specimens take a while to arrive, time enough to load the 3D tank and build its scenery. Should that
+// fail, it is tried again, and answered for, once they are here.
+if (look === 'deep') mountDeep().then(tank => (latestStock ? null : tank?.prepare(tanks[selected].key))).catch(() => {});
 window.addEventListener('pageshow', event => { if (event.persisted) resume(); });
 window.addEventListener('hashchange', () => {
   const token = new URLSearchParams(location.hash.slice(1)).get('view');
