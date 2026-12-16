@@ -13,14 +13,14 @@
 // screenshots, so the 도트 해상도 menu is shown closed.
 //
 // The 3D tank is drawn by the graphics processor where there is one (asked for below as on macOS), and
-// otherwise slowly in software. Two kinds of picture are not taken here: live-freshwater.jpg is a capture of
-// the public tank in production, and docs/screenshots/phase1/ holds the pixel-art screens as they were.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// otherwise slowly in software. Two kinds of picture are not taken here: live.mjs films the public tank in
+// production, and docs/screenshots/phase1/ holds the pixel-art screens as they were.
+import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { accounts, fixturePassword, startFixture } from '../../test/fixture.js';
 import { speciesCatalog, speciesTaxonomy } from '../../public/specimen-catalog.js';
-import { animate } from './webp.mjs';
+import { filming } from './film.mjs';
 
 const repo = new URL('../../', import.meta.url);
 const out = process.argv[2] ?? fileURLToPath(new URL('docs/screenshots/', repo));
@@ -153,15 +153,7 @@ try {
     const size = { width: 740, height: 541 };
     const page = await browser.newPage({ viewport: size });
     await openTank(page, 'freshwater');
-    const shots = [];
-    const film = async seconds => {
-      for (const end = performance.now() + seconds * 1000; performance.now() < end;) {
-        const began = performance.now();
-        const png = await page.screenshot();
-        await page.waitForTimeout(Math.max(0, 125 - (performance.now() - began)));
-        shots.push({ png, lasts: performance.now() - began });
-      }
-    };
+    const { film, save } = filming(page);
     await film(2);
     for (const tank of ['brackish', 'marine']) {
       await page.locator(`button[data-tank=${tank}]`).click();
@@ -172,17 +164,7 @@ try {
     await film(2.4);
     await page.locator('.deep-name:enabled').click({ force: true });
     await film(2);
-    const frames = [];
-    for (const { png, lasts } of shots) {
-      const encoded = await page.evaluate(async source => {
-        const bitmap = await createImageBitmap(await (await fetch(source)).blob());
-        const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
-        canvas.getContext('2d').drawImage(bitmap, 0, 0);
-        return canvas.toDataURL('image/webp', .6).split(',')[1];
-      }, 'data:image/png;base64,' + png.toString('base64'));
-      frames.push({ image: Buffer.from(encoded, 'base64'), lasts });
-    }
-    writeFileSync(`${out}/aquadex-motion.webp`, animate(frames, size.width, size.height));
+    await save(`${out}/aquadex-motion.webp`);
     await page.close();
   }
 } finally {
