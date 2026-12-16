@@ -35,6 +35,7 @@
 | 3D 수조의 지형·바위·수초·산호·물 | 이 프로젝트의 저작물 | 생성 코드 `public/tank3d-scenery.js`, `public/tank3d-water.js`. 외부 모델·텍스처 파일 없음 |
 | 3D 수조 화면의 아이콘·연구자 그림(`public/assets/deep-*.svg`) | 이 프로젝트의 저작물 | 코드로 직접 그린 SVG |
 | 페이지 배경(`public/assets/deep-scene-*.webp`, `deep-sea.webp`) | 이 프로젝트의 저작물 | 3D 수조를 생물 없이 찍은 화면. 생성 코드 `tools/deep-scenes.mjs` |
+| 공유 썸네일(`public/assets/share.jpg`) | 이 프로젝트의 저작물 | 공개 운영 수조를 찍은 화면. 생성 코드 `tools/share-thumbnail.mjs` |
 | npm 의존성(`pg`, `@electric-sql/pglite`, `playwright`) | MIT · Apache-2.0 | 패키지 라이선스 |
 
 ### 사용자 확인 대기
