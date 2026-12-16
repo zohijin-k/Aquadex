@@ -51,6 +51,12 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     return record.details?.name || record.details?.scientific || speciesCatalog[record.species]?.name || '등록 개체';
   }
 
+  // Empty when there is none, or when it already stands as the name.
+  function specimenScientific(record) {
+    const scientific = record.details?.scientific || speciesCatalog[record.species]?.scientific || '';
+    return scientific === specimenName(record) ? '' : scientific;
+  }
+
   function specimenTag(record) {
     const tag = document.createElement('span');
     tag.className = 'creature-tag';
@@ -711,5 +717,5 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
   syncMotion();
   reducedMotion.addEventListener('change', syncMotion);
   document.addEventListener('visibilitychange', refreshMotion);
-  return { tanks, renderStock, refresh, specimenName, feed };
+  return { tanks, renderStock, refresh, specimenName, specimenScientific, feed };
 }

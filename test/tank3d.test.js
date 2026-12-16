@@ -50,7 +50,7 @@ test('the 3D tank shows every specimen of each tank, and brings one close before
   assert.equal(await dialog.isVisible(), false);
   // Its name is now the button to its photos.
   const name = page.getByRole('button', { name: '무늬발게 사진 보기' });
-  assert.equal((await name.innerText()).trim(), '무늬발게');
+  assert.equal((await name.innerText()).trim(), '무늬발게\nHemigrapsus sanguineus');
   await page.keyboard.press('Enter');
   await dialog.getByText('Hemigrapsus sanguineus').waitFor();
   await dialog.locator('.viewer-photo-gallery img').waitFor();
@@ -89,7 +89,9 @@ test('the 3D tank shows every specimen of each tank, and brings one close before
   const label = page.locator('.deep-name:enabled');
   await label.click({ force: true });
   await dialog.getByRole('link', { name: '표본 상세 페이지 보기' }).waitFor();
-  assert.equal(await dialog.getByRole('heading').innerText(), await label.textContent());
+  assert.equal(await dialog.getByRole('heading').innerText(), await label.locator('span').textContent());
+  assert.match(await label.locator('i').textContent(), /^[A-Z][a-z]+ [a-z]+$/);
+  assert.equal(await dialog.locator('#viewer-photo-scientific').textContent(), await label.locator('i').textContent());
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
 

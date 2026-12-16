@@ -1,6 +1,6 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=6577a647c76d';
-import { mountAquarium, swims } from './aquarium-live.js?v=d583418f93d8';
+import { mountAquarium, swims } from './aquarium-live.js?v=3875c61b9e05';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=756bb2d1c010';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
@@ -51,7 +51,7 @@ let highlighted;
 let deep = null;
 let look = chooseLook(initialParams.get('look'));
 let latestStock = null;
-const { tanks, renderStock, refresh, specimenName, feed } = mountAquarium(aquarium, {
+const { tanks, renderStock, refresh, specimenName, specimenScientific, feed } = mountAquarium(aquarium, {
   isActive: () => look === 'pixel',
   readOnly: !isEditor,
   photos: specimenPhotos,
@@ -184,12 +184,13 @@ function applyLook() {
 
 async function openDeepTank() {
   if (!deep) {
-    const { mountDeepTank } = await import('./tank3d.js?v=a2077a5d5593');
+    const { mountDeepTank } = await import('./tank3d.js?v=a09a6f0e98cf');
     if (look !== 'deep') return;
     deep ??= mountDeepTank(tankView, {
       names: tankNames,
       modest: drawsInSoftware(),
       specimenName,
+      specimenScientific,
       swims,
       photos: specimenPhotos,
       specimenHref: specimenPhotos.specimenHref,
