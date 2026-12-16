@@ -144,7 +144,9 @@ html:has(.deep-page) { background: #07303f; }
 .deep-page :is(#scientific-name, #edit-scientific, [data-scientific-title] #edit-name) { color: var(--muted); }
 .deep-page #edit-specimen { width: 40px; height: 40px; min-height: 40px; border-radius: 999px; }
 .deep-page .specimen-heading-toolbar { min-height: 40px; }
-.deep-page .specimen-status { color: var(--danger); }
+.deep-page .specimen-status { color: var(--ink); font-weight: 600; }
+/* This one lies on the scene itself, so it brings its own dark ground. */
+.deep-page #edit-image-status { justify-self: center; padding: 9px 18px; border: 1px solid var(--glass-line); border-radius: 18px; background: #0c3442; color: #fff; }
 .deep-page .specimen-thumb { overflow: hidden; border-radius: 12px; background: #ffffff24; }
 .deep-page .specimen-thumb:hover { background: #ffffff3d; box-shadow: 0 0 0 2px #fff; }
 .deep-page .specimen-thumb.reference-thumb { border: 0; background: #fff; }
