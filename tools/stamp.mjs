@@ -15,7 +15,7 @@ export function staleStamps(root, { write = false } = {}) {
     changed = false;
     for (const file of files) {
       const text = readFileSync(join(root, file), 'utf8');
-      const next = text.replace(/((?:assets\/)?[\w.-]+\.(?:js|css|png|svg|webp))\?v=([0-9a-f]{12})/g, (all, name, value) => {
+      const next = text.replace(/((?:assets\/)?[\w.-]+\.(?:js|css|png|jpg|svg|webp))\?v=([0-9a-f]{12})/g, (all, name, value) => {
         let current;
         try { current = hash(name); } catch { return all; }
         if (current === value) return all;

@@ -74,6 +74,8 @@ confidence(0–255 불투명도) + colours(가장자리 색 보정)
 
 나머지 페이지의 배경(`public/assets/deep-scene-*.webp`, `deep-sea.webp`)은 이 3D 수조를 생물 없이 찍은 그림입니다. 수조의 모습을 바꿨다면 `tools/deep-scenes.mjs`로 다시 찍습니다.
 
+링크를 메신저에 보냈을 때 뜨는 썸네일은 `public/assets/share.jpg`입니다(각 HTML의 `og:image`). 공개 운영 수조를 찍은 것이라, 모습이 바뀌면 배포한 뒤 `tools/share-thumbnail.mjs`로 다시 찍습니다. 공유 링크의 `#` 뒤는 메신저 서버에 전달되지 않으므로 어느 수조를 공유해도 같은 썸네일이 뜹니다.
+
 WebGL 2가 없거나, 그래픽 장치 없이 그려야 하거나, 3D 파일을 불러오지 못할 때만 도트 수조가 대신 열립니다. '동작 줄이기'가 켜져 있으면 3D 수조를 움직임 없이 보여 줍니다. `?look=3d`는 그래픽 장치가 없는 환경(자동 테스트)에서도 3D를 켭니다.
 
 ## 데이터베이스 구조 (supabase/migrations)
