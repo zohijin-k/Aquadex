@@ -2,7 +2,7 @@
 
 **직접 채집한 표본의 사진을 정리하고 살아 움직이는 3D 수조와 도감에서 다시 찾는 웹서비스**
 
-**[실제 운영 수조 관람 (담수)](https://aquadex-three.vercel.app/?tank=freshwater#view=5b5a5a5935b192835495d29a45f1cb06)** · [예시 수조 체험](https://aquadex-three.vercel.app/?preview=aquarium)
+**[실제 운영 수조 관람](https://aquadex-three.vercel.app/?tank=freshwater#view=5b5a5a5935b192835495d29a45f1cb06)** · [예시 수조 체험](https://aquadex-three.vercel.app/?preview=aquarium)
 
 실제 사용자의 표본 기록 관리 요구를 바탕으로 기획·개발한 개인 프로젝트입니다. AI 코딩 도구를 활용했습니다.
 

@@ -19,6 +19,8 @@
 :is(.tank-deep, .deep-page) .upload-button .icon-add { --deep-icon: url("assets/deep-photo.svg?v=184c8213f087"); }
 :is(.tank-deep, .deep-page) .fullscreen-icon { --deep-icon: url("assets/deep-full.svg?v=4cf96911951c"); }
 :is(.tank-deep, .deep-page) .page-fill-icon { --deep-icon: url("assets/deep-wide.svg?v=64564257d481"); }
+.deep-page .icon-scene { --deep-icon: url("assets/deep-scene.svg?v=44a6109914ea"); }
+.deep-page [data-backdrop="plain"] .icon-scene { --deep-icon: url("assets/deep-scene-off.svg?v=d9cce5ed5f8c"); }
 .deep-page .home-icon { --deep-icon: url("assets/deep-home.svg?v=8bef618c49d9"); }
 .deep-page .triangle.left { --deep-icon: url("assets/deep-back.svg?v=e4df994c7c61"); transform: none; }
 .deep-page .preview-rotation-icon { --deep-icon: url("assets/deep-turn.svg?v=164ef70b52e5"); }

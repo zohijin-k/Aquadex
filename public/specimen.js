@@ -81,15 +81,14 @@ showSpecimen().catch(() => {
 });
 
 // The cutout in its habitat, or alone. The choice holds for the next specimen as well.
+const backdropToggle = get('stage-backdrop');
 function setBackdrop(backdrop) {
   get('detail-stage').dataset.backdrop = backdrop;
-  for (const button of get('stage-backdrop').children) {
-    button.setAttribute('aria-pressed', String(button.dataset.backdrop === backdrop));
-  }
+  backdropToggle.title = backdrop === 'plain' ? '배경 보이기' : '배경 없애기';
+  backdropToggle.setAttribute('aria-label', backdropToggle.title);
 }
-get('stage-backdrop').addEventListener('click', event => {
-  const { backdrop } = event.target.dataset;
-  if (!backdrop) return;
+backdropToggle.addEventListener('click', () => {
+  const backdrop = get('detail-stage').dataset.backdrop === 'plain' ? 'scene' : 'plain';
   setBackdrop(backdrop);
   try { localStorage.setItem(backdropKey, backdrop); } catch { /* Storage may be turned off. */ }
 });
