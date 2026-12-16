@@ -73,7 +73,7 @@ npm test
 ## 상세 문서
 
 - [프로젝트 상세 및 모든 화면](docs/PROJECT_DETAILS.md) · [Phase 1 도트 수조 기록](docs/PHASE1.md)
-- [아키텍처](docs/architecture.md) · [배경 분리](docs/segmentation.md) · [테스트](docs/testing.md)
+- [기술 노트](docs/TECH_NOTES.md) · [아키텍처](docs/architecture.md) · [배경 분리](docs/segmentation.md) · [테스트](docs/testing.md)
 
 ## 예시 표본 이미지
 
