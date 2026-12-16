@@ -1,0 +1,238 @@
+/* The catalog, a specimen's page, registration and My page: glass panels under the water of the 3D tank.
+   The views behind them are stills of that tank with nobody in it. */
+html:has(.deep-page) { background: #07303f; }
+.deep-page {
+  color-scheme: dark;
+  --ink: #f4fbfb;
+  --muted: #bfdde2;
+  --accent: #a5ecf5;
+  --paper: transparent;
+  --surface: #ffffff14;
+  --tint: #ffffff24;
+  --hover: #ffffff2e;
+  --line: #ffffff2e;
+  --field: #ffffff4d;
+  --danger: #ffb9ae;
+  --pane: #0b3443d6;
+  --scene: url("assets/deep-scene-freshwater.webp?v=eb8110516229");
+  background: none;
+  color: var(--ink);
+}
+.deep-page::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#05283780, #052837b8 70%), #0d5f80 url("assets/deep-sea.webp?v=01202959b793") center / cover;
+  content: "";
+}
+.deep-page [data-water="freshwater"] { --scene: url("assets/deep-scene-freshwater.webp?v=eb8110516229"); }
+.deep-page [data-water="brackish"] { --scene: url("assets/deep-scene-brackish.webp?v=2a4e70a958d8"); }
+.deep-page [data-water="marine"] { --scene: url("assets/deep-scene-marine.webp?v=271fe650808e"); }
+.deep-page a { color: var(--accent); }
+.deep-page a:hover { color: #fff; }
+.deep-page :is(a, button, select, input, textarea, summary):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.deep-page ::selection { background: #a5ecf566; }
+
+/* Panels */
+.deep-page :is(.catalog-section, .catalog-reference, .specimen-facts, .photo-card, .manual-tools, .registration-body, .mine-card, .mine-researcher-card, .catalog-stock-empty) {
+  border: 1px solid var(--glass-line);
+  border-radius: 26px;
+  background: var(--pane);
+  color: var(--ink);
+  box-shadow: var(--glass-shade);
+}
+.deep-page .skeleton { border-radius: 10px; background-color: #ffffff24; }
+@media (prefers-reduced-motion: no-preference) {
+  .deep-page .skeleton { background-image: linear-gradient(105deg, transparent 38%, #ffffff2e 49%, transparent 60%); }
+}
+
+/* Buttons and fields */
+.deep-page :is(.pixel-outline, .pixel-primary, .action-link, .upload-button, .brush-controls button, .catalog-pagination button, .catalog-water-filter button) {
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  background: #ffffff1f;
+  color: var(--ink);
+  box-shadow: none;
+  font-weight: 700;
+  transition: background-color .2s;
+}
+.deep-page :is(.pixel-outline, .upload-button, .brush-controls button, .catalog-pagination button, .catalog-water-filter button):hover:not(:disabled) { background: #ffffff3d; color: #fff; }
+.deep-page .pixel-icon-button { width: 46px; height: 46px; min-height: 46px; padding: 0; }
+.deep-page :is(header, nav) > .pixel-icon-button { background: var(--glass); box-shadow: var(--glass-shade); }
+.deep-page :is(header, nav) > .pixel-icon-button:hover { background: #1b5a6bd9; }
+.deep-page :is(.pixel-primary, a.pixel-primary), .deep-page .brush-controls button[aria-pressed="true"], .deep-page #toggle-cutout[aria-pressed="true"], .deep-page .catalog-water-filter button[aria-pressed="true"] { border-color: transparent; background: #f4fbfb; color: #12495a; }
+.deep-page :is(.pixel-primary, a.pixel-primary):hover:not(:disabled) { background: #d3f0f4; color: #12495a; }
+.deep-page :is(.pixel-outline, .pixel-primary):active:not(:disabled) { box-shadow: none; translate: none; }
+.deep-page button:disabled { color: var(--ink); opacity: .5; }
+.deep-page .pixel-primary:disabled { border-color: transparent; background: #f4fbfb; color: #12495a; }
+.deep-page :is(.mine-aquarium-row input, .registration :is(input[type="text"], textarea, input[type="file"]), .lab-select select, .catalog-search, .detail-options label) {
+  border: 1px solid #ffffff40;
+  border-radius: 16px;
+  background: #ffffff17;
+  color: var(--ink);
+}
+.deep-page :is(input, textarea)::placeholder { color: #a9c9cf; opacity: 1; }
+.deep-page .lab-select select:enabled:hover { background: #ffffff2b; }
+.deep-page .lab-select option { background: #0c3442; color: #f4fbfb; }
+.deep-page .lab-select::after { border-color: currentColor; }
+.deep-page input[type="file"]::file-selector-button { margin-right: 10px; padding: 5px 12px; border: 0; border-radius: 999px; background: #ffffff2e; color: inherit; font: inherit; font-size: .88rem; }
+.deep-page :is(input[type="radio"], input[type="range"]) { accent-color: #7fdcea; }
+
+/* Headings of the pages */
+.deep-page :is(.atlas-heading h1, .catalog-bar h1, .mine-title) { color: #fff; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 2px 14px #031d2880; }
+.deep-page :is(.atlas-back, .catalog-back) { display: grid; flex: none; place-items: center; width: 46px; height: 46px; min-height: 46px; border: 1px solid var(--glass-line); border-radius: 999px; background: var(--glass); color: var(--ink); box-shadow: var(--glass-shade); }
+.deep-page :is(.atlas-back, .catalog-back):hover { background: #1b5a6bd9; }
+.deep-page .water-dot {
+  border: 0;
+  background: radial-gradient(circle at 32% 28%, #fff 0 12%, transparent 34%), radial-gradient(circle at 60% 70%, transparent 40%, #00263655), var(--water-dot, #5cc9d8);
+  box-shadow: 0 1px 3px #001c2866;
+}
+
+/* Specimens, each before its own water */
+.deep-page :is(.specimen-stage, .registration-preview) { overflow: hidden; border: 1px solid var(--glass-line); border-radius: 26px; background: #0d6f96 var(--scene) center / cover border-box; box-shadow: var(--glass-shade); }
+.deep-page .sprite-stage { background: #0d6f96 var(--scene) center / cover border-box; }
+.deep-page :is(.specimen-dot, .registration-image img, .sprite-stage canvas) { filter: drop-shadow(0 14px 12px #031d2873); }
+
+/* Catalog */
+.deep-page.catalog-page .catalog-bar h1 .pixel-icon { width: 32px; height: 32px; }
+.deep-page .catalog-search { min-height: 50px; padding-inline: 16px 8px; border-radius: 999px; background: var(--pane); box-shadow: var(--glass-shade); }
+.deep-page .catalog-search:focus-within { border-color: #fff; }
+.deep-page .catalog-search button { border-radius: 999px; color: var(--ink); }
+.deep-page .catalog-search button:hover { background: #ffffff2e; }
+.deep-page .catalog-tools .overview-status { padding-inline-start: 8px; color: #e2f2f4; }
+.deep-page.catalog-page .catalog-section h2 { min-height: 54px; padding: 6px 20px 0; background: none; color: var(--ink); font-weight: 750; }
+.deep-page .catalog-count { color: var(--muted); }
+.deep-page.catalog-page .catalog-grid .card { border: 0; border-radius: 18px; background: #ffffff17; box-shadow: inset 0 0 0 1px #ffffff24; transition: background-color .2s, translate .2s; }
+.deep-page.catalog-page .catalog-grid .card:not(.catalog-loading-card):hover { background: #ffffff2e; translate: 0 -2px; }
+.deep-page.catalog-page .catalog-specimen[href]:hover { background: none; }
+.deep-page.catalog-page .catalog-specimen:focus-visible { border-radius: 18px; outline-offset: -2px; }
+.deep-page.catalog-page .catalog-specimen[href]:hover h3 { text-decoration: none; }
+.deep-page.catalog-page .catalog-grid .sprite-preview { border: 0; background: #0d6f96 var(--scene) 50% 16% / 190% auto; }
+.deep-page.catalog-page .catalog-grid .catalog-loading-card .sprite-preview { background-color: #ffffff1f; background-size: 220% 100%; }
+.deep-page .sprite-preview img { filter: drop-shadow(0 6px 5px #031d2873); }
+.deep-page.catalog-page .catalog-grid .card-copy { padding-inline: 12px; }
+.deep-page .card h3, .deep-page .catalog-specimen h3 { color: var(--ink); }
+.deep-page.catalog-page .card mark { border-radius: 4px; background: #ffe08a; color: #12333d; }
+.deep-page .catalog-pagination button { width: 38px; min-height: 38px; }
+.deep-page.catalog-page .catalog-reference { padding: 14px 20px; border-radius: 22px; }
+.deep-page .overview-tank { border: 1px solid var(--glass-line); border-radius: 18px; background: none; }
+.deep-page .overview-tank figcaption { background: #ffffff17; color: var(--ink); font-weight: 700; }
+.deep-page .overview-tank .scene-background { image-rendering: auto; }
+/* Drawn in 3D, each tank is an outline until its water is there. */
+.deep-page .overview-deep .scene > :is(.scene-background, .creature-link, .bubbles) { display: none !important; }
+.deep-page .overview-deep .scene { background: #ffffff24; }
+@media (prefers-reduced-motion: no-preference) {
+  .deep-page .overview-deep .scene:not(:has(.deep-tank[data-ready])) {
+    background-image: linear-gradient(105deg, transparent 38%, #ffffff2e 49%, transparent 60%);
+    background-size: 220% 100%;
+    animation: skeleton-sweep 2s ease-in-out infinite;
+  }
+}
+.deep-page .overview-tank .deep-canvas { touch-action: auto; cursor: default; }
+.deep-page .deep-name:disabled { opacity: 1; }
+.deep-page .overview-empty { z-index: 1; }
+.deep-page .overview-empty span { background: var(--pane); color: var(--ink); }
+.deep-page .creature-tag { background: #0c3442e6; color: var(--ink); }
+.deep-page .lab-footer { color: #e2f2f4; }
+
+/* A specimen's page */
+.deep-page .specimen-bar { border: 0; }
+.deep-page .specimen-bar-inner { min-height: 74px; }
+.deep-page .specimen-detail { padding-top: 6px; }
+.deep-page .specimen-facts { padding: clamp(18px, 2.4vw, 32px); scrollbar-color: #ffffff4d transparent; }
+.deep-page .specimen-heading { border-color: var(--line); }
+.deep-page :is(#scientific-name, #edit-scientific, [data-scientific-title] #edit-name) { color: var(--muted); }
+.deep-page #edit-specimen { width: 40px; height: 40px; min-height: 40px; border-radius: 999px; }
+.deep-page .specimen-heading-toolbar { min-height: 40px; }
+.deep-page .specimen-status { color: var(--danger); }
+.deep-page .specimen-thumb { overflow: hidden; border-radius: 12px; background: #ffffff24; }
+.deep-page .specimen-thumb:hover { background: #ffffff3d; box-shadow: 0 0 0 2px #fff; }
+.deep-page .specimen-thumb.reference-thumb { border: 0; background: #fff; }
+.deep-page .editable-thumb { overflow: visible; }
+.deep-page .editable-thumb img { border-radius: 12px; }
+.deep-page .photo-add { border: 1px dashed #ffffff73; border-radius: 12px; color: var(--ink); }
+.deep-page .photo-add:hover { background: #ffffff24; }
+.deep-page .photo-remove { border: 0; background: #f4fbfb; color: #12495a; }
+.deep-page .editor-facts :is(input, textarea) { border-bottom-color: #ffffff66; }
+.deep-page .editor-facts :is(input, textarea):focus { outline: 0; border-color: #a5ecf5; box-shadow: 0 1px #a5ecf5; }
+.deep-page #refill-taxonomy { background: none; }
+.deep-page .specimen-loading-photos .skeleton { border-radius: 12px; }
+.deep-page #edit-actions button { min-height: 42px; padding-inline: 18px; }
+.deep-page #edit-actions .pixel-outline { background: var(--glass); }
+.deep-page .edit-stage-controls { border: 1px solid var(--glass-line); border-radius: 22px; background: var(--pane); padding-block: 8px; color: var(--ink); }
+.deep-page .edit-stage-controls button { border: 0; border-radius: 14px; background: #ffffff1f; color: var(--ink); }
+.deep-page .edit-stage-controls button:hover:enabled { background: #ffffff3d; }
+.deep-page .dot-editor::before, .deep-page .edit-stage-controls .preview-rotation { border-color: var(--line); }
+.deep-page .preview-size output { color: var(--ink); font: 700 1rem/1 inherit; font-family: inherit; font-variant-numeric: tabular-nums; }
+.deep-page .photo-dialog { border: 1px solid var(--glass-line); border-radius: 26px; background: #0c3442; }
+.deep-page .photo-dialog::backdrop, .deep-page .mine-login-dialog::backdrop { background: #04212c99; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.deep-page .photo-dialog .photo-dialog-close { border-radius: 999px; background: #0c3442cc; color: #fff; }
+.deep-page .photo-dialog .photo-dialog-close:hover { background: #1b5a6b; }
+
+/* Registration */
+.deep-page .registration-steps { padding: 4px; border: 1px solid var(--glass-line); border-radius: 999px; background: var(--glass); box-shadow: var(--glass-shade); }
+.deep-page .registration-steps li { padding: 8px 15px; border-radius: 999px; }
+.deep-page .registration-steps [aria-current="step"] { background: #f4fbfb; color: #12333d; }
+.deep-page .photo-toolbar .lab-select select { background: var(--pane); }
+.deep-page .file-hint { color: #e2f2f4; }
+.deep-page.atlas-page .photo-card { border: 1px solid var(--glass-line); border-radius: 26px; background: var(--pane); }
+.deep-page .photo-card-heading { min-height: 58px; padding: 6px 10px 6px 20px; background: none; color: var(--ink); }
+.deep-page .photo-card-heading .upload-button { width: 42px; min-height: 42px; border-color: transparent; background: #f4fbfb; color: #12495a; }
+.deep-page .photo-card-heading .upload-button:hover { background: #d3f0f4; color: #12495a; }
+.deep-page .photo-stage p { color: var(--ink); }
+.deep-page .sprite-stage p { padding: 8px 16px; border-radius: 999px; background: #0c3442b3; }
+.deep-page .source-stage::before { border-color: #ffffff66; border-radius: 18px; }
+.deep-page .manual-tools { border-radius: 22px; padding: 14px 20px; }
+.deep-page .registration-body { padding: clamp(18px, 2.4vw, 30px); }
+.deep-page .registration-summary { border-color: var(--line); }
+.deep-page .field-hint code { color: var(--ink); font: inherit; }
+.deep-page .detail-options label:has(:checked) { border-color: #a5ecf5; background: #ffffff2b; }
+.deep-page .preview-controls { border-radius: 999px; background: var(--pane); color: var(--ink); }
+.deep-page .edit-stage-controls .preview-controls { border-radius: 0; background: none; }
+.deep-page .preview-buttons button { border-radius: 999px; }
+.deep-page .preview-buttons button:hover:not(:disabled) { background: #ffffff2e; }
+.deep-page .preview-rotation { border-color: var(--line); }
+.deep-page .preview-controls .preview-rotation-icon { width: 20px; height: 20px; }
+
+/* My page */
+.deep-page .researcher-titlebar { min-height: 0; padding: 20px var(--mine-card-padding) 0; background: none; color: var(--muted); }
+.deep-page .researcher-title { font: inherit; font-size: .82rem; font-weight: 750; letter-spacing: .08em; }
+.deep-page .researcher-title::before { display: none; }
+.deep-page .researcher-profile { font-family: inherit; }
+.deep-page :is(.mine-card-content, .mine-researcher-card .researcher-content) { padding-top: 14px; }
+.deep-page .mine-identity p { color: var(--muted); }
+.deep-page #mine-account-name { color: var(--ink); }
+.deep-page #mine-email-logout { width: 46px; height: 46px; padding: 0; }
+.deep-page #mine-email-logout img { content: url("assets/deep-out.svg?v=4ba8d9451605"); }
+.deep-page .mine-aquarium-row input { border-radius: 14px; min-height: 46px; padding-inline: 14px; }
+.deep-page .mine-aquarium-row button { min-height: 46px; padding-inline: 18px; }
+.deep-page .mine-aquarium[data-loading] :is(#mine-tank-title, #mine-share-toggle, #mine-title-save) { border-color: transparent; background: #ffffff24; color: transparent; }
+.deep-page .mine-researcher-loading { border-radius: 26px; }
+.deep-page .researcher-avatar { width: 76px; overflow: hidden; border: 3px solid #ffffffd9; border-radius: 50%; background: #4db3c6; box-shadow: 0 8px 22px #031d2866; }
+.deep-page :is(.researcher-avatar, .mine-avatar-option) img { image-rendering: auto; }
+.deep-page :is(.researcher-avatar, .mine-avatar-option) img[src*="lab-goggles"] { content: url("assets/deep-lab-goggles.svg?v=bbe799fed5e6"); }
+.deep-page :is(.researcher-avatar, .mine-avatar-option) img[src*="diver-helmet"] { content: url("assets/deep-diver-helmet.svg?v=4e8da863667a"); }
+.deep-page .researcher-identity p { color: var(--muted); }
+.deep-page .researcher-contacts { border: 0; padding-top: 4px; }
+.deep-page .researcher-contacts > :is(a, button) { border: 0; border-radius: 18px; background: #ffffff1f; color: var(--ink); box-shadow: none; font-weight: 650; }
+.deep-page .researcher-contacts > :is(a, button):hover { background: #ffffff3d; }
+.deep-page .researcher-email-address { border: 0; border-radius: 12px; padding: 10px 12px; background: #ffffff1f; }
+.deep-page .researcher-email-status { border: 1px solid var(--glass-line); border-radius: 999px; background: #0c3442; font-family: inherit; }
+.deep-page .mine-researcher-edit { min-height: 38px; }
+.deep-page .mine-researcher-form { border-top: 1px solid var(--line); }
+.deep-page .mine-researcher-photo-reset:hover:not(:disabled) { background: none; color: #fff; }
+.deep-page .mine-avatar-options .mine-avatar-option { width: 60px; height: 60px; min-height: 60px; border: 3px solid transparent; border-radius: 50%; padding: 0; overflow: hidden; background: #ffffff24; box-shadow: none; }
+.deep-page .mine-avatar-option img { width: 100%; height: 100%; }
+.deep-page .mine-avatar-option:hover:not(:disabled) { background: #ffffff3d; }
+.deep-page .mine-avatar-option[aria-pressed="true"] { border-color: #fff; background: #4db3c6; }
+.deep-page .mine-share-state[data-active] { color: #a4efc4; }
+.deep-page .mine-page .mine-share-stop, .deep-page .mine-share-stop.pixel-outline { border: 0; background: none; color: var(--danger); }
+.deep-page .mine-login-dialog { padding: 22px; border: 1px solid var(--glass-line); border-radius: 26px; background: #0c3442e6; color: var(--ink); box-shadow: var(--glass-shade); }
+
+@media (max-width: 650px) {
+  .deep-page :is(.catalog-section, .catalog-reference, .specimen-facts, .specimen-stage, .photo-card, .registration-preview, .registration-body, .mine-card, .mine-researcher-card) { border-radius: 22px; }
+  .deep-page .catalog-water-filter button { border-radius: 999px; }
+  .deep-page.catalog-page .catalog-section h2 { min-height: 46px; padding: 4px 14px 0; }
+  .deep-page.catalog-page .catalog-bar h1 .pixel-icon { width: 27px; height: 27px; }
+  .deep-page .photo-card-heading { padding-inline: 12px 8px; }
+}

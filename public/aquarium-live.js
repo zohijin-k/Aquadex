@@ -3,6 +3,18 @@ import { normalizeDisplaySize, tankScale } from './display-size.js?v=9fdd7c8b0b8
 import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 
+// Shrimp, and whatever else was given a head to lead with, swim; crabs and the rest walk.
+export function swims(record) {
+  const catalog = speciesCatalog[record.species];
+  const details = record.details;
+  const classification = [record.motionGroup, catalog?.group, ...(details?.taxonomy ?? [])].join(' ');
+  const name = details?.name || catalog?.name || '';
+  if (/게하목|집게하목|Brachyura|Anomura/i.test(classification) || /게(?:\s|$)/.test(name)) return false;
+  return Boolean(record.headDirection && record.headDirection !== 'none' ||
+    /생이하목|Caridea|새우|새뱅이|Palaemon|Neocaridina|Caridina/i.test(
+      [classification, name, details?.scientific ?? catalog?.scientific].join(' ')));
+}
+
 export function mountAquarium(aquarium, { isActive = () => true, specimenReturn, readOnly = false, photos, specimenHref } = {}) {
   const initialAspect = parseFloat(getComputedStyle(aquarium).getPropertyValue('--tank-aspect')) || 1.5;
   const tanks = Object.entries(tankNames).map(([key, name]) => ({
@@ -60,17 +72,6 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
 
   function randomBetween(min, max) {
     return min + (max - min) * Math.random();
-  }
-
-  function swims(record) {
-    const catalog = speciesCatalog[record.species];
-    const details = record.details;
-    const classification = [record.motionGroup, catalog?.group, ...(details?.taxonomy ?? [])].join(' ');
-    const name = details?.name || catalog?.name || '';
-    if (/게하목|집게하목|Brachyura|Anomura/i.test(classification) || /게(?:\s|$)/.test(name)) return false;
-    return Boolean(record.headDirection && record.headDirection !== 'none' ||
-      /생이하목|Caridea|새우|새뱅이|Palaemon|Neocaridina|Caridina/i.test(
-        [classification, name, details?.scientific ?? catalog?.scientific].join(' ')));
   }
 
   function revealActor(actor, sprite, source, tank, baseWidth, displayScale) {

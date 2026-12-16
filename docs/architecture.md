@@ -11,7 +11,13 @@
  │    ├─ segment-photo.js          Web Worker 요청/응답 관리
  │    └─ segment-worker.js         ONNX Runtime Web(WASM, 격리되면 최대 4스레드)으로 IS-Net 실행 → matte.js로 가장자리 보정
  ├─ specimen.html / specimen.js    개체 상세·수정·삭제, 배경 다시 제거
- ├─ index.html / aquarium*.js      수조 화면(애니메이션, 먹이 주기)
+ ├─ index.html / aquarium*.js      수조 화면(애니메이션, 먹이 주기) — 도트 수조
+ │    ├─ tank-look.js              3D로 그릴 수 있는지 확인, 안 되면 도트 수조로 대체
+ │    └─ tank3d.js                 3D 수조(필요할 때만 불러옴): 카메라, 움직임, 먹이, 표본 목록
+ │         ├─ tank3d-creature.js   누끼 한 장 → 거리 변환으로 몸통·다리 구분, 두께 추정 → 움직이는 메시
+ │         ├─ tank3d-scenery.js    서식지별 지형·바위·수초·산호를 코드로 생성
+ │         └─ tank3d-water.js      수면, 물빛, 빛줄기, 기포와 물속 색
+ ├─ deep.css / deep-pages.css      3D 수조와 나머지 페이지가 함께 쓰는 유리 패널·선 아이콘 / 도감·상세·추가·마이페이지의 모습
  ├─ lab.html / lab.js              표본 도감, 국명·학명 검색(불러온 목록 안에서 브라우저가 검색)
  └─ specimen-storage.js            API 호출(fetch) 모음
         │  HTTPS, JSON(data URL로 인코딩한 사진 포함), HttpOnly 세션 쿠키
@@ -49,6 +55,22 @@ confidence(0–255 불투명도) + colours(가장자리 색 보정)
 등록: savePhotoSpecimen(specimen-storage.js) → POST /api/specimens
   sprite(PNG ≤384 KiB) · photo(WebP ≤640 KiB로 재압축) · detailPhoto · cutout(PNG)
 ```
+
+## 3D 수조
+
+표본마다 3D 모델을 따로 두지 않고, 이미 등록된 누끼(`sprite`)만으로 입체를 만듭니다. 서버·DB·API는 바뀌지 않습니다.
+
+1. 누끼의 투명도에서 윤곽까지의 거리를 구합니다(`distances`). 가장 넓은 곳의 절반보다 두꺼운 부분이 몸통이고, 거기서 멀어질수록 다리·집게·더듬이로 봅니다.
+2. 거리만큼 앞뒤로 부풀려 두께를 만들고 같은 사진을 양면에 입힙니다. 뒷면은 앞면을 뒤집은 그림이며 실제 배 쪽 모습이 아닙니다. 두께와 다리 구분은 윤곽에서 추정한 값이라 실측 형태가 아닙니다.
+3. 걷는 표본은 등이 보이도록 눕혀 다리 끝을 모래에 내리고, 헤엄치는 표본은 몸을 따라 물결을 보냅니다. 구분은 도트 수조와 같은 `swims()`를 씁니다.
+
+수조에서 개체에 마우스를 올리면 이름표가 뜨고, 개체를 누르면 확대됩니다. 확대되면 이름표가 한 번 깜빡이며 버튼이 되고(마우스를 내리면 사라졌다가 다시 올리면 나타납니다), 누르면 상세 페이지로 이어지는 사진 팝업이 열립니다(사진이 없으면 바로 상세 페이지). 개체가 아닌 곳을 누르거나 Esc를 누르면 전체 수조로 돌아갑니다.
+
+표본 도감의 '수조 한 번에 보기'는 같은 코드(`small`)로 작은 3D 수조 세 개를 함께 그립니다. 펼쳐서 화면에 보일 때만 불러오고 그립니다.
+
+나머지 페이지의 배경(`public/assets/deep-scene-*.webp`, `deep-sea.webp`)은 이 3D 수조를 생물 없이 찍은 그림입니다. 수조의 모습을 바꿨다면 `tools/deep-scenes.mjs`로 다시 찍습니다.
+
+WebGL 2가 없거나, 그래픽 장치 없이 그려야 하거나, 3D 파일을 불러오지 못할 때만 도트 수조가 대신 열립니다. '동작 줄이기'가 켜져 있으면 3D 수조를 움직임 없이 보여 줍니다. `?look=3d`는 그래픽 장치가 없는 환경(자동 테스트)에서도 3D를 켭니다.
 
 ## 데이터베이스 구조 (supabase/migrations)
 

@@ -1,0 +1,232 @@
+/* The three-dimensional tank fills the page, and the controls float over the water. */
+.deep-tank { position: absolute; inset: 0; overflow: hidden; color: #f4fbfb; }
+.deep-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: 0; opacity: 0; }
+.deep-canvas:active { cursor: grabbing; }
+.deep-tank[data-ready] .deep-canvas { opacity: 1; }
+.deep-tank [hidden] { display: none !important; }
+
+.tank-deep { overflow: hidden; }
+.tank-deep .tank-view > :is(.scene, .bubbles) { display: none !important; }
+/* Until the water is drawn, on first opening and on changing tanks alike, its place is a grey outline. */
+.tank-page.tank-deep .tank-view {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  aspect-ratio: auto;
+  background: #cadcdf;
+  box-shadow: none;
+}
+.tank-page.tank-deep .tank-view:has(.deep-tank[data-ready]) { background: #1f7f93; }
+@media (prefers-reduced-motion: no-preference) {
+  .deep-tank[data-ready] .deep-canvas { transition: opacity .35s ease; }
+  .tank-page.tank-deep .tank-view:not(:has(.deep-tank[data-ready])) {
+    background-image: linear-gradient(105deg, transparent 38%, #edf5f6a6 49%, transparent 60%);
+    background-size: 220% 100%;
+    animation: tank-loading-sweep 2s ease-in-out infinite;
+  }
+}
+.tank-deep .tank-loading > .tank-plate-frame { display: none; }
+.tank-page.tank-deep .tank-loading :is(.tank-selector, .tank-actions .pixel-icon-button, .tank-loading-name) {
+  border: 1px solid #b3c5c8;
+  background: #e4eded;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.tank-deep .tank-loading-name { display: block; width: 128px; height: 46px; border-radius: 999px; }
+.tank-deep .tank-loading .tank-selector span { width: 76px; min-height: 38px; }
+.tank-page.tank-deep .tank-view::before, .tank-page.tank-deep .tank-view::after { display: none; }
+.tank-page.tank-deep .aquarium { position: static; width: 100%; filter: none; }
+
+.deep-name,
+.tank-deep #tank-controls :is(.tank-selector, .aquadex-plate, .tank-actions .pixel-icon-button),
+.tank-deep :is(.tank-sign-in, .tank-arrival, .tank-fullscreen-exit, .site-menu-panel, .viewer-photo-dialog, .researcher-profile) {
+  border: 1px solid var(--glass-line);
+  background: var(--glass);
+  color: #f4fbfb;
+  box-shadow: var(--glass-shade);
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+}
+
+/* Controls */
+.tank-page.tank-deep .controls {
+  position: fixed;
+  inset: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) auto max(16px, env(safe-area-inset-left));
+  z-index: 4;
+  align-items: flex-start;
+  padding: 0;
+  pointer-events: none;
+}
+.tank-deep .controls > * { pointer-events: auto; }
+.tank-deep .tank-selector { margin: 0; padding: 3px; border-radius: 999px; }
+.tank-deep .tank-selector button { min-height: 38px; padding-inline: 15px; border-radius: 999px; background: none; color: #dcebed; font-family: inherit; font-size: .92rem; font-weight: 650; line-height: 1; transition: background-color .2s, color .2s; }
+.tank-deep .tank-selector .water-dot {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  background: radial-gradient(circle at 32% 28%, #fff 0 12%, transparent 34%), radial-gradient(circle at 60% 70%, transparent 40%, #00263655), var(--water-dot, #5cc9d8);
+  box-shadow: 0 1px 3px #001c2866;
+}
+.tank-deep .tank-selector button:hover { background: #ffffff1f; }
+.tank-deep .tank-selector button[aria-pressed="true"] { background: #f4fbfb; color: #12333d; }
+.tank-deep .tank-selector button:focus-visible { outline-color: #ffffff; }
+.tank-page.tank-deep .tank-actions { gap: 6px; margin: 0; }
+.tank-page.tank-deep .tank-actions .pixel-icon-button { width: 46px; height: 46px; min-height: 46px; border-radius: 999px; transition: background-color .2s, translate .2s; }
+.tank-deep #tank-controls .tank-actions .pixel-icon-button:hover, .tank-deep #tank-controls .site-menu[open] > summary { background: #1b5a6bd9; }
+.tank-deep #tank-controls #tank-feed[aria-pressed="true"] { background: #f4fbfb; color: #12495a; }
+.tank-deep .tank-actions #tank-feed[aria-pressed="true"] .icon-feed { translate: none; }
+.tank-deep .tank-actions .pixel-outline:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Name of the tank, sign-in and messages */
+.tank-page.tank-deep .controls { justify-content: flex-start; }
+.tank-page.tank-deep .tank-actions { margin-left: auto; pointer-events: none; }
+.tank-deep .tank-actions > * { pointer-events: auto; }
+.tank-page.tank-deep .controls .tank-plate-frame { flex: 0 1 auto; min-width: 0; padding: 0; background: none; }
+.tank-page.tank-deep .controls .tank-plate-frame::after { display: none; }
+.tank-deep .controls .aquadex-plate {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: .95rem;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: .01em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tank-deep .tank-sign-in {
+  position: fixed;
+  inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto;
+  z-index: 3;
+  margin: 0;
+  padding: 7px 13px;
+  border-radius: 999px;
+  text-decoration: none;
+}
+.tank-deep .tank-sign-in:hover { color: #fff; background: #1d4d5bd9; }
+.tank-page.tank-deep .tank-arrival {
+  position: fixed;
+  inset: calc(max(14px, env(safe-area-inset-top)) + 58px) 50% auto auto;
+  z-index: 4;
+  width: min(30rem, calc(100% - 32px));
+  margin: 0;
+  border: 0;
+  border-radius: 14px;
+  translate: 50% 0;
+}
+
+/* The name over a specimen */
+.deep-name {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 1;
+  width: max-content;
+  padding: 5px 12px;
+  border-radius: 14px;
+  font-size: .84rem;
+  text-align: center;
+  pointer-events: none;
+}
+.deep-name:disabled { min-height: 0; color: #f4fbfb; font-weight: 700; }
+/* Once its specimen is close, the name is the button to its photos, and blinks once to say so. */
+.deep-name:enabled { display: flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: .95rem; font-weight: 700; pointer-events: auto; }
+.deep-name[hidden] { display: none; }
+.deep-name:enabled:hover { background: #1b5a6bd9; }
+.deep-name:enabled:active { background: #f4fbfb; color: #12495a; }
+.deep-name:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .deep-name.deep-blink:enabled { animation: deep-blink .7s ease-in-out .3s; }
+}
+@keyframes deep-blink { 45%, 60% { border-color: #fff; background: #f4fbfb; color: #12495a; box-shadow: 0 0 0 7px #ffffff4d, 0 0 34px #d9fbffcc; } }
+
+.deep-knock { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px; border: 2px solid #ffffffb3; border-radius: 50%; pointer-events: none; animation: deep-knock .6s ease-out forwards; }
+@keyframes deep-knock { from { scale: .1; opacity: .9; } to { scale: 1; opacity: 0; } }
+
+.tank-deep .tank-actions #tank-researcher .icon-person { --deep-icon: url("assets/deep-person.svg?v=65a77c69e2b3"); width: 23px; height: 23px; background: currentColor; mask: var(--deep-icon) center / contain no-repeat; -webkit-mask: var(--deep-icon) center / contain no-repeat; image-rendering: auto; }
+
+/* An open menu lies over the message that a specimen has been added. */
+.tank-page.tank-deep .controls:has(.site-menu[open]) { z-index: 5; }
+
+/* Menu, and the way out of the enlarged tank */
+.tank-deep .site-menu-panel { top: calc(100% + 10px); padding: 7px; border-radius: 20px; }
+.tank-deep .tank-menu .site-menu-panel a { min-height: 44px; padding: 5px 14px 5px 11px; border-radius: 14px; color: inherit; }
+.tank-deep .site-menu-panel a:hover { background: #ffffff24; }
+.tank-deep .tank-fullscreen-exit { right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); width: 48px; height: 48px; min-height: 48px; border-radius: 999px; }
+.tank-deep .tank-fullscreen-exit:is(:hover, :focus-visible) { border-color: #ffffff66; background: #1b5a6bd9; }
+.tank-deep .tank-arrival a { color: #a5ecf5; }
+.tank-deep .tank-arrival button { border: 0; border-radius: 999px; background: none; color: inherit; }
+.tank-deep .tank-arrival button:hover { background: #ffffff24; }
+
+/* Photos and researcher, opened over the water */
+.tank-deep :is(.viewer-photo-dialog, .researcher-profile) { --glass: #0c3442d1; --muted: #bfdde2; border-radius: 26px; }
+.tank-deep :is(.viewer-photo-dialog, .researcher-profile)::backdrop { background: #04212c66; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.tank-deep .viewer-photo-dialog { padding: 18px; }
+.tank-deep .viewer-photo-dialog header { align-items: center; padding-inline-start: 6px; }
+.tank-deep .viewer-photo-dialog h2 { font-size: 1.25rem; }
+.tank-deep .viewer-photo-dialog header i { color: var(--muted); font-size: .9rem; }
+.tank-deep .viewer-photo-gallery img { border-radius: 16px; }
+.tank-deep .viewer-photo-gallery .skeleton { border-radius: 16px; background-color: #ffffff1f; }
+.tank-deep .viewer-photo-credit { padding-inline: 6px; }
+.tank-deep .viewer-photo-actions :is(.viewer-photo-detail, .photo-dialog-close), .tank-deep .researcher-close {
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff24;
+  color: inherit;
+}
+.tank-deep .viewer-photo-actions :is(.viewer-photo-detail, .photo-dialog-close):hover, .tank-deep .researcher-close:hover { background: #ffffff40; }
+.tank-deep .viewer-photo-actions .viewer-photo-detail { background: #f4fbfb; color: #12495a; }
+.tank-deep .viewer-photo-actions .viewer-photo-detail:hover { background: #d3f0f4; }
+.tank-deep .viewer-photo-close-icon { display: none; }
+.tank-deep .photo-dialog-close::before, .tank-deep .researcher-close::before {
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url("assets/deep-close.svg?v=4fae78d1a0e8") center / contain no-repeat;
+  -webkit-mask: url("assets/deep-close.svg?v=4fae78d1a0e8") center / contain no-repeat;
+  content: "";
+}
+.tank-deep :is(.viewer-photo-dialog, .researcher-profile) :is(a, button):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.tank-page.tank-deep .researcher-profile { width: min(300px, calc(100% - 40px)); font-family: inherit; }
+.tank-deep .researcher-titlebar { position: absolute; inset: 10px 10px auto auto; min-height: 0; padding: 0; background: none; }
+.tank-deep .researcher-title { display: none; }
+.tank-deep .researcher-close { display: grid; place-content: center; width: 40px; height: 40px; min-height: 40px; padding: 0; box-shadow: none; font-size: 0; }
+.tank-page.tank-deep .researcher-content { padding: 28px 20px 20px; }
+.tank-deep .researcher-summary { flex-direction: column; gap: 14px; text-align: center; }
+.tank-page.tank-deep .researcher-avatar { width: 104px; overflow: hidden; border: 3px solid #ffffffd9; border-radius: 50%; background: #4db3c6; box-shadow: 0 8px 22px #031d2880; }
+.tank-deep .researcher-avatar img { image-rendering: auto; }
+.tank-deep .researcher-avatar img[src*="lab-goggles"] { content: url("assets/deep-lab-goggles.svg?v=bbe799fed5e6"); }
+.tank-deep .researcher-avatar img[src*="diver-helmet"] { content: url("assets/deep-diver-helmet.svg?v=4e8da863667a"); }
+.tank-page.tank-deep .researcher-identity h2 { font-size: 1.3rem; font-weight: 750; }
+.tank-deep .researcher-identity p { color: var(--muted); font-size: .88rem; }
+.tank-page.tank-deep .researcher-contacts { gap: 8px; margin-top: 18px; padding-top: 0; border: 0; }
+.tank-page.tank-deep .researcher-contacts > :is(a, button) { gap: 5px; min-height: 60px; border: 0; border-radius: 18px; background: #ffffff1f; box-shadow: none; font-size: .8rem; font-weight: 650; }
+.tank-deep .researcher-contacts > :is(a, button):hover { background: #ffffff3d; }
+.tank-page.tank-deep .researcher-contacts svg { width: 20px; stroke-width: 1.8; }
+.tank-deep .researcher-email-address { border: 0; border-radius: 12px; padding: 10px 12px; background: #ffffff1f; }
+.tank-page.tank-deep .researcher-email-status { border: 0; background: none; text-align: center; }
+
+@media (max-width: 650px) {
+  .tank-page.tank-deep { padding: 0; }
+  .tank-page.tank-deep .controls { inset: max(10px, env(safe-area-inset-top)) 10px auto; gap: 8px 6px; }
+  .tank-page.tank-deep .tank-actions { gap: 4px; width: 100%; justify-content: flex-end; }
+  .tank-page.tank-deep .tank-actions .pixel-icon-button { width: 44px; height: 44px; min-height: 44px; }
+  .tank-page.tank-deep .tank-selector button { min-height: 38px; padding-inline: 11px; font-size: .88rem; }
+  .tank-page.tank-deep .controls .tank-plate-frame { max-width: calc(100% - 206px); }
+  .tank-deep .controls .aquadex-plate { padding-inline: 13px; font-size: .88rem; }
+  .tank-deep .tank-loading-name { width: 104px; height: 46px; }
+  .tank-page.tank-deep .tank-arrival { inset-block-start: calc(max(10px, env(safe-area-inset-top)) + 106px); }
+  .tank-deep .tank-sign-in { right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); }
+}
+@media (max-width: 360px) {
+  .tank-deep #tank-controls .tank-selector .water-dot { display: none; }
+  .tank-page.tank-deep .controls .tank-plate-frame { max-width: calc(100% - 156px); }
+}

@@ -1,8 +1,10 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=6577a647c76d';
-import { mountAquarium } from './aquarium-live.js?v=71168d870a7b';
+import { mountAquarium, swims } from './aquarium-live.js?v=d583418f93d8';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
-import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=c620ba858068';
+import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=756bb2d1c010';
+import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
+import { tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { mountSpecimenPhotos } from './viewer-photos.js?v=6cb8bc41cde7';
 
 const aquarium = document.querySelector('.aquarium');
@@ -45,7 +47,12 @@ if (isExample) researcherProfile.show(demoResearcher);
 const defaultTitle = 'My Aquadex';
 let pendingArrival = isEditor ? initialParams.get('added') : null;
 let highlighted;
+// The tank is in three dimensions. The flat pixel one stands in only where that cannot be drawn.
+let deep = null;
+let look = chooseLook(initialParams.get('look'));
+let latestStock = null;
 const { tanks, renderStock, refresh, specimenName, feed } = mountAquarium(aquarium, {
+  isActive: () => look === 'pixel',
   readOnly: !isEditor,
   photos: specimenPhotos,
   specimenHref: specimenPhotos.specimenHref,
@@ -98,6 +105,7 @@ function selectTank(index, updateLocation = false) {
   }
   for (const [position, candidate] of tanks.entries()) candidate.scene.hidden = position !== selected;
   for (const button of tankButtons) button.setAttribute('aria-pressed', String(button.dataset.tank === tank.key));
+  if (look === 'deep') deep?.show(tank.key).catch(abandonDeepTank);
   refresh();
 }
 
@@ -157,7 +165,7 @@ tankView.addEventListener('pointermove', event => {
 // Feeding scatters a few pellets into the tank in view. The button stays pressed until they are gone.
 feedButton.addEventListener('click', async () => {
   if (feedButton.getAttribute('aria-pressed') === 'true') return;
-  const fed = feed();
+  const fed = look === 'deep' ? deep?.feed() : feed();
   if (!fed) return;
   feedButton.setAttribute('aria-pressed', 'true');
   feedButton.title = '먹이 먹는 중';
@@ -165,6 +173,42 @@ feedButton.addEventListener('click', async () => {
   feedButton.setAttribute('aria-pressed', 'false');
   feedButton.title = '먹이 주기';
 });
+
+function applyLook() {
+  const isDeep = look === 'deep';
+  document.body.classList.toggle('tank-deep', isDeep);
+  // The tank's name stands beside the choice of water, or under the frame of the flat tank.
+  if (isDeep) controls.querySelector('.tank-selector').after(plate);
+  else tankView.after(plate);
+}
+
+async function openDeepTank() {
+  if (!deep) {
+    const { mountDeepTank } = await import('./tank3d.js?v=a2077a5d5593');
+    if (look !== 'deep') return;
+    deep ??= mountDeepTank(tankView, {
+      names: tankNames,
+      modest: drawsInSoftware(),
+      specimenName,
+      swims,
+      photos: specimenPhotos,
+      specimenHref: specimenPhotos.specimenHref,
+    });
+    deep.root.addEventListener('deeptanklost', () => abandonDeepTank());
+  }
+  if (latestStock) deep.setStock(latestStock);
+  await deep.show(tanks[selected].key);
+}
+
+// Whatever goes wrong with the deep tank, the flat one still shows every specimen.
+function abandonDeepTank(error) {
+  if (error) console.warn('The 3D tank could not be shown.', error);
+  if (look !== 'deep') return;
+  look = 'pixel';
+  deep?.hide();
+  applyLook();
+  refresh();
+}
 
 // Two ways to enlarge the tank: filling the page keeps the browser around it, while full screen takes
 // over the whole screen.
@@ -202,7 +246,11 @@ document.addEventListener('fullscreenchange', () => {
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !specimenPhotos?.dialog.open && tankView.dataset.expanded === 'viewport') {
+  if (event.key !== 'Escape' || specimenPhotos?.dialog.open) return;
+  if (look === 'deep' && deep?.chosen) {
+    event.preventDefault();
+    deep.release();
+  } else if (tankView.dataset.expanded === 'viewport') {
     event.preventDefault();
     setExpanded(null);
   }
@@ -221,6 +269,7 @@ function showArrival() {
 
   highlighted = actor.link;
   highlighted.classList.add('new-specimen');
+  if (look === 'deep') deep?.show(tank.key).then(() => deep.find(record.id)).catch(abandonDeepTank);
   arrivalDetails.href = specimenPhotos.specimenHref(record, tank.key);
   arrival.hidden = false;
   arrivalMessage.textContent = specimenName(record)
@@ -250,6 +299,8 @@ function showStock(stock) {
   controls.hidden = tankView.hidden = plate.hidden = false;
   signIn.hidden = !showEditorLogin;
   renderStock(stock);
+  latestStock = stock;
+  if (look === 'deep') openDeepTank().catch(abandonDeepTank);
   refresh();
 }
 
@@ -317,6 +368,7 @@ async function resume() {
   syncStock();
 }
 
+applyLook();
 const requested = initialParams.get('tank');
 selectTank(Math.max(0, tanks.findIndex(tank => tank.key === requested)));
 syncStock();

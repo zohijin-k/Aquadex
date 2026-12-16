@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import test from 'node:test';
+import { chromium } from 'playwright';
+import { startFixture } from './fixture.js';
+
+const viewerHash = '#view=' + 'a'.repeat(32);
+
+async function openPage(t, options = {}) {
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: 'no-preference', viewport: { width: 720, height: 440 }, ...options });
+  // Here the shaders are compiled in software, while the other test files want the processor as well.
+  page.setDefaultTimeout(120_000);
+  const faults = [];
+  page.on('pageerror', error => faults.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') faults.push(message.text()); });
+  return { page, faults };
+}
+
+const ready = (page, tank) => page.locator(`.deep-tank[data-ready="${tank}"]`).waitFor();
+
+test('the three.js bundle holds everything the 3D tank takes from it', () => {
+  const entry = readFileSync(new URL('../tools/three-bundle/entry.js', import.meta.url), 'utf8');
+  const bundled = new Set(entry.slice(entry.indexOf('{')).match(/\b[A-Z]\w+/g));
+  const folder = new URL('../public/', import.meta.url);
+  const used = readdirSync(folder).filter(name => /^tank3d.*\.js$/.test(name))
+    .flatMap(name => [...readFileSync(new URL(name, folder), 'utf8').matchAll(/THREE\.(\w+)/g)].map(match => match[1]));
+  assert.deepEqual([...new Set(used)].filter(name => !bundled.has(name)), []);
+});
+
+test('the 3D tank shows every specimen of each tank, and brings one close before opening its photos', { timeout: 300_000 }, async t => {
+  const { origin, apiRequests } = await startFixture(t);
+  const { page, faults } = await openPage(t);
+  await page.goto(origin + '/?preview=aquarium&look=3d&tank=freshwater');
+  for (const [tank, count] of Object.entries({ freshwater: 5, brackish: 3, marine: 4 })) {
+    await page.locator(`button[data-tank="${tank}"]`).click();
+    await ready(page, tank);
+    assert.equal(await page.locator('.deep-tank').getAttribute('data-creatures'), String(count));
+    assert.equal(await page.locator('.deep-specimens button').count(), count);
+  }
+  assert.equal(await page.locator('#tank-marine').isVisible(), false);
+
+  // By keyboard: the first press brings the specimen close, the second opens its photos.
+  const dialog = page.locator('#viewer-photo-dialog');
+  const entry = page.locator('.deep-specimens button', { hasText: '무늬발게' });
+  await entry.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await entry.getAttribute('aria-pressed'), 'true');
+  assert.equal(await dialog.isVisible(), false);
+  // Its name is now the button to its photos.
+  const name = page.getByRole('button', { name: '무늬발게 사진 보기' });
+  assert.equal((await name.innerText()).trim(), '무늬발게');
+  await page.keyboard.press('Enter');
+  await dialog.getByText('Hemigrapsus sanguineus').waitFor();
+  await dialog.locator('.viewer-photo-gallery img').waitFor();
+  assert.match(await dialog.getByRole('link', { name: '표본 상세 페이지 보기' }).getAttribute('href'), /^specimen\.html\?from=marine&id=marine-preview-\d/);
+  // Closing the photos leaves the specimen close; Escape then goes back to the whole tank.
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await entry.getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Escape');
+  assert.equal(await entry.getAttribute('aria-pressed'), 'false');
+  assert.equal(await name.count(), 0);
+
+  // A press in the water does the same. The canvas shows a pointer over a specimen.
+  const canvas = page.locator('.deep-canvas');
+  const spotSpecimen = () => canvas.evaluate(element => {
+    for (let y = 60; y < innerHeight - 20; y += 12) {
+      for (let x = 240; x < innerWidth - 20; x += 12) {
+        element.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: x, clientY: y }));
+        if (element.style.cursor === 'pointer' && document.elementFromPoint(x, y) === element) return { x: x + 6, y: y + 6 };
+      }
+    }
+    return null;
+  });
+  // Specimens keep moving, and on a busy processor one may be gone before the press: then look again.
+  for (let attempt = 0; attempt < 8 && !await page.locator('.deep-specimens button[aria-pressed="true"]').count(); attempt++) {
+    const spot = await spotSpecimen();
+    if (spot) await page.mouse.click(spot.x, spot.y);
+  }
+  await page.locator('.deep-specimens button[aria-pressed="true"]').waitFor({ state: 'attached' });
+  assert.equal(await dialog.isVisible(), false);
+  assert.equal(await page.locator('#tank-controls #tank-owner-title').innerText(), 'My Aquadex');
+  assert.deepEqual(faults, []);
+  assert.deepEqual(apiRequests, []);
+
+  // Its name opens its photos, with the way to its own page.
+  const label = page.locator('.deep-name:enabled');
+  await label.click({ force: true });
+  await dialog.getByRole('link', { name: '표본 상세 페이지 보기' }).waitFor();
+  assert.equal(await dialog.getByRole('heading').innerText(), await label.textContent());
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+
+  // The name goes when the pointer leaves the specimen, and comes back with it.
+  await page.mouse.move(4, 300);
+  await label.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => {
+    const water = document.querySelector('.deep-canvas');
+    const name = document.querySelector('.deep-name');
+    for (let y = 60; y < innerHeight && name.hidden; y += 12) {
+      for (let x = 60; x < innerWidth && name.hidden; x += 12) {
+        water.dispatchEvent(new PointerEvent('pointermove', { pointerId: 1, pointerType: 'mouse', clientX: x, clientY: y }));
+      }
+    }
+    return !name.hidden;
+  });
+
+  // A press in the water beside it goes back to the whole tank.
+  await canvas.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    element.dispatchEvent(new MouseEvent('click', { clientX: box.left + 4, clientY: box.bottom - 4 }));
+  });
+  await page.waitForFunction(() => !document.querySelector('.deep-specimens button[aria-pressed="true"]'));
+  assert.equal(await label.count(), 0);
+});
+
+test('without a graphics processor the pixel tank stands in', { timeout: 60_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const { page } = await openPage(t);
+  await page.goto(origin + '/?preview=aquarium');
+  await page.locator('#tank-freshwater').waitFor();
+  assert.equal(await page.locator('.deep-tank').count(), 0);
+});
+
+test('while the 3D tank loads, its whole place is a skeleton with no words in sight', { timeout: 120_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const { page } = await openPage(t);
+  const bundle = Promise.withResolvers();
+  await page.route('**/three.min.js', async route => {
+    await bundle.promise;
+    await route.continue();
+  });
+  await page.goto(origin + '/?preview=aquarium&look=3d', { waitUntil: 'commit' });
+  const tank = page.locator('#tank-view');
+  await tank.waitFor();
+  const sweep = () => tank.evaluate(element => getComputedStyle(element).animationName);
+  assert.equal(await sweep(), 'tank-loading-sweep');
+  const box = await tank.boundingBox();
+  assert.deepEqual([box.width, box.height], [720, 440]);
+  bundle.resolve();
+  await ready(page, 'freshwater');
+  assert.equal(await sweep(), 'none');
+});
+
+test('when the 3D tank cannot be loaded, the pixel tank shows the specimens instead', { timeout: 60_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const { page } = await openPage(t);
+  await page.route('**/three.min.js', route => route.abort());
+  await page.goto(origin + '/?preview=aquarium&look=3d&tank=marine');
+  await page.locator('#tank-marine .creature-link').first().waitFor();
+  assert.equal(await page.locator('body').evaluate(body => body.classList.contains('tank-deep')), false);
+});
+
+test('a cutout that cannot be read leaves the others in the 3D tank, and an empty tank opens', { timeout: 240_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const { page } = await openPage(t);
+  const specimen = (id, sprite) => ({ id, revision: id, sprite, photoCount: 0, details: { name: id, scientific: '' } });
+  await page.route(origin + '/api/viewer', route => route.fulfill({ json: { researcher: {}, stock: {
+    freshwater: [specimen('good', '/assets/specimens/japonica.png'), specimen('broken', 'data:image/png;base64,AAAA')], brackish: [], marine: [],
+  } } }));
+  await page.goto(origin + '/?look=3d' + viewerHash);
+  await ready(page, 'freshwater');
+  assert.equal(await page.locator('.deep-tank').getAttribute('data-creatures'), '1');
+  await page.locator('button[data-tank="marine"]').click();
+  await ready(page, 'marine');
+  assert.equal(await page.locator('.deep-tank').getAttribute('data-creatures'), '0');
+});
