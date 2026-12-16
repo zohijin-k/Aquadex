@@ -5,7 +5,7 @@ import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=cccb1128fd6e';
 import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=55ef54b8d6d4';
-import { makeCreature } from './tank3d-creature.js?v=205ea39f8944';
+import { makeCreature } from './tank3d-creature.js?v=0f93c515b194';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
@@ -122,7 +122,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       const swimmer = swims(record);
       try {
         const source = await faceLeft(record.sprite, swimmer ? record.headDirection : null);
-        const creature = await makeCreature(source, { swimmer, crisp: !photoModes.includes(record.spriteMode) });
+        const creature = await makeCreature(source, { swimmer, headKnown: ['left', 'right', 'top', 'bottom'].includes(record.headDirection), crisp: !photoModes.includes(record.spriteMode) });
         return placeCreature(record, creature, swimmer, index, records.length);
       } catch {
         return null;
@@ -141,22 +141,29 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
   function placeCreature(record, creature, swimmer, index, count) {
     // As in the flat tank, a specimen is as wide as its set size says unless it is so tall that its height decides.
     const set = normalizeDisplaySize(record.displaySize) / 100;
-    const aspect = creature.across / creature.up;
-    const wide = Math.min(1.62, 1.3 * aspect) * set;
-    const scale = wide / creature.across;
+    const { aspect } = creature;
+    // The longer side of a body is one unit long, whichever way it was turned since.
+    const scale = Math.min(1.62, 1.3 * aspect) * set / Math.min(1, aspect);
+    const wide = creature.across * scale;
     const body = new THREE.Group();
     const tilt = new THREE.Group();
     const heading = new THREE.Group();
     body.add(tilt);
     tilt.add(heading);
-    heading.add(creature.mesh);
+    const pose = new THREE.Group();
+    heading.add(pose);
+    pose.add(creature.mesh);
     creature.mesh.scale.setScalar(scale);
-    if (swimmer) tilt.rotation.x = -.24;
+    // From above: laid level with its back up, then tipped toward the glass so that the back shows.
+    if (creature.above) {
+      creature.mesh.rotation.x = -Math.PI / 2;
+      tilt.rotation.x = .6;
+    } else if (swimmer) tilt.rotation.x = -.24;
     const share = (index + .5) / count * 2 - 1;
     const entry = {
-      ...creature, record, swimmer, body, tilt, heading, scale,
+      ...creature, record, swimmer, body, tilt, heading, pose, scale,
       radius: wide * (swimmer ? .42 : .46),
-      tall: creature.up * scale * (swimmer ? .5 : .45),
+      tall: creature.up * scale * (creature.above ? .3 : swimmer ? .5 : .45),
       place: body.position,
       velocity: new THREE.Vector3(),
       goal: new THREE.Vector3(),
@@ -315,16 +322,16 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       const climb = clamp(Math.atan2(velocity.y, Math.hypot(velocity.x, velocity.z) + .25), -.5, .5);
       creature.pitch = approach(creature.pitch, climb * .55, 3, delta);
       // The head is toward -x, so nose up is a turn the other way about z.
-      creature.mesh.rotation.z = -creature.pitch + Math.sin(shared.uTime.value * .9 + uniforms.uSeed.value) * .025
+      creature.pose.rotation.z = -creature.pitch + Math.sin(shared.uTime.value * .9 + uniforms.uSeed.value) * .025
         - (creature.eating ? -.18 + Math.sin(creature.eating * 19) * .08 : 0);
-      creature.mesh.position.y = Math.sin(shared.uTime.value * .8 + uniforms.uSeed.value * 2) * .035;
+      creature.pose.position.y = Math.sin(shared.uTime.value * .8 + uniforms.uSeed.value * 2) * .035;
     } else {
       const ahead = .22;
       place.y = floor;
       creature.tilt.rotation.z = approach(creature.tilt.rotation.z, Math.atan2(groundHeight(place.x + ahead, place.z) - groundHeight(place.x - ahead, place.z), ahead * 2), 5, delta);
       const sidle = clamp(Math.atan2(velocity.z, Math.abs(velocity.x) + .3) * -Math.sign(velocity.x || 1), -.5, .5);
       if (speed > .05) creature.yaw = approach(creature.yaw, sidle, 1.6, delta);
-      creature.mesh.position.y = creature.eating ? Math.abs(Math.sin(creature.eating * 11)) * -.02 : 0;
+      creature.pose.position.y = creature.eating ? Math.abs(Math.sin(creature.eating * 11)) * -.02 : 0;
     }
     creature.heading.rotation.y = creature.yaw;
     uniforms.uBeat.value = creature.beat;
@@ -796,7 +803,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     const shown = named();
     if (shown) {
       const at = onScreen(shown, shown.tall * 1.25);
-      nameTag.style.transform = `translate(${clamp(at.x, nameReach, width - nameReach).toFixed(1)}px, ${Math.max(60, at.y).toFixed(1)}px) translate(-50%, -100%)`;
+      nameTag.style.transform = `translate(${clamp(at.x, nameReach, width - nameReach).toFixed(1)}px, ${Math.max(small ? 60 : 124, at.y).toFixed(1)}px) translate(-50%, -100%)`;
     }
     renderer.render(scene, camera);
     cost = performance.now() - began;
