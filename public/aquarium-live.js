@@ -64,6 +64,7 @@ export function mountAquarium(aquarium, { isActive = () => true, specimenReturn,
     const name = document.createElement('span');
     name.className = 'creature-tag-name';
     name.textContent = specimenName(record);
+    name.classList.toggle('scientific-title', name.textContent === record.details?.scientific);
     tag.append(name);
 
     const scientific = record.details?.scientific || speciesCatalog[record.species]?.scientific;

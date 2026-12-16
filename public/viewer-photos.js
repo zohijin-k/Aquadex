@@ -78,6 +78,7 @@ export function mountSpecimenPhotos(token, parent, { example = false } = {}) {
     const { scientific = '', name = '' } = record.details;
     const title = name || scientific || '등록 개체';
     heading.textContent = title;
+    heading.classList.toggle('scientific-title', title === scientific);
     subtitle.textContent = scientific === title ? '' : scientific;
     detailLink.href = specimenHref(record, tank);
     const reference = example ? speciesCatalog[record.species].specimenPhoto : null;
