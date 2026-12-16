@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="lab.css?v=6a9ef4f44a4f">
   <link rel="stylesheet" href="specimen.css?v=7771c864d1bc">
   <link rel="stylesheet" href="deep.css?v=65368a8c768e">
-  <link rel="stylesheet" href="deep-pages.css?v=204cb14c5e63">
-  <script type="module" src="specimen.js?v=bfc8b23029ff"></script>
+  <link rel="stylesheet" href="deep-pages.css?v=f7202aadfd22">
+  <script type="module" src="specimen.js?v=4b96ca6e90e9"></script>
 </head>
 <body class="lab-page specimen-page deep-page">
   <header class="specimen-bar">
@@ -44,6 +44,10 @@
       <div class="specimen-columns" id="specimen-display">
         <div id="detail-stage" class="specimen-stage">
           <img id="specimen-dots" class="specimen-dot" alt="">
+          <div id="stage-backdrop" class="stage-backdrop" role="group" aria-label="이미지 배경">
+            <button type="button" data-backdrop="scene" aria-pressed="true">배경 있음</button>
+            <button type="button" data-backdrop="plain" aria-pressed="false">배경 없음</button>
+          </div>
         </div>
         <div class="specimen-facts">
           <header class="specimen-heading">

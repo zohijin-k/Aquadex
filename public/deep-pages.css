@@ -90,6 +90,15 @@ html:has(.deep-page) { background: #07303f; }
 
 /* Specimens, each before its own water */
 .deep-page :is(.specimen-stage, .registration-preview) { overflow: hidden; border: 1px solid var(--glass-line); border-radius: 26px; background: #0d6f96 var(--scene) center / cover border-box; box-shadow: var(--glass-shade); }
+/* The cutout alone, on a pale ground that its dark outline stands out from. */
+.deep-page .specimen-stage[data-backdrop="plain"] { background: #edf4f5; }
+.deep-page .specimen-stage[data-backdrop="plain"] .specimen-dot { filter: none; }
+/* Room for the buttons under the tallest of them. */
+.deep-page #detail-stage .specimen-dot { inset: 0 0 62px; height: min(100% - 84px, var(--sprite-extent, 68%)); }
+.deep-page .stage-backdrop { position: absolute; bottom: 16px; left: 50%; z-index: 1; display: flex; padding: 3px; border: 1px solid var(--glass-line); border-radius: 999px; background: #0c3442d9; box-shadow: var(--glass-shade); translate: -50%; }
+.deep-page .stage-backdrop button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: #dcebed; font: inherit; font-size: .9rem; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.deep-page .stage-backdrop button:hover { background: #ffffff1f; }
+.deep-page .stage-backdrop button[aria-pressed="true"] { background: #f4fbfb; color: #12333d; }
 .deep-page .sprite-stage { background: #0d6f96 var(--scene) center / cover border-box; }
 .deep-page :is(.specimen-dot, .registration-image img, .sprite-stage canvas) { filter: drop-shadow(0 14px 12px #031d2873); }
 

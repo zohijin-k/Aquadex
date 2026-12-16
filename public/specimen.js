@@ -20,6 +20,7 @@ const home = get('specimen-home');
 const catalogLink = get('specimen-lab');
 const feedback = get('specimen-status');
 const galleryLimit = 3;
+const backdropKey = 'aquadex-specimen-backdrop';
 const ranks = ['계', '문', '강', '목', '아목', '하목', '상과', '과', '속', '종', '아종'];
 const italicRanks = new Set(['속', '종', '아종']);
 const rankPrefix = new RegExp('^\\s*(' + ranks.join('|') + ')\\s*[:：]\\s*');
@@ -78,6 +79,23 @@ showSpecimen().catch(() => {
   doneLoading();
   get('unknown-specimen').hidden = false;
 });
+
+// The cutout in its habitat, or alone. The choice holds for the next specimen as well.
+function setBackdrop(backdrop) {
+  get('detail-stage').dataset.backdrop = backdrop;
+  for (const button of get('stage-backdrop').children) {
+    button.setAttribute('aria-pressed', String(button.dataset.backdrop === backdrop));
+  }
+}
+get('stage-backdrop').addEventListener('click', event => {
+  const { backdrop } = event.target.dataset;
+  if (!backdrop) return;
+  setBackdrop(backdrop);
+  try { localStorage.setItem(backdropKey, backdrop); } catch { /* Storage may be turned off. */ }
+});
+try {
+  if (localStorage.getItem(backdropKey) === 'plain') setBackdrop('plain');
+} catch { /* As above. */ }
 
 function doneLoading() {
   get('specimen-loading')?.remove();
