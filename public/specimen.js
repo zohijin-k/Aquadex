@@ -3,7 +3,7 @@ import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, 
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=6577a647c76d';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
-import { readViewerPhoto } from './viewer-photos.js?v=6cb8bc41cde7';
+import { readViewerPhoto } from './viewer-photos.js?v=9b93ffd9dbc7';
 import { markBusy, nextPaint } from './stage-busy.js?v=c246cfde5515';
 import { segmentPhoto } from './segment-photo.js?v=13fc8423beb8';
 

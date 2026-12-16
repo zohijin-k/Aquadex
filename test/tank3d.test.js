@@ -189,3 +189,24 @@ test('a cutout that cannot be read leaves the others in the 3D tank, and an empt
   await ready(page, 'marine');
   assert.equal(await page.locator('.deep-tank').getAttribute('data-creatures'), '0');
 });
+
+test('a specimen with only a scientific name shows it in italics on its name, its photos and its card', { timeout: 240_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const { page } = await openPage(t);
+  const details = { name: '', scientific: 'Geothelphusa dehaani', taxonomy: [] };
+  await page.route(origin + '/api/viewer', route => route.fulfill({ json: { researcher: {}, stock: {
+    freshwater: [{ id: '0', revision: 'one', sprite: '/assets/specimens/dehaani.png', photoCount: 1, details }], brackish: [], marine: [],
+  } } }));
+  const style = locator => locator.evaluate(node => [node.textContent, getComputedStyle(node).fontStyle]);
+  await page.goto(origin + '/?look=3d' + viewerHash);
+  await ready(page, 'freshwater');
+  await page.locator('.deep-specimens button').evaluate(button => button.click());
+  const label = page.locator('.deep-name:enabled');
+  await label.waitFor();
+  assert.equal(await label.locator('span').textContent(), '');
+  assert.deepEqual(await style(label.locator('i')), [details.scientific, 'italic']);
+  await label.click({ force: true });
+  assert.deepEqual(await style(page.locator('#viewer-photo-dialog h2')), [details.scientific, 'italic']);
+  await page.goto(origin + '/lab.html' + viewerHash);
+  assert.deepEqual(await style(page.locator('.catalog-specimen h3').first()), [details.scientific, 'italic']);
+});

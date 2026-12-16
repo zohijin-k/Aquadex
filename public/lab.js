@@ -1,9 +1,9 @@
-import { mountAquarium, swims } from './aquarium-live.js?v=3875c61b9e05';
+import { mountAquarium, swims } from './aquarium-live.js?v=51cc6e2c95fc';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=6577a647c76d';
 import { previewSpecimenHref, previewStock } from './specimen-preview.js?v=f36e95130db3';
-import { viewerSpecimenHref } from './viewer-photos.js?v=6cb8bc41cde7';
+import { viewerSpecimenHref } from './viewer-photos.js?v=9b93ffd9dbc7';
 
 const params = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
@@ -69,7 +69,7 @@ async function openDeepOverview() {
   if (overviewLook !== 'deep' || deepTanks || !compare.open || !overviewInView || !overviewStock) return;
   deepTanks = [];
   try {
-    const { mountDeepTank } = await import('./tank3d.js?v=5f8235dbe222');
+    const { mountDeepTank } = await import('./tank3d.js?v=271ee9bf3b02');
     for (const { key, scene } of overview.tanks) {
       const tank = mountDeepTank(scene, {
         names: tankNames,
@@ -157,6 +157,7 @@ function specimenCard({ tank, record, commonName, scientific }, highlight) {
   if (commonName && highlight) appendHighlightedName(title, name, highlight);
   else title.textContent = name;
   title.title = name;
+  title.classList.toggle('scientific-title', name === scientific);
   const subtitle = card.querySelector('.scientific');
   subtitle.textContent = scientific;
   subtitle.title = scientific;

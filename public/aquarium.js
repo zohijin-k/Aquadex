@@ -1,11 +1,11 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=6577a647c76d';
-import { mountAquarium, swims } from './aquarium-live.js?v=3875c61b9e05';
+import { mountAquarium, swims } from './aquarium-live.js?v=51cc6e2c95fc';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=966098268f97';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { tankNames } from './specimen-catalog.js?v=8fa279daabf8';
-import { mountSpecimenPhotos } from './viewer-photos.js?v=6cb8bc41cde7';
+import { mountSpecimenPhotos } from './viewer-photos.js?v=9b93ffd9dbc7';
 
 const aquarium = document.querySelector('.aquarium');
 const tankView = document.getElementById('tank-view');
@@ -184,7 +184,7 @@ function applyLook() {
 
 async function mountDeep() {
   if (!deep) {
-    const { mountDeepTank } = await import('./tank3d.js?v=5f8235dbe222');
+    const { mountDeepTank } = await import('./tank3d.js?v=271ee9bf3b02');
     if (look !== 'deep') return;
     deep ??= mountDeepTank(tankView, {
       names: tankNames,

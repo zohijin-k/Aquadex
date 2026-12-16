@@ -612,8 +612,10 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     nameTag.hidden = !shown;
     if (!shown) return;
     const name = specimenName(shown.record);
-    commonName.textContent = name;
-    scientificName.textContent = specimenScientific(shown.record);
+    // Without a common name the scientific one stands alone, still written as one.
+    const alone = name === shown.record.details?.scientific;
+    commonName.textContent = alone ? '' : name;
+    scientificName.textContent = alone ? name : specimenScientific(shown.record);
     if (shown !== chosen) {
       nameTag.disabled = true;
       nameTag.setAttribute('aria-hidden', 'true');

@@ -355,6 +355,8 @@ button.primary:hover:not(:disabled) { background: var(--hover); }
   overflow-wrap: anywhere;
 }
 .creature-tag-name { display: block; font-weight: 730; }
+/* A scientific name standing where the common name would. */
+:is(.creature-tag-name, .viewer-photo-dialog h2, .card h3).scientific-title { font-style: italic; font-weight: 500; }
 .creature-tag-scientific {
   display: block;
   margin-top: 2px;
