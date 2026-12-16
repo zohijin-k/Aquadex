@@ -69,7 +69,7 @@ try {
     await page.close();
   }
   {
-    const page = await browser.newPage({ viewport: { width: 1120, height: 850 } });
+    const page = await browser.newPage({ viewport: { width: 1160, height: 826 } });
     await page.goto(origin + '/lab.html?preview=catalog');
     await settle(page);
     await page.screenshot({ path: `${out}/catalog.jpg`, quality: 90 });
@@ -109,7 +109,10 @@ try {
     await page.locator('#pixel-size').selectOption('128');
     await settle(page);
     await page.screenshot({ path: `${out}/specimen-conversion.jpg`, quality: 90 });
-    // The same photo with only its background removed.
+    // The same photo as an illustration, and with only its background removed.
+    await page.locator('#pixel-size').selectOption('illustration');
+    await settle(page);
+    await page.screenshot({ path: `${out}/specimen-illustration.jpg`, quality: 90 });
     await page.locator('#pixel-size').selectOption('0');
     await settle(page);
     await page.screenshot({ path: `${out}/specimen-cutout-only.jpg`, quality: 90 });
