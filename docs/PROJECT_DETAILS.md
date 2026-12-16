@@ -10,7 +10,7 @@
 
 표본을 직접 채집하는 실제 사용자가 수조와 표본 기록을 관리하고 있습니다. **현재 운영 수조에는 사용자가 직접 채집한 담수 표본만 등록되어 있으며, 기수와 해수에는 실제 등록 표본이 없습니다.**
 
-- **[실제 운영 수조 관람 (담수)](https://aquadex-three.vercel.app/?tank=freshwater#view=5b5a5a5935b192835495d29a45f1cb06)** — 실제 등록 자료를 읽기 전용으로 볼 수 있습니다.
+- **[실제 운영 수조 관람](https://aquadex-three.vercel.app/?tank=freshwater#view=5b5a5a5935b192835495d29a45f1cb06)** — 실제 등록 자료를 읽기 전용으로 볼 수 있습니다.
 - **[예시 수조 체험](https://aquadex-three.vercel.app/?preview=aquarium)** — 공개 예시 표본으로 담수·기수·해수 수조와 도감을 둘러볼 수 있습니다.
 
 ## 수조 둘러보기
