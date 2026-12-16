@@ -146,11 +146,25 @@ function girths(depth, w, h) {
   return girth;
 }
 
-// The body is one unit long along its wider side, centred, with the head toward -x for a swimmer. `round`
-// gives it the section of a barrel, that many times as deep as it is wide, as a shrimp has.
-export function shapeFromCutout({ pixels, width, height }, round = 0) {
+// The largest value up to three cells before or after each one, in steps of `along` cells.
+function widest(field, w, h, along) {
+  const next = Float64Array.from(field);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const at = along === 1 ? x : y;
+      const limit = along === 1 ? w : h;
+      for (let d = -3; d <= 3; d++) if (at + d >= 0 && at + d < limit) next[y * w + x] = Math.max(next[y * w + x], field[y * w + x + d * along]);
+    }
+  }
+  return next;
+}
+
+// The body is one unit long along its wider side, centred, with the head toward -x for a swimmer. Every
+// part of it is round in section, the body itself `round` times as deep as it is wide: a shrimp is a
+// barrel, a crab a low dome. `fan` flattens the far end, where a swimmer has its tail fan.
+export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = false } = {}) {
   const long = Math.max(width, height);
-  const step = Math.max(1, long / (round ? 300 : 200));
+  const step = Math.max(1, long / 300);
   const w = Math.ceil(width / step) + 2;
   const h = Math.ceil(height / step) + 2;
   const inside = new Uint8Array(w * h);
@@ -183,21 +197,21 @@ export function shapeFromCutout({ pixels, width, height }, round = 0) {
   cx = mass ? cx / mass : w / 2;
   cy = mass ? cy / mass : h / 2;
 
-  // Round in section: a leg as thick as it is wide, the body a shallower dome.
-  const girth = round && girths(depth, w, h);
+  const girth = girths(depth, w, h);
   const raised = blurred(depth.map((value, i) => {
-    if (round) {
-      // The tail fan is flat.
-      const fan = 1 - .6 * smooth(.86, .95, (i % w) / w);
-      return Math.sqrt(Math.max(0, girth[i] ** 2 - (girth[i] - value) ** 2)) * round * fan;
-    }
-    const t = value / thickest;
-    return thickest * (t < .3 ? t * 1.15 : .345 + .42 * Math.sin(Math.min(1, (t - .3) / .7) * Math.PI / 2));
+    const deep = 1 + (round - 1) * smooth(.35, .7, girth[i] / thickest);
+    const flat = fan ? 1 - .6 * smooth(.86, .95, (i % w) / w) : 1;
+    return Math.sqrt(Math.max(0, girth[i] ** 2 - (girth[i] - value) ** 2)) * deep * flat;
   }), w, h, 1, 2);
   // Drawings have a dark line around them, which on a round body would be a band along its side. There the
   // colour is taken from within the line instead.
-  const ink = 2.6;
-  const { nearest: within } = distances(Uint8Array.from(depth, value => (value > ink ? 1 : 0)), w, h);
+  const ink = 6;
+  // No large disc reaches into the notches of a rough outline, so a cell counts as part of the thickest
+  // thing within a few cells of it.
+  const part = widest(widest(girth, w, h, 1), w, h, w);
+  const { nearest: within } = distances(Uint8Array.from(depth, (value, i) => (value > Math.max(1, Math.min(ink, part[i] * .58)) ? 1 : 0)), w, h);
+  const { nearest: closest } = distances(inside, w, h);
+  const { nearest: opaque } = distances(Uint8Array.from(depth, value => (value > 2.2 ? 1 : 0)), w, h);
   // Measured past the outline as well, so the edge of a leg moves with the leg.
   const limbs = limb.map(value => Math.min(1, value / longest));
 
@@ -216,11 +230,22 @@ export function shapeFromCutout({ pixels, width, height }, round = 0) {
   const vertex = (column, row) => {
     const key = row * (columns + 1) + column;
     if (ids.has(key)) return ids.get(key);
-    const x = column * cells;
-    const y = row * cells;
+    let x = column * cells;
+    let y = row * cells;
     const id = positions.length / 3;
     ids.set(key, id);
     const z = sample(inside, x, y) ? sample(raised, x, y) : 0;
+    // Around a thick part the two faces meet on the outline itself: cut out of its steep side by the
+    // picture instead, the edge would be a row of teeth. A thin feeler would vanish that way.
+    const edge = closest[y * w + x];
+    const thick = part[edge] > 4;
+    if (!z && thick) {
+      x = edge % w;
+      y = Math.floor(edge / w);
+    }
+    // There the picture's soft edge must not cut into it either, so whether it is solid is read further in.
+    const firm = opaque[y * w + x];
+    const [solidX, solidY] = thick && Math.hypot(firm % w - x, Math.floor(firm / w) - y) < 5 ? [firm % w, Math.floor(firm / w)] : [x, y];
     const slopeX = (sample(raised, x + 2, y) - sample(raised, x - 2, y)) / 4;
     const slopeY = (sample(raised, x, y + 2) - sample(raised, x, y - 2)) / 4;
     const scale = 1 / Math.hypot(slopeX, slopeY, 1);
@@ -228,15 +253,13 @@ export function shapeFromCutout({ pixels, width, height }, round = 0) {
     const angle = Math.atan2(cy - y, x - cx);
     let skinX = x;
     let skinY = y;
-    if (round) {
-      const at = within[y * w + x];
-      const inner = { x: at % w, y: Math.floor(at / w) };
-      if (girth[at] > ink * 1.6 && Math.hypot(inner.x - x, inner.y - y) < ink * 2) ({ x: skinX, y: skinY } = inner);
-    }
+    const at = within[y * w + x];
+    const inner = { x: at % w, y: Math.floor(at / w) };
+    if (part[y * w + x] > 4 && Math.hypot(inner.x - x, inner.y - y) < ink * 2) ({ x: skinX, y: skinY } = inner);
     for (const side of [1, -1]) {
       positions.push((x - w / 2) * unit, (h / 2 - y) * unit, side * z * unit);
       normals.push(-slopeX * scale, slopeY * scale, side * scale);
-      uvs.push((x - .5) * step / width, (y - .5) * step / height);
+      uvs.push((solidX - .5) * step / width, (solidY - .5) * step / height);
       skins.push((skinX - .5) * step / width, (skinY - .5) * step / height);
       traits.push(reach, angle, x / w, side);
     }
@@ -292,6 +315,7 @@ const motionHead = /* glsl */`
 const lean = .62;
 const walkerGlsl = /* glsl */`
   {
+    vSkin = skin;
     float limb = trait.x;
     float phase = uBeat + trait.y * 3. + uSeed;
     vec2 flatPlace = position.xy - uCore;
@@ -384,6 +408,9 @@ function level(picture, headKnown, crisp) {
   return { picture: readPixels(to), above: true };
 }
 
+// A crayfish has a long body, a crab a broad one.
+const slender = ({ pixels, width, height }) => readPose((x, y) => pixels[(y * width + x) * 4 + 3] >= solid, width, height).long > 3.4;
+
 // Draws one specimen. `swimmer` chooses how it moves, `crisp` keeps a pixel drawing's pixels.
 export async function makeCreature(source, { swimmer, crisp, headKnown = false }) {
   const image = new Image();
@@ -391,7 +418,7 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
   await image.decode();
   const original = readPixels(image);
   const { picture, above } = swimmer ? level(original, headKnown, crisp) : { picture: original, above: false };
-  const shape = shapeFromCutout(picture, swimmer ? (above ? 1 : .86) : 0);
+  const shape = shapeFromCutout(picture, swimmer ? { round: above ? 1 : .86, fan: true } : { round: slender(picture) ? 1 : .78 });
   const map = cutoutTexture(picture, crisp);
   const uniforms = {
     uBeat: { value: 0 }, uGo: { value: 0 }, uSeed: { value: Math.random() * 6.283 }, uCore: { value: shape.core },
@@ -399,19 +426,19 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
   };
   const look = { head: motionHead.replace('uniform float uTime;', ''), vertex: above ? aboveGlsl : swimmer ? swimmerGlsl : walkerGlsl, normal: swimmer ? '' : walkerNormal };
   const material = underwater(new THREE.MeshStandardMaterial({
-    map, alphaTest: .42, alphaToCoverage: true, roughness: swimmer ? .4 : .58, metalness: 0,
+    map, alphaTest: .42, alphaToCoverage: true, roughness: .4, metalness: 0,
     ...(swimmer && { side: THREE.DoubleSide }),
   }), {
     ...look, uniforms, nearness: .5,
     fragmentHead: 'uniform float uChosen; uniform float uThere; varying vec2 vSkin;',
     // In the way of the view, it thins out pixel by pixel, which needs no sorting as see-through skin would.
-    albedo: (swimmer ? 'diffuseColor.rgb = texture2D(map, vSkin).rgb;\n' : '') + 'if (uThere < .99 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > uThere) discard;',
+    albedo: 'diffuseColor.rgb = texture2D(map, vSkin).rgb;\nif (uThere < .99 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > uThere) discard;',
     // Photographs are already lit; a little of their own light keeps the colours a specimen is known by.
-    // On a swimmer less of it, and less still underneath, so that light and shade show how round it is.
-    glow: `outgoingLight *= ${swimmer ? 'mix(.62, 1.08, smoothstep(-.7, .6, facing.y))' : '1.'};
-      outgoingLight += diffuseColor.rgb * ${swimmer ? 'mix(.06, .24, smoothstep(-.8, .5, facing.y))' : '.3'};
+    // There is less of it underneath, so that light and shade show how round a body is.
+    glow: `outgoingLight *= mix(.62, 1.08, smoothstep(-.7, .6, facing.y));
+      outgoingLight += diffuseColor.rgb * mix(.06, .24, smoothstep(-.8, .5, facing.y));
       float rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5);
-      outgoingLight += uTop * rim * (.12 + uChosen * .4);`,
+      outgoingLight += uTop * rim * (.12 + uChosen * .4) * smoothstep(-.35, .25, facing.y);`,
   });
   const shadow = new THREE.MeshDepthMaterial({ map, alphaTest: .42, side: THREE.DoubleSide });
   shadow.customProgramCacheKey = () => 'creature-shadow-' + swimmer + above;
