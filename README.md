@@ -14,17 +14,27 @@
 
 *실제 운영판의 읽기 전용 공유 수조. 2026-12-16 촬영.*
 
+### 사진 변환
+
+| 도트 변환 | 일러스트 변환 |
+| :---: | :---: |
+| ![무늬발게 사진을 128px 도트로 바꾼 화면](docs/screenshots/specimen-conversion.jpg) | ![같은 무늬발게 사진을 일러스트로 바꾼 화면](docs/screenshots/specimen-illustration.jpg) |
+
 ### 개체 추가와 도감
 
-| 도트 변환 | 도감 |
+| 개체 추가 | 도감 |
 | :---: | :---: |
-| ![예시 무늬발게 도트 변환](docs/screenshots/specimen-conversion.jpg) | ![예시 표본 도감](docs/screenshots/catalog.jpg) |
+| ![무늬발게의 표본 정보를 적어 해수 수조에 넣는 화면](docs/screenshots/specimen-registration.jpg) | ![서식지별 표본 카드가 보이는 예시 표본 도감](docs/screenshots/catalog.jpg) |
 
-![도트 없음 모드 — 원본 사진과 배경 제거 결과 비교](docs/screenshots/specimen-cutout-only.jpg)
+### 서식 환경별 수조
 
-*배경 제거 예시: [국립해양생물자원관 MABIK CR00247501](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000008130), [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do). 공개 예시 사진으로 변환했으며 실제 운영 수조에 등록하지 않았습니다.*
+| 담수 | 기수 | 해수 |
+| :---: | :---: | :---: |
+| ![예시 담수 수조](docs/screenshots/freshwater.jpg) | ![예시 기수 수조](docs/screenshots/brackish.jpg) | ![예시 해수 수조](docs/screenshots/marine.jpg) |
 
-[예시 수조 3종과 편집·공유 화면 더 보기](docs/PROJECT_DETAILS.md#실행-화면) · [3D로 바뀌기 전의 도트 수조 (Phase 1)](docs/PHASE1.md)
+*변환·개체 추가·도감·수조 사진은 공개 예시 표본으로 찍은 기능 시연 화면입니다. 무늬발게 사진: [국립해양생물자원관 MABIK CR00247501](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000008130), [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do), 배경 제거 및 변환.*
+
+[배경 제거와 편집·공유 화면 더 보기](docs/PROJECT_DETAILS.md#실행-화면) · [3D로 바뀌기 전의 도트 수조 (Phase 1)](docs/PHASE1.md)
 
 ## 핵심 기능
 
