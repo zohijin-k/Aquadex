@@ -1012,7 +1012,7 @@ test('logged-out demo animates distinct specimens across all three tanks without
   const profileBox = await profile.boundingBox();
   assert.ok(profileBox.x >= 0 && profileBox.x + profileBox.width <= 320);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
-  assert.equal(await profile.locator('.researcher-avatar img').getAttribute('src'), 'assets/researcher-lab-goggles.png');
+  assert.equal(await profile.locator('.researcher-avatar img').getAttribute('src'), 'assets/researcher-diver-helmet.png');
   assert.equal(await profile.locator('[data-researcher-affiliation]').isVisible(), false);
   assert.equal(await profile.locator('.researcher-contacts').isVisible(), false);
   await profile.getByRole('button', { name: '연구자 정보 닫기' }).click();

@@ -1,4 +1,5 @@
-import { mountAquarium } from './aquarium-live.js?v=71168d870a7b';
+import { mountAquarium, swims } from './aquarium-live.js?v=d583418f93d8';
+import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=6577a647c76d';
 import { previewSpecimenHref, previewStock } from './specimen-preview.js?v=f36e95130db3';
@@ -41,18 +42,71 @@ compare.open = location.hash === '#compare';
 const overviewStatus = document.getElementById('overview-status');
 const overviewScene = compare.querySelector('.tank-overview');
 let overviewInView = false;
+// The three tanks side by side are drawn in 3D where that can be done, and flat anywhere else.
+let overviewLook = chooseLook(params.get('look'));
+let overviewStock;
+let deepTanks;
 const overview = mountAquarium(overviewScene, {
-  isActive: () => compare.open && overviewInView,
+  isActive: () => overviewLook === 'pixel' && compare.open && overviewInView,
   specimenReturn: 'overview',
   readOnly: isViewer || isPreview,
   specimenHref: isPreview ? (record, tank) => previewSpecimenHref(record, tank, 'overview')
     : isViewer ? catalogSpecimenHref : undefined,
 });
+overviewScene.classList.toggle('overview-deep', overviewLook === 'deep');
 new IntersectionObserver(([entry]) => {
   overviewInView = entry.isIntersecting;
   overview.refresh();
+  openDeepOverview();
 }).observe(overviewScene);
-compare.addEventListener('toggle', () => overview.refresh());
+compare.addEventListener('toggle', () => {
+  overview.refresh();
+  openDeepOverview();
+});
+
+// Nothing of the 3D tanks is loaded before they are first looked at, and each draws only while in view.
+async function openDeepOverview() {
+  if (overviewLook !== 'deep' || deepTanks || !compare.open || !overviewInView || !overviewStock) return;
+  deepTanks = [];
+  try {
+    const { mountDeepTank } = await import('./tank3d.js?v=a2077a5d5593');
+    for (const { key, scene } of overview.tanks) {
+      const tank = mountDeepTank(scene, {
+        names: tankNames,
+        small: true,
+        modest: drawsInSoftware(),
+        specimenName: overview.specimenName,
+        swims,
+        specimenHref: overviewSpecimenHref,
+      });
+      deepTanks.push(tank);
+      tank.root.addEventListener('deeptanklost', () => flattenOverview());
+      new IntersectionObserver(([entry]) => tank.pause(!entry.isIntersecting)).observe(scene);
+      tank.setStock(overviewStock);
+      await tank.show(key);
+    }
+  } catch (error) {
+    flattenOverview(error);
+  }
+}
+
+function flattenOverview(error) {
+  if (error) console.warn('The 3D tanks could not be shown.', error);
+  overviewLook = 'pixel';
+  for (const tank of deepTanks) {
+    tank.hide();
+    tank.root.remove();
+  }
+  overviewScene.classList.remove('overview-deep');
+  overview.refresh();
+}
+
+function overviewSpecimenHref(record, tank) {
+  if (isPreview) return previewSpecimenHref(record, tank, 'overview');
+  if (isViewer) return catalogSpecimenHref(record, tank);
+  return 'specimen.html?' + new URLSearchParams({ from: tank, id: record.id, return: 'overview' });
+}
+
 let stockRevision = 0;
 let catalogRecords;
 let catalogIsExample = false;
@@ -233,6 +287,9 @@ catalogClear.addEventListener('click', () => {
 function renderOverview(stock) {
   compare.hidden = false;
   overview.renderStock(stock);
+  overviewStock = stock;
+  for (const tank of deepTanks ?? []) tank.setStock(stock);
+  openDeepOverview();
   for (const tank of overview.tanks) {
     tank.scene.querySelector('.overview-empty').hidden = tank.records.length > 0;
   }

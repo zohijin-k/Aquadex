@@ -231,7 +231,8 @@
 @media (max-width: 800px) {
   .specimen-page .lab-shell { width: calc(100% - 30px); }
   .specimen-columns { grid-template-columns: 1fr; gap: 21px; }
-  .specimen-stage { max-height: 69svh; }
+  /* Safari sizes a grid item with an aspect ratio from its content, and here everything inside is out of flow. */
+  .specimen-stage { width: 100%; max-height: 69svh; }
   #edit-stage { width: 100%; }
   .specimen-detail { padding-top: 15px; }
   .specimen-heading { --title-size: 2.35rem; }

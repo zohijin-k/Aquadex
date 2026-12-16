@@ -17,7 +17,7 @@
 | `ui-feed.png`, `ui-researcher.png`, `ui-close.svg`, `ui-page-fill.svg` | 저장소 소유자가 이용 권한을 확인함 — 사용자 확인 | 2026-12-14 |
 | 교체 전 수조 배경 3장·연구자 아바타 2장·UI 아이콘(현재 트리에는 없고 이력에만 있음) | 저장소 소유자가 이용 권한을 확인함 — 사용자 확인. 이미 다시 그린 그림은 그대로 두고 되돌리지 않음 | 2026-12-14 |
 
-- 공개 동의가 확인됐지만 그 정보를 현재 코드·문서·화면 캡처에 다시 넣지는 않습니다. 예시 수조의 연구자 카드는 `예시 연구자`라는 이름만 보여 주고(`public/researcher-profile.js`), README의 마이페이지 캡처에는 지어낸 값(`예시 연구자`, `example.test` 주소)만 들어 있습니다.
+- 공개 동의가 확인됐지만 그 정보를 현재 코드·문서·화면 캡처에 다시 넣지는 않습니다. 예시 수조의 연구자 카드는 `예시 연구자`라는 이름과 내장 잠수 헬멧 그림만 보여 주고(`public/researcher-profile.js`), README의 마이페이지 캡처에는 지어낸 값(`예시 연구자`, `example.test` 주소)만 들어 있습니다.
 - `docs/logo_px.png`는 출처가 확인됐지만 삭제한 상태로 둡니다. 원래 `main`과 현재 트리의 README·문서·코드 어디에서도 이 파일 이름을 참조하지 않았고(`git grep logo_px`), 같은 바이트의 카드 아바타 사본은 원래 작업의 커밋 `02c3e19`에서 이미 지워졌기 때문입니다. 필요하면 `git show 8d92aca:docs/logo_px.png`로 되살릴 수 있습니다.
 
 ### 근거로 확인됨
@@ -31,6 +31,10 @@
 | 줄새우 사진(Wu 외 2019) | CC BY 3.0 | 출판사가 Crossref에 등록한 최종본 라이선스. 출판사 웹페이지는 자동 조회가 막혀 직접 대조하지 못함 |
 | 변환 이미지 12장 | 원본 사진의 라이선스 | 변환 커밋 `953c75d`, `2702b59` |
 | 다시 그린 수조 배경·아바타·아이콘 | 이 프로젝트의 저작물 | 생성 코드 `tools/pixel-assets/draw.mjs`와 픽셀 일치 테스트 |
+| three.js 0.187.0 | MIT | `public/assets/three-0.187.0/LICENSE`, npm `three@0.187.0`에서 `tools/three-bundle/build.mjs`로 묶음 |
+| 3D 수조의 지형·바위·수초·산호·물 | 이 프로젝트의 저작물 | 생성 코드 `public/tank3d-scenery.js`, `public/tank3d-water.js`. 외부 모델·텍스처 파일 없음 |
+| 3D 수조 화면의 아이콘·연구자 그림(`public/assets/deep-*.svg`) | 이 프로젝트의 저작물 | 코드로 직접 그린 SVG |
+| 페이지 배경(`public/assets/deep-scene-*.webp`, `deep-sea.webp`) | 이 프로젝트의 저작물 | 3D 수조를 생물 없이 찍은 화면. 생성 코드 `tools/deep-scenes.mjs` |
 | npm 의존성(`pg`, `@electric-sql/pglite`, `playwright`) | MIT · Apache-2.0 | 패키지 라이선스 |
 
 ### 사용자 확인 대기

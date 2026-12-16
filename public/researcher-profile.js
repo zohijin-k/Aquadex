@@ -3,6 +3,7 @@ import { defaultAvatarId, researcherAvatars } from './researcher-avatars.js?v=c1
 const researcherAvatar = researcherAvatars[defaultAvatarId].src;
 export const demoResearcher = {
   name: '예시 연구자',
+  avatar: 'diver-helmet',
 };
 
 export function researcherFromSettings(settings) {

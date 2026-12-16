@@ -1,0 +1,332 @@
+// Turns a specimen's cutout, the only picture there is of it, into a body with depth that can swim or
+// walk. The outline tells body from limbs: wide parts are body and swell, thin ones are legs, claws
+// and feelers, which move. Nothing is fetched beyond the cutout the flat tank already shows.
+import * as THREE from './assets/three-0.187.0/three.min.js';
+import { shared, underwater } from './tank3d-water.js?v=cccb1128fd6e';
+
+const solid = 96;
+
+// Squared distance from every cell to the nearest marked one (Felzenszwalb and Huttenlocher), and
+// which one that is.
+function distances(marked, width, height) {
+  const far = 1e12;
+  const field = Float64Array.from(marked, value => (value ? 0 : far));
+  const nearest = Int32Array.from(marked, (_, i) => i);
+  const pass = (count, at) => {
+    const value = new Float64Array(count);
+    const source = new Int32Array(count);
+    const hull = new Int32Array(count);
+    const edge = new Float64Array(count + 1);
+    for (let i = 0; i < count; i++) { value[i] = field[at(i)]; source[i] = nearest[at(i)]; }
+    let k = 0;
+    edge[0] = -Infinity;
+    edge[1] = Infinity;
+    for (let q = 1; q < count; q++) {
+      let cross;
+      do {
+        const p = hull[k];
+        cross = (value[q] + q * q - value[p] - p * p) / (2 * (q - p));
+      } while (cross <= edge[k] && --k >= 0);
+      k = Math.max(0, k + 1);
+      hull[k] = q;
+      edge[k] = k ? cross : -Infinity;
+      edge[k + 1] = Infinity;
+    }
+    for (let q = 0, j = 0; q < count; q++) {
+      while (edge[j + 1] < q) j++;
+      field[at(q)] = (q - hull[j]) ** 2 + value[hull[j]];
+      nearest[at(q)] = source[hull[j]];
+    }
+  };
+  for (let x = 0; x < width; x++) pass(height, i => i * width + x);
+  for (let y = 0; y < height; y++) pass(width, i => y * width + i);
+  return { distance: field.map(Math.sqrt), nearest };
+}
+
+function blurred(field, width, height, radius, passes = 2) {
+  let current = Float64Array.from(field);
+  for (let pass = 0; pass < passes * 2; pass++) {
+    const next = new Float64Array(current.length);
+    const along = pass % 2 ? width : 1;
+    const limit = pass % 2 ? height : width;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const at = pass % 2 ? y : x;
+        let sum = 0;
+        for (let d = -radius; d <= radius; d++) {
+          if (at + d >= 0 && at + d < limit) sum += current[y * width + x + d * along];
+        }
+        next[y * width + x] = sum / (radius * 2 + 1);
+      }
+    }
+    current = next;
+  }
+  return current;
+}
+
+function readPixels(image) {
+  const scale = Math.min(1, 1024 / Math.max(image.naturalWidth, image.naturalHeight));
+  const width = Math.max(1, Math.round(image.naturalWidth * scale));
+  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  context.drawImage(image, 0, 0, width, height);
+  const { data } = context.getImageData(0, 0, width, height);
+  let [left, top, right, bottom] = [width, height, -1, -1];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] < solid) continue;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  if (right < left) throw new Error('The cutout is empty.');
+  // A margin of clear pixels keeps the outline off the edge of the picture.
+  const margin = 3;
+  const w = right - left + 1 + margin * 2;
+  const h = bottom - top + 1 + margin * 2;
+  const pixels = new Uint8Array(w * h * 4);
+  for (let y = 0; y <= bottom - top; y++) {
+    const from = ((y + top) * width + left) * 4;
+    pixels.set(data.subarray(from, from + (right - left + 1) * 4), ((y + margin) * w + margin) * 4);
+  }
+  return { pixels, width: w, height: h };
+}
+
+// Clear pixels hold no colour, and filtering would draw that in as a dark fringe, so each takes the
+// colour of the nearest solid one.
+function cutoutTexture({ pixels, width, height }, crisp) {
+  const marked = Uint8Array.from({ length: width * height }, (_, i) => (pixels[i * 4 + 3] >= 200 ? 1 : 0));
+  if (marked.includes(1)) {
+    const { nearest } = distances(marked, width, height);
+    for (let i = 0; i < marked.length; i++) {
+      if (!marked[i]) for (let c = 0; c < 3; c++) pixels[i * 4 + c] = pixels[nearest[i] * 4 + c];
+    }
+  }
+  const texture = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = crisp ? THREE.NearestFilter : THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// The body is one unit long along its wider side, centred, with the head toward -x for a swimmer.
+export function shapeFromCutout({ pixels, width, height }) {
+  const long = Math.max(width, height);
+  const step = Math.max(1, long / 200);
+  const w = Math.ceil(width / step) + 2;
+  const h = Math.ceil(height / step) + 2;
+  const inside = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const px = Math.floor((x - .5) * step);
+      const py = Math.floor((y - .5) * step);
+      if (px >= 0 && py >= 0 && px < width && py < height && pixels[(py * width + px) * 4 + 3] >= solid) inside[y * w + x] = 1;
+    }
+  }
+  const { distance: depth } = distances(inside.map(value => 1 - value), w, h);
+  const thickest = depth.reduce((most, value) => Math.max(most, value), 0) || 1;
+  // The core is where the outline is at least half as wide as at its widest; what lies beyond it is limb.
+  const { distance: fromCore } = distances(Uint8Array.from(depth, value => (value > thickest * .5 ? 1 : 0)), w, h);
+  const limb = new Float64Array(w * h);
+  let longest = 1;
+  for (let i = 0; i < limb.length; i++) {
+    limb[i] = Math.max(0, fromCore[i] - thickest * .62);
+    if (inside[i]) longest = Math.max(longest, limb[i]);
+  }
+  let mass = 0;
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0; i < depth.length; i++) {
+    if (depth[i] <= thickest * .5) continue;
+    mass += depth[i];
+    cx += (i % w) * depth[i];
+    cy += Math.floor(i / w) * depth[i];
+  }
+  cx = mass ? cx / mass : w / 2;
+  cy = mass ? cy / mass : h / 2;
+
+  // Round in section: a leg as thick as it is wide, the body a shallower dome.
+  const raised = blurred(depth.map(value => {
+    const t = value / thickest;
+    return thickest * (t < .3 ? t * 1.15 : .345 + .42 * Math.sin(Math.min(1, (t - .3) / .7) * Math.PI / 2));
+  }), w, h, 1, 2);
+  // Measured past the outline as well, so the edge of a leg moves with the leg.
+  const limbs = limb.map(value => Math.min(1, value / longest));
+
+  const cells = 2;
+  const columns = Math.floor((w - 1) / cells);
+  const rows = Math.floor((h - 1) / cells);
+  const unit = 1 / Math.max(w, h);
+  const ids = new Map();
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const traits = [];
+  const index = [];
+  const sample = (field, x, y) => field[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+  const vertex = (column, row) => {
+    const key = row * (columns + 1) + column;
+    if (ids.has(key)) return ids.get(key);
+    const x = column * cells;
+    const y = row * cells;
+    const id = positions.length / 3;
+    ids.set(key, id);
+    const z = sample(inside, x, y) ? sample(raised, x, y) : 0;
+    const slopeX = (sample(raised, x + 2, y) - sample(raised, x - 2, y)) / 4;
+    const slopeY = (sample(raised, x, y + 2) - sample(raised, x, y - 2)) / 4;
+    const scale = 1 / Math.hypot(slopeX, slopeY, 1);
+    const reach = sample(limbs, x, y);
+    const angle = Math.atan2(cy - y, x - cx);
+    for (const side of [1, -1]) {
+      positions.push((x - w / 2) * unit, (h / 2 - y) * unit, side * z * unit);
+      normals.push(-slopeX * scale, slopeY * scale, side * scale);
+      uvs.push((x - .5) * step / width, (y - .5) * step / height);
+      traits.push(reach, angle, x / w, side);
+    }
+    return id;
+  };
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      let used = false;
+      for (let j = -1; j <= cells + 1 && !used; j++) {
+        for (let i = -1; i <= cells + 1 && !used; i++) used = Boolean(sample(inside, column * cells + i, row * cells + j));
+      }
+      if (!used) continue;
+      const a = vertex(column, row);
+      const b = vertex(column + 1, row);
+      const c = vertex(column, row + 1);
+      const d = vertex(column + 1, row + 1);
+      index.push(a, c, b, b, c, d, a + 1, b + 1, c + 1, b + 1, d + 1, c + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('trait', new THREE.Float32BufferAttribute(traits, 4));
+  geometry.setIndex(index);
+  return {
+    geometry, across: w * unit, up: h * unit, thick: thickest * unit,
+    core: new THREE.Vector2((cx - w / 2) * unit, (h / 2 - cy) * unit),
+  };
+}
+
+// trait: x how far out along a limb (0 body, 1 tip), y the way it points, z head to tail, w face or back.
+const motionHead = /* glsl */`
+  attribute vec4 trait;
+  uniform float uTime;
+  uniform float uBeat;
+  uniform float uGo;
+  uniform float uSeed;
+  uniform vec2 uCore;
+  uniform float uLift;
+  uniform float uBend;
+  uniform float uFear;
+`;
+
+// A walker's cutout shows its back, so it is laid down, the back raised and leaned a little toward the
+// front glass, with the legs coming down from it to the sand. A wave of steps runs around the legs.
+const lean = .62;
+const walkerGlsl = /* glsl */`
+  {
+    float limb = trait.x;
+    float phase = uBeat + trait.y * 3. + uSeed;
+    vec2 flatPlace = position.xy - uCore;
+    float swing = sin(phase) * .13 * uGo * smoothstep(.04, .5, limb) + sin(uTime * .9 + uSeed + trait.y * 2.) * .018 * limb;
+    float c = cos(swing);
+    float s = sin(swing);
+    flatPlace = mat2(c, s, -s, c) * flatPlace;
+    float claw = smoothstep(.25, 1., limb) * smoothstep(.55, 1.2, trait.y) * smoothstep(2.6, 1.9, trait.y);
+    float step_ = max(0., cos(phase)) * .05 * uGo * smoothstep(.2, 1., limb);
+    float breath = sin(uTime * 1.7 + uSeed) * .004;
+    float down = smoothstep(.05, .95, limb);
+    float bodyHeight = uLift + breath + flatPlace.y * ${Math.sin(lean).toFixed(4)};
+    float arch = sin(limb * 3.14159) * uLift * .75;
+    float raise = claw * (uLift * 1.1 + sin(uTime * .8 + uSeed * 2.) * .02 + uFear * .12);
+    float height = mix(bodyHeight, .012, down * (1. - claw)) + arch + step_ + raise;
+    float thick = position.z * (trait.w > 0. ? 1. : .45);
+    transformed = vec3(flatPlace.x, height + thick * ${Math.cos(lean).toFixed(4)}, -flatPlace.y * ${Math.cos(lean).toFixed(4)} + thick * ${Math.sin(lean).toFixed(4)});
+  }
+`;
+const walkerNormal = `
+  objectNormal = vec3(normal.x, normal.z * ${Math.cos(lean).toFixed(4)} + normal.y * ${Math.sin(lean).toFixed(4)}, normal.z * ${Math.sin(lean).toFixed(4)} - normal.y * ${Math.cos(lean).toFixed(4)});
+`;
+
+// A swimmer keeps the plane of its cutout. A wave runs back along it, its swimming legs beat under it
+// and its feelers trail, all the stronger the faster it goes.
+const swimmerGlsl = /* glsl */`
+  {
+    float limb = trait.x;
+    float along = trait.z;
+    float tail = along * along;
+    float wave = sin(uBeat * .55 - along * 5. + uSeed);
+    transformed.z += wave * tail * (.018 + .05 * uGo);
+    transformed.y += sin(uBeat * .4 - along * 3. + uSeed) * tail * .022 * (.4 + uGo) + uFear * tail * .09;
+    float below = smoothstep(.02, -.1, position.y - uCore.y) * limb;
+    float paddle = sin(uBeat * 1.6 + position.x * 34.);
+    transformed.x += paddle * below * .03 * (.35 + uGo);
+    transformed.z += cos(uBeat * 1.6 + position.x * 34.) * below * .022 * (.35 + uGo) * trait.w;
+    float feeler = limb * limb * smoothstep(.55, .1, along);
+    transformed.z += sin(uTime * 1.3 + uSeed + limb * 3.) * feeler * .1;
+    transformed.y += sin(uTime * .9 + uSeed * 1.7 + limb * 4.) * feeler * .05;
+    float turn = (along - .4) * uBend;
+    transformed.z += turn * (along - .4) * .5;
+  }
+`;
+
+// Draws one specimen. `swimmer` chooses how it moves, `crisp` keeps a pixel drawing's pixels.
+export async function makeCreature(source, { swimmer, crisp }) {
+  const image = new Image();
+  image.src = source;
+  await image.decode();
+  const picture = readPixels(image);
+  const shape = shapeFromCutout(picture);
+  const map = cutoutTexture(picture, crisp);
+  const uniforms = {
+    uBeat: { value: 0 }, uGo: { value: 0 }, uSeed: { value: Math.random() * 6.283 }, uCore: { value: shape.core },
+    uLift: { value: Math.max(.05, shape.thick * .86) }, uBend: { value: 0 }, uFear: { value: 0 }, uChosen: { value: 0 }, uThere: { value: 1 },
+  };
+  const look = { head: motionHead.replace('uniform float uTime;', ''), vertex: swimmer ? swimmerGlsl : walkerGlsl, normal: swimmer ? '' : walkerNormal };
+  const material = underwater(new THREE.MeshStandardMaterial({
+    map, alphaTest: .42, alphaToCoverage: true, roughness: .58, metalness: 0,
+  }), {
+    ...look, uniforms, nearness: .5,
+    fragmentHead: 'uniform float uChosen; uniform float uThere;',
+    // In the way of the view, it thins out pixel by pixel, which needs no sorting as see-through skin would.
+    albedo: 'if (uThere < .99 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > uThere) discard;',
+    // Photographs are already lit; a little of their own light keeps the colours a specimen is known by.
+    glow: `outgoingLight += diffuseColor.rgb * .3;
+      float rim = pow(1. - max(0., dot(normal, normalize(vViewPosition))), 2.5);
+      outgoingLight += uTop * rim * (.12 + uChosen * .6);`,
+  });
+  const shadow = new THREE.MeshDepthMaterial({ map, alphaTest: .42, side: THREE.DoubleSide });
+  shadow.customProgramCacheKey = () => 'creature-shadow-' + swimmer;
+  shadow.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, uniforms, { uTime: shared.uTime });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + motionHead)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + look.vertex);
+  };
+  const mesh = new THREE.Mesh(shape.geometry, material);
+  mesh.customDepthMaterial = shadow;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  return {
+    mesh, uniforms, across: shape.across, up: shape.up, thick: shape.thick,
+    dispose() {
+      shape.geometry.dispose();
+      map.dispose();
+      material.dispose();
+      shadow.dispose();
+    },
+  };
+}

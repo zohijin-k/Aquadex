@@ -1,0 +1,24 @@
+/* What the 3D tank and the pages around it share: glass, lettering and line icons. */
+:is(.tank-deep, .deep-page) {
+  --glass: #0c3442b3;
+  --glass-line: #ffffff33;
+  --glass-shade: 0 10px 30px #031d2855, inset 0 1px #ffffff2b;
+  font-family: "Pretendard", "SUIT", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+}
+
+/* The same lines throughout, in the colour of what they stand on. */
+:is(.tank-deep, .deep-page) :is(.pixel-icon, .fullscreen-icon, .home-icon, .triangle.left, .preview-rotation-icon) { width: 23px; height: 23px; background: currentColor; clip-path: none; mask: var(--deep-icon) center / contain no-repeat; -webkit-mask: var(--deep-icon) center / contain no-repeat; image-rendering: auto; }
+:is(.tank-deep, .deep-page) .icon-feed { --deep-icon: url("assets/deep-feed.svg?v=86e78afc75f2"); }
+:is(.tank-deep, .deep-page) .icon-book { --deep-icon: url("assets/deep-book.svg?v=880918e04ccf"); }
+:is(.tank-deep, .deep-page) .icon-add { --deep-icon: url("assets/deep-add.svg?v=45c91fba060f"); }
+:is(.tank-deep, .deep-page) .icon-settings { --deep-icon: url("assets/deep-settings.svg?v=473b4620463f"); }
+:is(.tank-deep, .deep-page) .icon-trash { --deep-icon: url("assets/deep-trash.svg?v=4371f024d54a"); }
+:is(.tank-deep, .deep-page) .icon-pencil { --deep-icon: url("assets/deep-pencil.svg?v=e0682ad17b48"); }
+:is(.tank-deep, .deep-page) .icon-close { --deep-icon: url("assets/deep-close.svg?v=4fae78d1a0e8"); }
+:is(.tank-deep, .deep-page) .icon-person { --deep-icon: url("assets/deep-person.svg?v=65a77c69e2b3"); }
+:is(.tank-deep, .deep-page) .upload-button .icon-add { --deep-icon: url("assets/deep-photo.svg?v=184c8213f087"); }
+:is(.tank-deep, .deep-page) .fullscreen-icon { --deep-icon: url("assets/deep-full.svg?v=4cf96911951c"); }
+:is(.tank-deep, .deep-page) .page-fill-icon { --deep-icon: url("assets/deep-wide.svg?v=64564257d481"); }
+.deep-page .home-icon { --deep-icon: url("assets/deep-home.svg?v=8bef618c49d9"); }
+.deep-page .triangle.left { --deep-icon: url("assets/deep-back.svg?v=e4df994c7c61"); transform: none; }
+.deep-page .preview-rotation-icon { --deep-icon: url("assets/deep-turn.svg?v=164ef70b52e5"); }

@@ -2,18 +2,18 @@
 .catalog-stock-empty { display: none; }
 
 .tank-loading { display: contents; }
+/* While loading, the outline says it to the eye and these words to a screen reader. */
 .tank-page .aquarium:has(.tank-loading) .tank-viewer-status {
-  grid-area: view;
-  place-self: center;
-  z-index: 5;
-  margin: 0;
-  padding: 8px 14px;
-  border: 1px solid #a6bfc4;
-  border-radius: 6px;
-  background: #eaf2f3;
-  color: #35494b;
-  font-size: .9rem;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
 }
+.tank-loading-name { display: none; }
 .tank-loading :is(.tank-selector, .tank-view, .tank-plate-frame, .tank-actions) {
   --tank-frame-color: #9cacae;
 }
