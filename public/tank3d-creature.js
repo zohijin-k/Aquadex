@@ -2,6 +2,7 @@
 // walk. The outline tells body from limbs: wide parts are body and swell, thin ones are legs, claws
 // and feelers, which move. Nothing is fetched beyond the cutout the flat tank already shows.
 import * as THREE from './assets/three-0.187.0/three.min.js';
+import { distances } from './tank3d-distance.js?v=fa99c3743c0e';
 import { readPose } from './tank3d-pose.js?v=3f7bae18d7d7';
 import { shared, underwater } from './tank3d-water.js?v=cccb1128fd6e';
 
@@ -11,41 +12,11 @@ const smooth = (from, to, value) => {
   return t * t * (3 - 2 * t);
 };
 
-// Squared distance from every cell to the nearest marked one (Felzenszwalb and Huttenlocher), and
-// which one that is.
-function distances(marked, width, height) {
-  const far = 1e12;
-  const field = Float64Array.from(marked, value => (value ? 0 : far));
-  const nearest = Int32Array.from(marked, (_, i) => i);
-  const pass = (count, at) => {
-    const value = new Float64Array(count);
-    const source = new Int32Array(count);
-    const hull = new Int32Array(count);
-    const edge = new Float64Array(count + 1);
-    for (let i = 0; i < count; i++) { value[i] = field[at(i)]; source[i] = nearest[at(i)]; }
-    let k = 0;
-    edge[0] = -Infinity;
-    edge[1] = Infinity;
-    for (let q = 1; q < count; q++) {
-      let cross;
-      do {
-        const p = hull[k];
-        cross = (value[q] + q * q - value[p] - p * p) / (2 * (q - p));
-      } while (cross <= edge[k] && --k >= 0);
-      k = Math.max(0, k + 1);
-      hull[k] = q;
-      edge[k] = k ? cross : -Infinity;
-      edge[k + 1] = Infinity;
-    }
-    for (let q = 0, j = 0; q < count; q++) {
-      while (edge[j + 1] < q) j++;
-      field[at(q)] = (q - hull[j]) ** 2 + value[hull[j]];
-      nearest[at(q)] = source[hull[j]];
-    }
-  };
-  for (let x = 0; x < width; x++) pass(height, i => i * width + x);
-  for (let y = 0; y < height; y++) pass(width, i => y * width + i);
-  return { distance: field.map(Math.sqrt), nearest };
+// A loop, since Uint8Array.from with a function takes several times as long.
+function marks(count, test) {
+  const marked = new Uint8Array(count);
+  for (let i = 0; i < count; i++) if (test(i)) marked[i] = 1;
+  return marked;
 }
 
 function blurred(field, width, height, radius, passes = 2) {
@@ -85,10 +56,10 @@ function readPixels(image) {
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       if (data[(y * width + x) * 4 + 3] < solid) continue;
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      bottom = y;
     }
   }
   if (right < left) throw new Error('The cutout is empty.');
@@ -107,11 +78,15 @@ function readPixels(image) {
 // Clear pixels hold no colour, and filtering would draw that in as a dark fringe, so each takes the
 // colour of the nearest solid one.
 function cutoutTexture({ pixels, width, height }, crisp) {
-  const marked = Uint8Array.from({ length: width * height }, (_, i) => (pixels[i * 4 + 3] >= 200 ? 1 : 0));
+  const marked = marks(width * height, i => pixels[i * 4 + 3] >= 200);
   if (marked.includes(1)) {
     const { nearest } = distances(marked, width, height);
     for (let i = 0; i < marked.length; i++) {
-      if (!marked[i]) for (let c = 0; c < 3; c++) pixels[i * 4 + c] = pixels[nearest[i] * 4 + c];
+      if (marked[i]) continue;
+      const from = nearest[i] * 4;
+      pixels[i * 4] = pixels[from];
+      pixels[i * 4 + 1] = pixels[from + 1];
+      pixels[i * 4 + 2] = pixels[from + 2];
     }
   }
   const texture = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat);
@@ -148,21 +123,74 @@ function girths(depth, w, h) {
 
 // The largest value up to three cells before or after each one, in steps of `along` cells.
 function widest(field, w, h, along) {
-  const next = Float64Array.from(field);
+  const next = new Float64Array(field.length);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const at = along === 1 ? x : y;
       const limit = along === 1 ? w : h;
-      for (let d = -3; d <= 3; d++) if (at + d >= 0 && at + d < limit) next[y * w + x] = Math.max(next[y * w + x], field[y * w + x + d * along]);
+      const here = y * w + x;
+      let most = 0;
+      for (let d = Math.max(-3, -at), end = Math.min(3, limit - 1 - at); d <= end; d++) {
+        if (field[here + d * along] > most) most = field[here + d * along];
+      }
+      next[here] = most;
     }
   }
   return next;
 }
 
+// Each limb on its own, as one connected piece beyond the body: where it joins the body, which way it
+// points, how far it reaches, whether it is a claw, and how freely it swings. `axis` is the way the body lies;
+// a thick piece in line with it is the tail, or the claws held together, and keeps still.
+function limbsApart(limb, inside, depth, w, h, { thickest, cx, cy, axis }) {
+  const which = new Int16Array(w * h).fill(-1);
+  const limbs = [];
+  const queue = new Int32Array(w * h);
+  for (let first = 0; first < which.length; first++) {
+    if (!inside[first] || !limb[first] || which[first] >= 0) continue;
+    let count = 1;
+    queue[0] = first;
+    which[first] = limbs.length;
+    let [x, y, longest, shortest, thick] = [0, 0, 0, Infinity, 0];
+    for (let next = 0; next < count; next++) {
+      const i = queue[next];
+      x += i % w;
+      y += Math.floor(i / w);
+      longest = Math.max(longest, limb[i]);
+      shortest = Math.min(shortest, limb[i]);
+      thick = Math.max(thick, depth[i]);
+      for (const j of [i - 1, i + 1, i - w, i + w, i - w - 1, i - w + 1, i + w - 1, i + w + 1]) {
+        if (!inside[j] || !limb[j] || which[j] >= 0) continue;
+        which[j] = limbs.length;
+        queue[count++] = j;
+      }
+    }
+    let [jointX, jointY, joined] = [0, 0, 0];
+    for (let next = 0; next < count; next++) {
+      const i = queue[next];
+      if (limb[i] > shortest + 3) continue;
+      jointX += i % w;
+      jointY += Math.floor(i / w);
+      joined++;
+    }
+    const [dx, dy] = [x / count - cx, y / count - cy];
+    const heavy = thick > thickest * .3;
+    const inLine = heavy && Math.abs(dy * Math.cos(axis) - dx * Math.sin(axis)) < thickest * .8;
+    limbs.push({
+      x: jointX / joined, y: jointY / joined, angle: Math.atan2(-dy, dx),
+      // What hardly stands out, as a leg folded against the body, hardly moves.
+      longest: Math.max(longest, thickest * 1.5),
+      claw: heavy ? 1 : 0, free: (inLine ? 0 : heavy ? .3 : 1) * smooth(.4, 1.2, longest / thickest),
+    });
+  }
+  return { which, limbs };
+}
+
 // The body is one unit long along its wider side, centred, with the head toward -x for a swimmer. Every
 // part of it is round in section, the body itself `round` times as deep as it is wide: a shrimp is a
-// barrel, a crab a low dome. `fan` flattens the far end, where a swimmer has its tail fan.
-export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = false } = {}) {
+// barrel, a crab a low dome. `fan` flattens the far end, where a swimmer has its tail fan. With `axis`, the
+// way a long body lies, every limb is told apart and gets a joint of its own.
+export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = false, axis = null } = {}) {
   const long = Math.max(width, height);
   const step = Math.max(1, long / 300);
   const w = Math.ceil(width / step) + 2;
@@ -178,7 +206,7 @@ export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = fa
   const { distance: depth } = distances(inside.map(value => 1 - value), w, h);
   const thickest = depth.reduce((most, value) => Math.max(most, value), 0) || 1;
   // The core is where the outline is at least half as wide as at its widest; what lies beyond it is limb.
-  const { distance: fromCore } = distances(Uint8Array.from(depth, value => (value > thickest * .5 ? 1 : 0)), w, h);
+  const { distance: fromCore } = distances(marks(depth.length, i => depth[i] > thickest * .5), w, h);
   const limb = new Float64Array(w * h);
   let longest = 1;
   for (let i = 0; i < limb.length; i++) {
@@ -209,31 +237,34 @@ export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = fa
   // No large disc reaches into the notches of a rough outline, so a cell counts as part of the thickest
   // thing within a few cells of it.
   const part = widest(widest(girth, w, h, 1), w, h, w);
-  const { nearest: within } = distances(Uint8Array.from(depth, (value, i) => (value > Math.max(1, Math.min(ink, part[i] * .58)) ? 1 : 0)), w, h);
-  const { nearest: closest } = distances(inside, w, h);
-  const { nearest: opaque } = distances(Uint8Array.from(depth, value => (value > 2.2 ? 1 : 0)), w, h);
+  const { nearest: within } = distances(marks(depth.length, i => depth[i] > Math.max(1, Math.min(ink, part[i] * .58))), w, h);
+  const { nearest: closest, distance: outside } = distances(inside, w, h);
+  const { nearest: opaque } = distances(marks(depth.length, i => depth[i] > 2.2), w, h);
   // Measured past the outline as well, so the edge of a leg moves with the leg.
   const limbs = limb.map(value => Math.min(1, value / longest));
+
+  const apart = axis === null ? null : limbsApart(limb, inside, depth, w, h, { thickest, cx, cy, axis });
 
   const cells = 2;
   const columns = Math.floor((w - 1) / cells);
   const rows = Math.floor((h - 1) / cells);
   const unit = 1 / Math.max(w, h);
-  const ids = new Map();
+  const ids = new Int32Array((columns + 1) * (rows + 1)).fill(-1);
   const positions = [];
   const normals = [];
   const uvs = [];
   const skins = [];
   const traits = [];
+  const joints = [];
   const index = [];
   const sample = (field, x, y) => field[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
   const vertex = (column, row) => {
     const key = row * (columns + 1) + column;
-    if (ids.has(key)) return ids.get(key);
+    if (ids[key] >= 0) return ids[key];
     let x = column * cells;
     let y = row * cells;
     const id = positions.length / 3;
-    ids.set(key, id);
+    ids[key] = id;
     const z = sample(inside, x, y) ? sample(raised, x, y) : 0;
     // Around a thick part the two faces meet on the outline itself: cut out of its steep side by the
     // picture instead, the edge would be a row of teeth. A thin feeler would vanish that way.
@@ -249,8 +280,15 @@ export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = fa
     const slopeX = (sample(raised, x + 2, y) - sample(raised, x - 2, y)) / 4;
     const slopeY = (sample(raised, x, y + 2) - sample(raised, x, y - 2)) / 4;
     const scale = 1 / Math.hypot(slopeX, slopeY, 1);
-    const reach = sample(limbs, x, y);
-    const angle = Math.atan2(cy - y, x - cx);
+    let reach = sample(limbs, x, y);
+    let angle = Math.atan2(cy - y, x - cx);
+    let along = x / w;
+    const own = apart?.limbs[apart.which[edge]];
+    if (own) {
+      reach = Math.min(1, limb[y * w + x] / own.longest);
+      angle = own.angle;
+    }
+    if (apart) along = own ? own.claw : 0;
     let skinX = x;
     let skinY = y;
     const at = within[y * w + x];
@@ -261,17 +299,35 @@ export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = fa
       normals.push(-slopeX * scale, slopeY * scale, side * scale);
       uvs.push((solidX - .5) * step / width, (solidY - .5) * step / height);
       skins.push((skinX - .5) * step / width, (skinY - .5) * step / height);
-      traits.push(reach, angle, x / w, side);
+      traits.push(reach, angle, along, side);
+      if (apart) joints.push(own ? (own.x - w / 2) * unit : 0, own ? (h / 2 - own.y) * unit : 0, own ? own.free : 0);
     }
     return id;
   };
+  // Limbs that move on their own must not be joined across the water between them, nor to the body.
+  const parted = (column, row) => {
+    let first = null;
+    let most = 0;
+    let mixed = false;
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+      const at = (row + j) * cells * w + (column + i) * cells;
+      const own = apart.which[closest[at]];
+      if (first !== null && own !== first) mixed = true;
+      first ??= own;
+      if (own >= 0) most = Math.max(most, limb[at] / apart.limbs[own].longest);
+    }
+    return mixed && most > .12;
+  };
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
-      let used = false;
+      // Most of the grid is clear water, or well within the body.
+      const gap = outside[(row * cells + 1) * w + column * cells + 1];
+      if (gap > 3) continue;
+      let used = gap === 0;
       for (let j = -1; j <= cells + 1 && !used; j++) {
         for (let i = -1; i <= cells + 1 && !used; i++) used = Boolean(sample(inside, column * cells + i, row * cells + j));
       }
-      if (!used) continue;
+      if (!used || apart && parted(column, row)) continue;
       const a = vertex(column, row);
       const b = vertex(column + 1, row);
       const c = vertex(column, row + 1);
@@ -285,6 +341,7 @@ export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = fa
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute('skin', new THREE.Float32BufferAttribute(skins, 2));
   geometry.setAttribute('trait', new THREE.Float32BufferAttribute(traits, 4));
+  if (apart) geometry.setAttribute('joint', new THREE.Float32BufferAttribute(joints, 3));
   geometry.setIndex(index);
   return {
     geometry, across: w * unit, up: h * unit, thick: thickest * unit, reach: longest * unit,
@@ -332,6 +389,28 @@ const walkerGlsl = /* glsl */`
     float raise = claw * uSpread * (uLift * 1.1 + sin(uTime * .8 + uSeed * 2.) * .02 + uFear * .12);
     float held = mix(smoothstep(-.2, .45, sin(trait.y)), claw, uSpread);
     float height = mix(bodyHeight, .012, down * (1. - held)) + arch + step_ + raise;
+    float thick = position.z * (trait.w > 0. ? 1. : .45);
+    transformed = vec3(flatPlace.x, height + thick * ${Math.cos(lean).toFixed(4)}, -flatPlace.y * ${Math.cos(lean).toFixed(4)} + thick * ${Math.sin(lean).toFixed(4)});
+  }
+`;
+// On a long body the limbs lie beside it rather than around it, and a wave by direction would run along each
+// arm and make it ripple. So there every limb swings as one piece about its own joint: joint.xy is where that
+// is, joint.z how freely it swings, trait.y its direction and trait.z whether it is a claw.
+const jointedGlsl = /* glsl */`
+  {
+    vSkin = skin;
+    float limb = trait.x;
+    float phase = uBeat + trait.y * 3. + uSeed;
+    float free = joint.z * smoothstep(0., .16, limb);
+    float swing = (sin(phase) * .2 * uGo + sin(uTime * .9 + uSeed + trait.y * 2.) * .03) * free;
+    float c = cos(swing);
+    float s = sin(swing);
+    vec2 flatPlace = joint.xy + mat2(c, s, -s, c) * (position.xy - joint.xy) - uCore;
+    float breath = sin(uTime * 1.7 + uSeed) * .004;
+    float bodyHeight = uLift + breath + flatPlace.y * ${Math.sin(lean).toFixed(4)};
+    float down = smoothstep(.05, .95, limb) * (1. - .45 * trait.z);
+    float arch = sin(limb * 3.14159) * uLift * .4;
+    float height = mix(bodyHeight, .012, down) + arch + max(0., cos(phase)) * .035 * uGo * free + trait.z * limb * uFear * .12;
     float thick = position.z * (trait.w > 0. ? 1. : .45);
     transformed = vec3(flatPlace.x, height + thick * ${Math.cos(lean).toFixed(4)}, -flatPlace.y * ${Math.cos(lean).toFixed(4)} + thick * ${Math.sin(lean).toFixed(4)});
   }
@@ -408,8 +487,12 @@ function level(picture, headKnown, crisp) {
   return { picture: readPixels(to), above: true };
 }
 
-// A crayfish has a long body, a crab a broad one.
-const slender = ({ pixels, width, height }) => readPose((x, y) => pixels[(y * width + x) * 4 + 3] >= solid, width, height).long > 3.4;
+// A crayfish has a long body, with limbs to both sides of it when its back is seen. A crab has a broad one.
+function walkerShape({ pixels, width, height }) {
+  const pose = readPose((x, y) => pixels[(y * width + x) * 4 + 3] >= solid, width, height);
+  const slender = pose.long > 3.4;
+  return { round: slender ? 1 : .78, axis: slender && pose.fromAbove ? pose.angle : null };
+}
 
 // Draws one specimen. `swimmer` chooses how it moves, `crisp` keeps a pixel drawing's pixels.
 export async function makeCreature(source, { swimmer, crisp, headKnown = false }) {
@@ -418,13 +501,14 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
   await image.decode();
   const original = readPixels(image);
   const { picture, above } = swimmer ? level(original, headKnown, crisp) : { picture: original, above: false };
-  const shape = shapeFromCutout(picture, swimmer ? { round: above ? 1 : .86, fan: true } : { round: slender(picture) ? 1 : .78 });
+  const shape = shapeFromCutout(picture, swimmer ? { round: above ? 1 : .86, fan: true } : walkerShape(picture));
+  const jointed = Boolean(shape.geometry.attributes.joint);
   const map = cutoutTexture(picture, crisp);
   const uniforms = {
     uBeat: { value: 0 }, uGo: { value: 0 }, uSeed: { value: Math.random() * 6.283 }, uCore: { value: shape.core },
     uLift: { value: Math.max(.05, shape.thick * .86) }, uSpread: { value: Math.min(1, Math.max(0, (shape.reach / shape.thick - .9) / .6)) }, uBend: { value: 0 }, uFear: { value: 0 }, uChosen: { value: 0 }, uThere: { value: 1 },
   };
-  const look = { head: motionHead.replace('uniform float uTime;', ''), vertex: above ? aboveGlsl : swimmer ? swimmerGlsl : walkerGlsl, normal: swimmer ? '' : walkerNormal };
+  const look = { head: (jointed ? 'attribute vec3 joint;' : '') + motionHead.replace('uniform float uTime;', ''), vertex: above ? aboveGlsl : swimmer ? swimmerGlsl : jointed ? jointedGlsl : walkerGlsl, normal: swimmer ? '' : walkerNormal };
   const material = underwater(new THREE.MeshStandardMaterial({
     map, alphaTest: .42, alphaToCoverage: true, roughness: .4, metalness: 0,
     ...(swimmer && { side: THREE.DoubleSide }),
@@ -441,11 +525,11 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
       outgoingLight += uTop * rim * (.12 + uChosen * .4) * smoothstep(-.35, .25, facing.y);`,
   });
   const shadow = new THREE.MeshDepthMaterial({ map, alphaTest: .42, side: THREE.DoubleSide });
-  shadow.customProgramCacheKey = () => 'creature-shadow-' + swimmer + above;
+  shadow.customProgramCacheKey = () => 'creature-shadow-' + swimmer + above + jointed;
   shadow.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms, { uTime: shared.uTime });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\n' + motionHead)
+      .replace('#include <common>', '#include <common>\n' + (jointed ? 'attribute vec3 joint;' : '') + motionHead)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + look.vertex);
   };
   const mesh = new THREE.Mesh(shape.geometry, material);
