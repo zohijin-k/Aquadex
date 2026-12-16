@@ -207,12 +207,14 @@ async function showSpecimen() {
       frame.setAttribute('aria-hidden', 'true');
       return frame;
     });
+    get('specimen-empty-photos').hidden = true;
     album.append(...frames);
     const photos = await Promise.allSettled(frames.map(async (frame, index) => {
       const photo = await readViewerPhoto(viewerToken, record.revision, index);
       frame.replaceWith(photoButton(URL.createObjectURL(photo), name, index));
     }));
     for (const frame of frames) frame.remove();
+    get('specimen-empty-photos').hidden = photos.some(photo => photo.status === 'fulfilled');
     feedback.textContent = photos.some(photo => photo.status === 'rejected') ? '일부 표본 사진을 불러오지 못했어요.' : '';
   }
   if (editable && params.get('edit') === '1') {
