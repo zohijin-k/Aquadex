@@ -10,13 +10,9 @@
 
 ## 실행 화면
 
-![실제 운영 중인 담수 수조 — 직접 채집한 표본](docs/screenshots/live-freshwater.jpg)
+![실제 운영 중인 담수 수조를 둘러보고, 동남참게를 확대해 표본 사진을 연 뒤 먹이를 주는 화면](docs/screenshots/live-motion.webp)
 
-*실제 운영판의 읽기 전용 공유 수조. 2026-12-16 캡처.*
-
-![담수·기수·해수 3D 수조를 차례로 보고, 무늬발게를 확대해 사진을 여는 예시 수조](docs/screenshots/aquadex-motion.webp)
-
-*기능 시연용 예시 데이터: 공개 예시 표본으로 만든 [예시 수조](https://aquadex-three.vercel.app/?preview=aquarium)이며 실제 운영 수조의 등록 자료가 아닙니다.*
+*실제 운영판의 읽기 전용 공유 수조. 표본은 모두 직접 채집했습니다. 2026-12-16 촬영.*
 
 ### 개체 추가와 도감
 
