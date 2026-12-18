@@ -305,6 +305,87 @@ test('registration and editing preserve the cutout and pixelate only the outline
   assert.equal(await catalogImage.evaluate(element => getComputedStyle(element).imageRendering), 'auto');
 });
 
+test('a cutout by colour opens the backdrop a specimen walls in, and the editor asks the model before it shows a cutout made for dots', { timeout: 60_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const browser = await openBrowser(t);
+  const owner = await browser.newPage();
+  await signIn(owner, origin, accounts.alice);
+  // The model is out of reach, so every cutout here is by colour; each time it is asked for is counted.
+  let asked = 0;
+  await owner.route('**/segment-worker.js', route => {
+    asked++;
+    return route.fulfill({
+      contentType: 'application/javascript',
+      body: "self.onmessage = ({ data }) => self.postMessage({ id: data.id, error: 'No model' });",
+    });
+  });
+  await owner.goto(origin + '/convert.html');
+  // A ring on a pale backdrop: the backdrop shows through its middle. On the ring itself are a speck of
+  // the backdrop's colour, as the light in an eye is, and a pale patch that is near that colour.
+  const source = await owner.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 550;
+    canvas.height = 380;
+    const context = canvas.getContext('2d');
+    const paint = (colour, ...box) => {
+      context.fillStyle = colour;
+      context.fillRect(...box);
+    };
+    paint('#f4f4f4', 0, 0, 550, 380);
+    paint('#2b75cb', 100, 90, 350, 200);
+    paint('#f4f4f4', 215, 150, 120, 60);
+    paint('#f4f4f4', 140, 120, 4, 4);
+    paint('#e6e2d8', 380, 130, 40, 30);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  const file = { name: 'ring.png', mimeType: 'image/png', buffer: Buffer.from(source, 'base64') };
+  const kept = await owner.evaluate(async source => {
+    const { findPhotoCutout, readPhoto } = await import('./sprite-renderer.js');
+    const photo = await readPhoto(await (await fetch('data:image/png;base64,' + source)).blob());
+    const { confidence } = findPhotoCutout(photo);
+    const at = (x, y) => confidence[y * photo.width + x];
+    return { outside: at(20, 20), ring: at(120, 250), middle: at(275, 180), rim: at(216, 151), speck: at(141, 121), pale: at(400, 145) };
+  }, source);
+  assert.deepEqual(kept, { outside: 0, ring: 255, middle: 0, rim: 0, speck: 255, pale: 255 });
+
+  // Registered as dots with the backdrop left in, the specimen has no cutout stored with it.
+  await owner.getByLabel('사진 추가').setInputFiles(file);
+  await owner.locator('#manual-tools summary').click();
+  await owner.locator('#toggle-cutout[aria-pressed=true]:enabled').waitFor();
+  await owner.getByLabel('도트 해상도').selectOption('128');
+  await owner.locator('#toggle-cutout').click();
+  await owner.locator('#toggle-cutout[aria-pressed=false]').waitFor();
+  await owner.getByRole('button', { name: '표본 정보 입력' }).click();
+  await owner.locator('input[name=name]').fill('고리 표본');
+  await owner.locator('#place-specimen').click();
+  await owner.getByRole('link', { name: '상세 보기', exact: true }).click();
+  await owner.getByRole('button', { name: '정보 수정', exact: true }).click();
+  const resolution = owner.getByLabel('도트 해상도');
+  const alpha = (x, y) => owner.locator('#edit-sprite').evaluate(async (image, [x, y]) => {
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return context.getImageData(Math.round(image.naturalWidth * x), Math.round(image.naturalHeight * y), 1, 1).data[3];
+  }, [x, y]);
+  // Dots are cut by colour without asking for the model, and the middle of the ring is open in them.
+  const before = asked;
+  await resolution.selectOption('96');
+  await owner.getByText('새 이미지를 확인한 뒤 저장해 주세요.', { exact: true }).waitFor();
+  assert.equal(asked, before);
+  assert.deepEqual([await alpha(.5, .5), await alpha(.06, .5)], [0, 255]);
+  // The cutout itself is about to be shown, so now the model is asked.
+  await resolution.selectOption({ label: '도트 없음' });
+  await owner.locator('#edit-sprite[data-sprite-photo]').waitFor();
+  assert.equal(asked, before + 1);
+  assert.deepEqual([await alpha(.5, .5), await alpha(.06, .5)], [0, 255]);
+  // It is not asked twice for the same photo.
+  const shown = await owner.locator('#edit-sprite').getAttribute('src');
+  await resolution.selectOption({ label: '일러스트', exact: true });
+  await owner.waitForFunction(src => document.querySelector('#edit-sprite').getAttribute('src') !== src, shown);
+  assert.equal(asked, before + 1);
+});
+
 test('the model cuts a specimen from a busy backdrop, redraws a dark-backdrop cutout and cuts a registered specimen again', { timeout: 150_000 }, async t => {
   const { origin } = await startFixture(t);
   const browser = await openBrowser(t);

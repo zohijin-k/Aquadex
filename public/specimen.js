@@ -1,5 +1,5 @@
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
-import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=fb295b713483';
+import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=f635385c3410';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=6577a647c76d';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
@@ -618,13 +618,15 @@ function setupRecord(record, details, gallery, stock) {
       await nextPaint();
       if (again) {
         const photo = await loadImage(original);
-        preparedPhoto = { source, photo, cutout: await prepareCutout(photo, true) };
-      } else if (preparedPhoto?.source !== source || (photoMode && !preparedPhoto.cutout)) {
+        preparedPhoto = { source, photo, cutout: await prepareCutout(photo, true), whole: true };
+      } else if (preparedPhoto?.source !== source || (photoMode && !preparedPhoto.whole)) {
         // Stored cutouts may include a transparent pixel on each side of a 960 px photo.
         const stored = record.cutout ? await loadImage(record.cutout, 962).catch(() => null) : null;
         const photo = stored ?? await loadImage(original);
         const cutout = stored ?? await prepareCutout(photo, photoMode);
-        preparedPhoto = { source, photo, cutout, stored };
+        // A cutout made for dots was cut by colour alone. It will do for dots; shown as it is, or drawn
+        // over, it is cut again with the model.
+        preparedPhoto = { source, photo, cutout, stored, whole: photoMode || Boolean(stored) };
       }
       const { photo, cutout, stored } = preparedPhoto;
       let image;
