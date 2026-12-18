@@ -48,10 +48,11 @@ ImageData(최대 960×960)
   │    ├ segmentPhoto → Web Worker
   │    │    1024×1024로 리사이즈 → [-0.5, 0.5] 정규화 → IS-Net 추론 → min-max 정규화
   │    │    → 원래 크기로 확대 → refineMatte(matte.js:261) 로 윤곽·가는 부속지 보정
-  │    └ 모델이 실패하면 단색 배경에 한해 색 분리로 대체 (findPhotoCutout)
+  │    └ 모델이 실패하면 단색 배경에 한해 색 분리로 대체 (findPhotoCutout).
+  │       가장자리에서 바탕을 채워 지운 뒤, 다리 사이처럼 표본에 둘러싸여 남은 바탕 조각도 지움
   ▼
 confidence(0–255 불투명도) + colours(가장자리 색 보정)
-  │ subjectPixels / renderSprite(sprite-renderer.js:297, 449)  문턱값·영역 복원/지우기 반영, 표본 영역만 남김
+  │ subjectPixels / renderSprite(sprite-renderer.js:338, 490)  문턱값·영역 복원/지우기 반영, 표본 영역만 남김
   │ renderPixelPhoto(96·128·160 px) / pixelateOutline / illustrateCutout
   ▼
 등록: savePhotoSpecimen(specimen-storage.js) → POST /api/specimens
