@@ -200,7 +200,14 @@ test('a specimen with only a scientific name shows it in italics on its name, it
   const style = locator => locator.evaluate(node => [node.textContent, getComputedStyle(node).fontStyle]);
   await page.goto(origin + '/?look=3d' + viewerHash);
   await ready(page, 'freshwater');
-  await page.locator('.deep-specimens button').evaluate(button => button.click());
+  // The name is over the water from the moment it shows, before another frame is drawn, and not in the
+  // corner of the tank, where a press would go to something else.
+  const shownAt = await page.locator('.deep-specimens button').evaluate(button => {
+    button.click();
+    const { left, top } = document.querySelector('.deep-name').getBoundingClientRect();
+    return { left, top };
+  });
+  assert.ok(shownAt.left > 0 && shownAt.top > 0, JSON.stringify(shownAt));
   const label = page.locator('.deep-name:enabled');
   await label.waitFor();
   assert.equal(await label.locator('span').textContent(), '');

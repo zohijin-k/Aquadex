@@ -626,6 +626,14 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       blink();
     }
     nameReach = nameTag.offsetWidth / 2 + 8;
+    // Placed now and not by the next frame, which may be a while in coming: until then the name would
+    // show where it was last, or in the corner of the tank.
+    placeName(shown);
+  }
+
+  function placeName(shown) {
+    const at = onScreen(shown, shown.tall * 1.25);
+    nameTag.style.transform = `translate(${clamp(at.x, nameReach, width - nameReach).toFixed(1)}px, ${Math.max(small ? 60 : 124, at.y).toFixed(1)}px) translate(-50%, -100%)`;
   }
 
   const seen = new THREE.Vector3();
@@ -807,10 +815,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     } else for (const creature of creatures) creature.uniforms.uChosen.value = creature === chosen || creature === hovered ? 1 : 0;
     aim(delta);
     const shown = named();
-    if (shown) {
-      const at = onScreen(shown, shown.tall * 1.25);
-      nameTag.style.transform = `translate(${clamp(at.x, nameReach, width - nameReach).toFixed(1)}px, ${Math.max(small ? 60 : 124, at.y).toFixed(1)}px) translate(-50%, -100%)`;
-    }
+    if (shown) placeName(shown);
     renderer.render(scene, camera);
     cost = performance.now() - began;
     if (!still.matches) draw();
