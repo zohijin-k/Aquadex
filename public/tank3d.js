@@ -1,7 +1,7 @@
 // The three-dimensional tank: the same specimens as the flat one, in water that can be looked around in.
 // aquarium.js loads this file only when it is to be shown, and falls back to the flat tank if it cannot be.
 import * as THREE from './assets/three-0.187.0/three.min.js';
-import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
+import { faceLeft } from './sprite-renderer.js?v=f635385c3410';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=6234faf489ef';
 import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=0e1919909c47';

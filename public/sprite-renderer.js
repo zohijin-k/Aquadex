@@ -222,7 +222,8 @@ function uniformBackground(photo, darkOnly) {
   }
   // Large enclosed shadows, such as the gap between a claw and the body, are backdrop too; eyes are far smaller.
   const enclosed = (nearBlack ? removeBlackPockets(mask, width, distance, backgroundNoise, queue, .00007, 12) : 0)
-    + (darkBackdrop ? removeBlackPockets(mask, width, fillDistance, backgroundNoise, queue, .0015) : 0);
+    + (darkBackdrop ? removeBlackPockets(mask, width, fillDistance, backgroundNoise, queue, .0015)
+      : removeBackdropPockets(mask, width, distance, backgroundNoise, queue, fillTolerance));
   const kept = 1 - (end + enclosed) / mask.length;
   const matte = nearBlack || !strongHue
     ? { color, distance: fillDistance, low: fillTolerance, high: nearBlack ? Math.max(34, fillTolerance * 2) : 76 }
@@ -284,6 +285,46 @@ function removeBlackPockets(mask, width, distance, backgroundNoise, queue, minim
       if (index + width < mask.length) visit(index + width);
     }
     if (end < minimumArea || core < minimumArea / 2) continue;
+    for (let i = 0; i < end; i++) mask[queue[i]] = 0;
+    removed += end;
+  }
+  return removed;
+}
+
+// On a plain backdrop that is not dark, the fill from the photo's edge cannot reach backdrop the specimen
+// walls in, as between a crab's legs, and it would stay as a patch of the backdrop's colour. Such a patch
+// is taken out when a good part of it is the backdrop's own colour, the rest being its soft rim and the
+// blur of a leg behind it. The catchlight in an eye is too small to count, and a pale belly is near the
+// backdrop's colour without being it. A glare as large and as plain as the backdrop cannot be told from
+// a gap and goes too; the editor's brush restores it.
+function removeBackdropPockets(mask, width, distance, backgroundNoise, queue, tolerance) {
+  const backdrop = Math.min(tolerance / 2, Math.max(4, backgroundNoise + 3));
+  const minimumArea = Math.max(24, Math.round(mask.length * .00012));
+  const visited = new Uint8Array(mask.length);
+  let removed = 0;
+  let end = 0;
+  let core = 0;
+  function visit(index) {
+    if (!mask[index] || visited[index]) return;
+    const level = distance(index);
+    if (level > tolerance) return;
+    visited[index] = 1;
+    queue[end++] = index;
+    if (level <= backdrop) core++;
+  }
+  for (let seed = 0; seed < mask.length; seed++) {
+    end = 0;
+    core = 0;
+    visit(seed);
+    for (let start = 0; start < end; start++) {
+      const index = queue[start];
+      const x = index % width;
+      if (x > 0) visit(index - 1);
+      if (x + 1 < width) visit(index + 1);
+      if (index >= width) visit(index - width);
+      if (index + width < mask.length) visit(index + width);
+    }
+    if (end < minimumArea || core < end * .4) continue;
     for (let i = 0; i < end; i++) mask[queue[i]] = 0;
     removed += end;
   }
