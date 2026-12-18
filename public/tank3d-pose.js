@@ -21,11 +21,12 @@ function outline(solid, width, height) {
 // from above, claws and legs reach out ahead of the body, which is up in the picture. Standing, little
 // but the eyes is above the body, unless it has raised its claws, and legs come down below it to the
 // ground at both its sides: a body with a claw down at one side only lies there. `above` and `below` are
-// how far the outline reaches past the body, in units of half the body's width, and `limbs` is how much
-// of the outline is limb.
+// how far the outline reaches past the body, in units of half the body's width, `limbs` is how much of
+// the outline is limb, and `long` is how far the middle of the body runs, in the same units: under 2 for a
+// body as broad as it is long, and 4 for one two and a half times as long as it is broad.
 export function readStance(solid, width, height) {
   const { inside, depth, w, h, thickest } = outline(solid, width, height);
-  let [top, bottom, bodyTop, bodyBottom, middle, count] = [h, -1, h, -1, 0, 0];
+  let [top, bottom, bodyTop, bodyBottom, bodyLeft, bodyRight, middle, count] = [h, -1, h, -1, w, -1, 0, 0];
   for (let i = 0; i < inside.length; i++) {
     if (!inside[i]) continue;
     const y = Math.floor(i / w);
@@ -34,10 +35,12 @@ export function readStance(solid, width, height) {
     if (depth[i] <= thickest * .5) continue;
     bodyTop = Math.min(bodyTop, y);
     bodyBottom = y;
+    bodyLeft = Math.min(bodyLeft, i % w);
+    bodyRight = Math.max(bodyRight, i % w);
     middle += i % w;
     count++;
   }
-  if (!count) return { above: 0, below: 0, footed: false, limbs: 0, standing: false };
+  if (!count) return { above: 0, below: 0, footed: false, limbs: 0, long: 0, standing: false };
   middle /= count;
   // Legs further from the eye end higher in the picture, so a foot is whatever comes near the lowest.
   let [left, right] = [false, false];
@@ -57,10 +60,13 @@ export function readStance(solid, width, height) {
     limb += Number(inside[i] === 1 && fromBody[i] > thickest * .62);
   }
   const limbs = limb / all;
+  const long = Math.max(bodyRight - bodyLeft, bodyBottom - bodyTop) / thickest;
   // Legs carry a body no higher than about its own width; what reaches further down is a claw held out.
   // A crab that holds its claws up at the eye has as much above its body as one seen from above, but most
-  // of its legs are behind it, where one seen from above has all ten limbs spread out around it.
-  return { above, below, footed, limbs, standing: (above < .9 || limbs < .47) && below > .7 && below < 2.5 && footed };
+  // of its legs are behind it, where one seen from above has all ten limbs spread out around it. That is
+  // so of a crab's broad body only: a crayfish seen from above is mostly body, however its legs lie.
+  const raised = limbs < .47 && long < 4;
+  return { above, below, footed, limbs, long, standing: (above < .9 || raised) && below > .7 && below < 2.5 && footed };
 }
 
 // `solid(x, y)` tells whether a pixel of the picture is part of the specimen.

@@ -3,7 +3,7 @@
 // and feelers, which move. Nothing is fetched beyond the cutout the flat tank already shows.
 import * as THREE from './assets/three-0.187.0/three.min.js';
 import { distances } from './tank3d-distance.js?v=fa99c3743c0e';
-import { readPose, readStance } from './tank3d-pose.js?v=6376abdaa43a';
+import { readPose, readStance } from './tank3d-pose.js?v=2f87c9ba0e66';
 import { shared, underwater } from './tank3d-water.js?v=6234faf489ef';
 
 const solid = 96;
