@@ -76,9 +76,13 @@ test('the 3D tank shows every specimen of each tank, and brings one close before
     return null;
   });
   // Specimens keep moving, and on a busy processor one may be gone before the press: then look again.
+  // Once the pointer is off the specimen its name stays only a moment, so the pointer goes on to the name
+  // at once, as a hand would; on a busy processor that moment is over before the checks below are.
   for (let attempt = 0; attempt < 8 && !await page.locator('.deep-specimens button[aria-pressed="true"]').count(); attempt++) {
     const spot = await spotSpecimen();
-    if (spot) await page.mouse.click(spot.x, spot.y);
+    if (!spot) continue;
+    await page.mouse.click(spot.x, spot.y);
+    await page.locator('.deep-name').dispatchEvent('pointerenter');
   }
   await page.locator('.deep-specimens button[aria-pressed="true"]').waitFor({ state: 'attached' });
   assert.equal(await dialog.isVisible(), false);

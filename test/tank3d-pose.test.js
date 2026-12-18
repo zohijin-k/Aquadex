@@ -59,6 +59,17 @@ test('a crab photographed standing is told from one seen from above, and from on
   // Nor do claws held far out below it, as a crab seen from above has them when its picture is upside down.
   const reaching = readStance(crab(...mirrored([[110, 145, 90, 290], [95, 120, 30, 110]])), 300, 300);
   assert.equal(reaching.standing, false, JSON.stringify(reaching));
+  // A crayfish seen from above is mostly body, with few of its legs showing past it, and lies as well.
+  const crayfish = (x, y) => [[70, 150, 240, 150, 44], ...[-1, 1].flatMap(side => [[75, 150 + side * 12, 18, 150 + side * 34, 20],
+    ...[105, 125, 145, 165].map(at => [at, 150 + side * 15, at + 12, 150 + side * 62, 7])])].some(([ax, ay, bx, by, wide]) => {
+    const along = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+    return Math.hypot(x - ax - along * (bx - ax), y - ay - along * (by - ay)) < wide / 2;
+  });
+  for (const [way, shape] of [['head to the left', crayfish], ['head up', (x, y) => crayfish(y, 300 - x)]]) {
+    const long = readStance(shape, 300, 300);
+    assert.ok(long.limbs < .47 && long.long > 4 && !long.standing, way + ' ' + JSON.stringify(long));
+  }
+  assert.ok(raised.long < 4, JSON.stringify(raised));
   assert.equal(readStance(crab(), 300, 300).standing, false, 'no legs');
   assert.equal(readStance(() => false, 300, 300).standing, false, 'nothing there');
 });
