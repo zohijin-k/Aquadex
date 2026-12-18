@@ -61,6 +61,15 @@ test('registration and editing preserve the cutout and pixelate only the outline
     const expected = await preview.evaluate(canvas => canvas.toDataURL('image/png').split(',')[1]);
     assert.equal((await readFile(await download.path())).toString('base64'), expected);
   };
+  // A new photo opens as itself with only its background removed: the cutout is on and nothing is in dots.
+  await owner.locator('#toggle-cutout[aria-pressed=true]:enabled').waitFor();
+  assert.equal(await resolution.inputValue(), '0');
+  assert.equal(await owner.locator('#sprite-title').textContent(), '등록 미리보기');
+  assert.equal(await preview.evaluate(canvas => canvas.width), 352);
+  assert.deepEqual(await previewPixels([[0, 0], [10, 10]]), [[0, 0, 0, 0], [43, 117, 203, 255]]);
+  await downloadPreview('aquadex-photo.png');
+  await resolution.selectOption('128');
+  await owner.getByRole('heading', { name: '변환된 도트' }).waitFor();
   await downloadPreview('aquadex-dot.png');
   await resolution.selectOption({ label: '테두리만', exact: true });
   await owner.getByRole('heading', { name: '테두리만 픽셀화' }).waitFor();
@@ -317,8 +326,8 @@ test('the model cuts a specimen from a busy backdrop, redraws a dark-backdrop cu
   // A shrimp on a rock, feelers reaching the frame: nothing in the backdrop is plain.
   await owner.getByLabel('사진 추가').setInputFiles(photo('nipponense.webp'));
   await owner.locator('#manual-tools summary').click();
-  await owner.getByLabel('도트 해상도').selectOption({ label: '도트 없음' });
-  await owner.getByRole('button', { name: '배경 제거' }).click();
+  // The background is cut out as soon as the photo is read, without dots.
+  assert.equal(await owner.getByLabel('도트 해상도').inputValue(), '0');
   // While the model works, the preview dims under a skeleton that says what is happening, then clears.
   await owner.locator('.sprite-stage[data-busy=full] .stage-busy').getByText('배경을 분리하는 중').waitFor();
   await owner.locator('#toggle-cutout[aria-pressed=true]:enabled').waitFor({ timeout: 90_000 });

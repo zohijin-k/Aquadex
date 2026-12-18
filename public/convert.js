@@ -281,8 +281,9 @@ async function convert(file) {
     if (cutout && !cutout.preserveAlpha) refineCutout(active);
     syncCutoutControls();
     editor.hidden = tools.hidden = false;
-    if (needsCutout() && !active.useCutout) separateBackground(active);
-    else updatePreview();
+    // Every photo starts with its background removed; one on a dark backdrop already is.
+    if (active.useCutout) updatePreview();
+    else separateBackground(active);
   } catch (error) {
     if (id !== serial) return;
     markBusy(sourceStage);

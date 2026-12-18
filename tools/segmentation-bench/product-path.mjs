@@ -1,12 +1,13 @@
-// Times background removal on the product path (/convert.html → 사진 추가 → [배경 제거] → cutout shown),
+// Times background removal on the product path (/convert.html → 사진 추가 → cutout shown; a version from
+// before the background was removed by itself also has [배경 제거] pressed for it),
 // logged out (this path sends no /api requests), for two versions of the site side by side in one browser
 // build on one machine with the same photo. Each condition gets its own static server that sends that
 // version's vercel.json headers on every response:
 //   before  = the --before copy with its own vercel.json headers
 //   after   = the --after copy with its own vercel.json headers
 //   control = the --after copy with COOP/COEP removed (separates the header effect from code changes)
-// Rounds rotate the order of the conditions. Records the wall time from the click until the button reports
-// the cutout, the thread count the worker reports, crossOriginIsolated, every request (status, bytes,
+// Rounds rotate the order of the conditions. Records the wall time from the photo being shown (or, in such
+// an earlier version, from the click) until the button reports the cutout, the thread count the worker reports, crossOriginIsolated, every request (status, bytes,
 // same-origin or not), failed requests, console errors and warnings, and peak RSS of the browser's processes.
 //
 //   git archive 44f17ca | tar -x -C /tmp/before && git archive HEAD | tar -x -C /tmp/after
@@ -124,13 +125,32 @@ try {
       await page.goto(c.origin + '/convert.html', { waitUntil: 'load' });
     }
     const isolated = await page.evaluate(() => ({ coi: self.crossOriginIsolated, sab: typeof SharedArrayBuffer === 'function', cores: navigator.hardwareConcurrency }));
-    await page.getByLabel('사진 추가').setInputFiles(photo);
-    await page.locator('#original:not([hidden])').waitFor();
-    await page.locator('#manual-tools summary').click();
-    await page.locator('#toggle-cutout:enabled').waitFor();
     const nThreads = await page.evaluate(() => window.__threads.length);
     c.memory.reset();
-    const wallMs = await page.evaluate(() => new Promise(resolve => {
+    // A version that removes the background by itself has disabled the button by the time the photo is
+    // shown, and is timed from there. Any other resolves to null and is timed from a click below.
+    await page.evaluate(() => {
+      const original = document.getElementById('original');
+      const button = document.getElementById('toggle-cutout');
+      window.__cutout = new Promise(resolve => {
+        let start;
+        const observer = new MutationObserver(() => {
+          if (start === undefined) {
+            if (original.hidden) return;
+            if (button.disabled) start = performance.now();
+            else { observer.disconnect(); resolve(null); }
+          } else if (button.getAttribute('aria-pressed') === 'true' && !button.disabled) {
+            observer.disconnect();
+            resolve(performance.now() - start);
+          }
+        });
+        observer.observe(original, { attributes: true, attributeFilter: ['hidden'] });
+        observer.observe(button, { attributes: true });
+      });
+    });
+    await page.getByLabel('사진 추가').setInputFiles(photo);
+    await page.locator('#original:not([hidden])').waitFor();
+    const wallMs = await page.evaluate(() => window.__cutout) ?? await page.evaluate(() => new Promise(resolve => {
       const button = document.getElementById('toggle-cutout');
       const start = performance.now();
       new MutationObserver((_, o) => {
