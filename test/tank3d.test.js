@@ -269,3 +269,43 @@ test('a walker photographed from the front stands on the sand, and the example c
   assert.deepEqual(Object.values(made.examples), [false, false, false, false, false, false], JSON.stringify(made.examples));
   assert.deepEqual(faults, []);
 });
+
+test('the eye goes into the 3D tank and comes back out, and a specimen brought close is looked at instead', { timeout: 240_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const { page, faults } = await openPage(t);
+  await page.goto(origin + '/?preview=aquarium&look=3d&tank=freshwater');
+  await ready(page, 'freshwater');
+  // How far in the eye has gone, once that is between `least` and `most`.
+  const gone = (least, most = least) => page.waitForFunction(([from, to]) => {
+    const value = Number(document.querySelector('.deep-tank').dataset.gone ?? 0);
+    return value >= from && value <= to ? { value } : null;
+  }, [least, most]).then(async found => (await found.jsonValue()).value);
+  await page.mouse.move(360, 300);
+  // Drawing nearer with the wheel is going in, a stride at a time, as far as the tank goes.
+  await page.mouse.wheel(0, -120);
+  await gone(.5, 2);
+  for (let i = 0; i < 20; i++) await page.mouse.wheel(0, -120);
+  await gone(15);
+  // The keys go out and in as the wheel does.
+  await page.keyboard.press('ArrowDown');
+  await gone(13, 14.9);
+  await page.keyboard.press('w');
+  await gone(15);
+  // With a specimen brought close the wheel is a closer look at it, and the eye keeps its place in the tank.
+  await page.locator('.deep-specimens button').first().evaluate(button => button.click());
+  await page.locator('.deep-specimens button[aria-pressed="true"]').waitFor({ state: 'attached' });
+  await page.mouse.wheel(0, -120);
+  await page.mouse.wheel(0, 240);
+  // Escape lets the specimen go, and pressed again brings the eye back out to the glass.
+  await page.keyboard.press('Escape');
+  await page.locator('.deep-specimens button[aria-pressed="true"]').waitFor({ state: 'detached' });
+  assert.equal(await gone(0, 15), 15);
+  await page.keyboard.press('Escape');
+  await gone(0);
+  // Drawing away with the wheel comes back out the same way, and no further than the glass.
+  for (let i = 0; i < 3; i++) await page.mouse.wheel(0, -120);
+  await gone(3, 4);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 120);
+  await gone(0);
+  assert.deepEqual(faults, []);
+});

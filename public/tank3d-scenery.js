@@ -1,7 +1,7 @@
 // The ground and what grows and lies on it, for each of the three habitats. Every shape is worked
 // out here from numbers, so there is no model file to load and none whose rights are in question.
 import * as THREE from './assets/three-0.187.0/three.min.js';
-import { seeded, underwater } from './tank3d-water.js?v=cccb1128fd6e';
+import { seeded, underwater } from './tank3d-water.js?v=6234faf489ef';
 
 // --- noise in the round --------------------------------------------------------------------------
 function hash(x, y, z) {
@@ -248,7 +248,8 @@ function coralSurface({ colour, bumpy = .05, size = 2.2, glow = .16 }) {
 
 // --- the scene -----------------------------------------------------------------------------------
 function ground({ pale, dark, ripples, speckle }) {
-  const geometry = new THREE.PlaneGeometry(64, 46, 190, 140).rotateX(-Math.PI / 2).translate(0, 0, -6);
+  // It reaches well past where the eye can go, so that its edge is never seen.
+  const geometry = new THREE.PlaneGeometry(76, 62, 200, 164).rotateX(-Math.PI / 2).translate(0, 0, -14);
   const position = geometry.getAttribute('position');
   for (let i = 0; i < position.count; i++) position.setY(i, groundHeight(position.getX(i), position.getZ(i)));
   geometry.computeVertexNormals();
@@ -307,24 +308,25 @@ export function buildHabitat(habitat, { light = false } = {}) {
     return mesh;
   }
 
-  // `distant` ones stand beyond where the specimens go: nothing walks around them, the sun's shadow map does
-  // not reach them, and from that far a plainer shape will do.
+  // `top` is how high a rock reaches, for what swims to go over it. `distant` ones stand far back, where a
+  // device with little to spare gets a plainer shape.
   function rocks(items, colours, surfaceOptions, { distant = false } = {}) {
     const material = stoneSurface(surfaceOptions);
-    const shapes = [3, 8, 14, 21].map(seed => rockShape(seed, { squash: .62 + hash(seed, 5, 5) * .3, ...(distant && { detail: 7 }) }));
+    const shapes = [3, 8, 14, 21].map(seed => rockShape(seed, { squash: .62 + hash(seed, 5, 5) * .3, ...(distant && light && { detail: 7 }) }));
     shapes.forEach((shape, kind) => {
       const own = items.filter((_, i) => i % shapes.length === kind);
       if (own.length) {
-        scatter(shape, material, own, { sunk: .22, cast: !distant, colour: (c, i) => c.set(colours[i % colours.length]).offsetHSL(0, 0, between(-.04, .04)) });
+        scatter(shape, material, own, { sunk: .22, colour: (c, i) => c.set(colours[i % colours.length]).offsetHSL(0, 0, between(-.04, .04)) });
       }
     });
-    if (!distant) for (const [x, z, scale] of items) if (scale > .28) obstacles.push({ x, z, radius: scale * 1.02 });
+    for (const [x, z, scale] of items) if (scale > .28) obstacles.push({ x, z, radius: scale * 1.02, top: groundHeight(x, z) + scale * .75 });
   }
 
-  function pebbles(count, colours, largest = .13) {
+  // `back` ones lie further in, where the eye can go, and are larger for the wider ground they lie on.
+  function pebbles(count, colours, largest = .13, { back = false } = {}) {
     const items = Array.from({ length: light ? Math.round(count * .55) : count }, () => {
-      const x = between(-9, 9);
-      return [x, between(-7, 6), .025 + random() ** 3 * largest, { tall: between(.5, .85) }];
+      const x = back ? between(-17, 17) : between(-9, 9);
+      return [x, back ? between(-23, -7) : between(-7, 6), .025 + random() ** 3 * largest, { tall: between(.5, .85) }];
     });
     scatter(new THREE.IcosahedronGeometry(1, 2), underwater(new THREE.MeshStandardMaterial({ roughness: .7 })), items,
       { sunk: .2, colour: c => c.set(colours[Math.floor(random() * colours.length)]).offsetHSL(0, 0, between(-.06, .06)) });
@@ -341,9 +343,9 @@ export function buildHabitat(habitat, { light = false } = {}) {
     });
   }
 
-  function leaves(shape, items, colours, options, { distant = false } = {}) {
+  function leaves(shape, items, colours, options) {
     return scatter(ribbon(shape), leafSurface(options), items,
-      { cast: !distant, colour: c => c.set(colours[Math.floor(random() * colours.length)]).offsetHSL(between(-.015, .015), 0, between(-.05, .05)) });
+      { colour: c => c.set(colours[Math.floor(random() * colours.length)]).offsetHSL(between(-.015, .015), 0, between(-.05, .05)) });
   }
 
   // A stem ringed with whorls of fine leaves.
@@ -388,14 +390,14 @@ export function buildHabitat(habitat, { light = false } = {}) {
     }
   }
 
-  function single(geometry, material, x, z, scale, { yaw = 0, y = 0, lean = 0, blocks = .5 } = {}) {
+  function single(geometry, material, x, z, scale, { yaw = 0, y = 0, lean = 0, blocks = .5, top } = {}) {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, groundHeight(x, z) + y, z);
     mesh.rotation.set(lean, yaw, 0);
     mesh.scale.setScalar(scale);
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
-    if (blocks) obstacles.push({ x, z, radius: blocks * scale });
+    if (blocks) obstacles.push({ x, z, radius: blocks * scale, top });
     return mesh;
   }
 
@@ -422,16 +424,20 @@ export function buildHabitat(habitat, { light = false } = {}) {
       ['#7cb83f', '#93c94f', '#62a23a'], { sway: .14 });
     lilies([[-5.4, -3.6, .95], [-4.1, -4.8, .75], [-6.9, -4.6, 1.1], [5.2, -4.4, 1], [6.8, -5.4, .8], [4, -6, .85], [-2.4, -6.4, .7], [8, -3.4, 1.05]]);
     springs.push([-3.6, -2.2], [4.9, -1], [.9, -4.6]);
-    // Further back, where no specimen goes, the pond keeps on: boulders and beds of eelgrass, each row
-    // paler in the water than the one before it.
+    // Further back the pond keeps on, for the specimens to wander into and the eye to follow: boulders and
+    // beds of eelgrass, each row paler in the water than the one before it.
     rocks([[-12.5, -10.5, 2.4], [12.8, -11.2, 2.7], [-4.6, -12.6, 1.7], [5.6, -13.8, 2.1], [-18, -14.5, 3.3], [18.6, -15.2, 3.5],
       [.8, -17, 2.6], [-9.6, -18.6, 3.1], [10.4, -19.4, 3.4], [-2.4, -23, 3.9], [23, -21, 4.2], [-24, -20.5, 4.2]],
     ['#8b8d88', '#777c7c', '#9a9384', '#6d7473'], { moss: '#5f7d35', amount: .6 }, { distant: true });
     leaves({ width: .1, curl: .5, steps: 8 }, [
       ...stand(-9.6, -9.8, 26, 1.7, 4.2), ...stand(10.6, -10.4, 26, 1.7, 4.4), ...stand(-2.2, -11.6, 20, 1.5, 3.8), ...stand(3.6, -14.6, 22, 1.8, 4.4),
       ...stand(-14.6, -15.6, 24, 2, 4.8), ...stand(15.2, -16.4, 24, 2, 5), ...stand(-6.2, -19.6, 20, 2.1, 5), ...stand(7.2, -20.6, 20, 2.1, 5.2)],
-    ['#5f9b35', '#78b340', '#4b8534', '#93bd4e'], { sway: .42 }, { distant: true });
+    ['#5f9b35', '#78b340', '#4b8534', '#93bd4e'], { sway: .42 });
     lilies([[-10.5, -9.5, 1.2], [9.6, -10.6, 1.15], [-.6, -12.4, 1.3], [-15.5, -14, 1.5], [14.6, -15, 1.5], [3.4, -17.5, 1.7]]);
+    pebbles(240, ['#a89a82', '#7f7a70', '#c9b99a', '#8c6f55', '#5f6462', '#b98f62'], .2, { back: true });
+    leaves({ width: .05, curl: .75, steps: 6 }, [...stand(-7.4, -8.4, 20, .7, .6), ...stand(6.2, -9.6, 20, .7, .6), ...stand(-1.4, -13.6, 20, .8, .65), ...stand(9.4, -13.4, 18, .8, .6), ...stand(-9.8, -12.6, 18, .8, .6)],
+      ['#7cb83f', '#93c94f', '#62a23a'], { sway: .14 });
+    springs.push([-6.6, -10.2], [5.2, -15.4]);
   }
 
   function lilies(items) {
@@ -487,8 +493,10 @@ export function buildHabitat(habitat, { light = false } = {}) {
     leaves({ width: .07, curl: .65, steps: 8 }, [
       ...stand(-9.2, -9.4, 40, 1.9, 3.2), ...stand(10, -9.8, 40, 1.9, 3.3), ...stand(-2.4, -11.2, 32, 1.8, 3), ...stand(4, -13.2, 32, 2, 3.3),
       ...stand(-14, -14, 30, 2.2, 3.5), ...stand(14.6, -14.8, 30, 2.2, 3.6), ...stand(-5.6, -17, 24, 2.2, 3.6)],
-    ['#6d9038', '#83a547', '#5b7d34', '#9aae58'], { sway: .5 }, { distant: true });
-    stakes([[9.4, -7.6, .1], [10.6, -9.4, -.1], [11.9, -11.4, .12], [13.3, -13.6, -.08], [-11.6, -10.4, .1], [-12.9, -12.6, -.12]], { distant: true });
+    ['#6d9038', '#83a547', '#5b7d34', '#9aae58'], { sway: .5 });
+    stakes([[9.4, -7.6, .1], [10.6, -9.4, -.1], [11.9, -11.4, .12], [13.3, -13.6, -.08], [-11.6, -10.4, .1], [-12.9, -12.6, -.12]]);
+    pebbles(160, ['#8d8069', '#6a6556', '#b5a78a', '#d8cfb8'], .15, { back: true });
+    springs.push([-6.2, -9.6], [6.8, -13.8]);
   }
 
   function oysters(clumps) {
@@ -507,15 +515,13 @@ export function buildHabitat(habitat, { light = false } = {}) {
       { colour: c => c.set(['#c9c3b2', '#a9a395', '#8d897e', '#ddd6c4'][Math.floor(random() * 4)]) });
   }
 
-  function stakes(items, { distant = false } = {}) {
+  function stakes(items) {
     const post = painted(tube([new THREE.Vector3(0, -.4, 0), new THREE.Vector3(.03, 2.5, .02), new THREE.Vector3(-.02, 6.6, 0)], [.14, .12, .11], 9),
       (c, x, y) => c.set('#4b3c2c').lerp(new THREE.Color('#5f6b33'), clamp(noise3(x * 9, y * 2, 3) * .9 + .2, 0, .8)));
     const material = stoneSurface({ amount: .25, moss: '#5f6b33' });
     material.vertexColors = true;
-    for (const [x, z, lean] of items) {
-      const mesh = single(post, material, x, z, 1, { lean, yaw: random() * 6, blocks: distant ? 0 : .3 });
-      if (distant) mesh.castShadow = false;
-    }
+    // They stand from the mud to the air, so nothing swims over them.
+    for (const [x, z, lean] of items) single(post, material, x, z, 1, { lean, yaw: random() * 6, blocks: .3, top: Infinity });
   }
 
   // A rocky reef edge: pale sand, purple-grey rock, corals, anemones, kelp behind.
@@ -545,7 +551,11 @@ export function buildHabitat(habitat, { light = false } = {}) {
     leaves({ width: .26, curl: .4, steps: 14, wave: .05, shape: t => Math.sin(Math.PI * Math.min(1, t * .8 + .2)) ** .7 }, [
       ...stand(-9.8, -10, 10, 1.6, 5.6), ...stand(10.8, -10.6, 10, 1.6, 5.8), ...stand(-2, -12, 8, 1.4, 5.2), ...stand(3.8, -15, 9, 1.8, 5.8),
       ...stand(-14.8, -16, 10, 2, 6.2), ...stand(15.4, -16.8, 10, 2, 6.4), ...stand(-6.4, -20, 9, 2.2, 6.4), ...stand(7.4, -21, 9, 2.2, 6.6)],
-    ['#8a7a2c', '#a28d37', '#6f6a2b', '#7d8a35'], { sway: .6, glow: .5 }, { distant: true });
+    ['#8a7a2c', '#a28d37', '#6f6a2b', '#7d8a35'], { sway: .6, glow: .5 });
+    pebbles(200, ['#f3e4c4', '#cdb594', '#ffffff', '#c98f74', '#9b8f88', '#e8b9a0'], .15, { back: true });
+    leaves({ width: .05, curl: .7, steps: 7, wave: .02 }, [...stand(-7.6, -8.6, 18, .6, .6), ...stand(6.4, -9.8, 18, .6, .6), ...stand(-1.2, -14, 18, .8, .65), ...stand(9.6, -13.6, 16, .7, .6)],
+      ['#4ea07a', '#63b98a', '#3f8a6c'], { sway: .18 });
+    springs.push([-6.8, -10.4], [5.4, -15.6]);
   }
 
   // A sea fan: one trunk forking over and over within a plane.
