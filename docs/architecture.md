@@ -44,7 +44,7 @@ Supabase PostgreSQL                Supabase Storage 비공개 버킷 specimen-ph
 ImageData(최대 960×960)
   │ findPhotoCutout(..., { darkOnly: true })   검은 단색 배경이면 색으로 바로 분리 (convert.js:279-280)
   │    └ 성공하면 refineCutout: 모델로 가장자리 다시 계산 (convert.js:191-204)
-  │ 그 밖의 사진은 [배경 제거]를 누르면 modelCutout (convert.js:179-187)
+  │ 그 밖의 사진은 읽자마자 modelCutout (convert.js:179-187)
   │    ├ segmentPhoto → Web Worker
   │    │    1024×1024로 리사이즈 → [-0.5, 0.5] 정규화 → IS-Net 추론 → min-max 정규화
   │    │    → 원래 크기로 확대 → refineMatte(matte.js:261) 로 윤곽·가는 부속지 보정

@@ -64,11 +64,11 @@ test('when the model cannot be loaded the editor is told, and removing the backg
   let blocked = true;
   await page.route('**/isnet-general-use.onnx', route => blocked ? route.fulfill({ status: 404 }) : route.continue());
   // A shrimp on a rock: no plain backdrop to fall back on.
+  // The background is cut out as soon as the photo is read, so the photo alone meets the failure.
   await page.getByLabel('사진 추가').setInputFiles(photo('nipponense.webp'));
   await page.locator('#manual-tools summary').click();
-  await page.getByRole('button', { name: '배경 제거' }).click();
   await page.locator('#converter-status[data-error]').getByText('배경을 분리하지 못했어요. 다른 사진으로 다시 시도해 주세요.').waitFor({ timeout: 30_000 });
-  // The photo and its dots stay, and the button can be pressed again.
+  // The photo stays in the preview with its backdrop, and the button can be pressed.
   assert.equal(await page.locator('#toggle-cutout').isEnabled(), true);
   assert.equal(await page.locator('#toggle-cutout').getAttribute('aria-pressed'), 'false');
   assert.equal(await page.locator('#sprite').isVisible(), true);
@@ -90,7 +90,6 @@ test('when the WebAssembly runtime cannot be loaded, removing the background aga
   await page.route('**/ort-wasm-simd-threaded.wasm', route => blocked ? route.fulfill({ status: 404 }) : route.continue());
   await page.getByLabel('사진 추가').setInputFiles(photo('nipponense.webp'));
   await page.locator('#manual-tools summary').click();
-  await page.getByRole('button', { name: '배경 제거' }).click();
   await page.locator('#converter-status[data-error]').getByText('배경을 분리하지 못했어요. 다른 사진으로 다시 시도해 주세요.').waitFor({ timeout: 30_000 });
   assert.equal(await page.locator('#toggle-cutout').isEnabled(), true);
 

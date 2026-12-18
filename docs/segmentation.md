@@ -8,7 +8,7 @@
 | :--- | :--- | :--- |
 | 투명도가 있는 PNG | `existingAlpha` (`public/sprite-renderer.js:111`) | 이미 배경이 지워진 사진 |
 | 색 분리(고전적 영상 처리) | `uniformBackground` (`public/sprite-renderer.js:136`) | 가장자리 색이 고른 사진. 검은 배경이면 사진을 올리자마자(`darkOnly`), 그 밖에는 모델이 실패했을 때의 대체 경로 |
-| 분할 모델 IS-Net(general use) | `public/segment-worker.js` | [배경 제거]를 누를 때. 브라우저 Web Worker에서 ONNX Runtime Web(WASM)으로 실행. 페이지가 교차 출처 격리돼 있으면 코어 수의 절반(최대 4)개 스레드, 아니면 1스레드. 입력 1024×1024, 가중치는 8비트로 압축한 46.5 MB 파일을 저장소에서 내려받습니다(외부 CDN 아님). |
+| 분할 모델 IS-Net(general use) | `public/segment-worker.js` | 사진을 올리면 바로(검은 배경이 아닌 사진), 또는 [배경 제거]를 누를 때. 브라우저 Web Worker에서 ONNX Runtime Web(WASM)으로 실행. 페이지가 교차 출처 격리돼 있으면 코어 수의 절반(최대 4)개 스레드, 아니면 1스레드. 입력 1024×1024, 가중치는 8비트로 압축한 46.5 MB 파일을 저장소에서 내려받습니다(외부 CDN 아님). |
 | 가장자리 보정 | `refineMatte` (`public/matte.js:261`) | 모델 출력 뒤에 항상. 윤곽 주변 띠에서 사진 색으로 불투명도를 다시 계산하고, 검은 배경이면 색 마스크로 다리 사이 틈을 엽니다. |
 | 수동 보정 | 영역 복원·지우기, 배경 제거 강도(`public/convert.js`) | 사용자가 직접 |
 
