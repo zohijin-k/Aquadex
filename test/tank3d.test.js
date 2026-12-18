@@ -252,17 +252,32 @@ test('a walker photographed from the front stands on the sand, and the example c
     const { position, joint } = front.mesh.geometry.attributes;
     let lowest = Infinity;
     let jointed = 0;
+    let [face, shell] = [0, 0];
     for (let i = 0; i < position.count; i++) {
       lowest = Math.min(lowest, position.getY(i));
       jointed += Number(joint.getZ(i) > .5);
+      face = Math.max(face, position.getZ(i));
+      shell = Math.max(shell, -position.getZ(i));
     }
+    // The same crab holding its claws up beside its eyes.
+    context.lineWidth = 34;
+    for (const side of [-1, 1]) {
+      context.beginPath();
+      context.moveTo(200 + side * 80, 80);
+      context.lineTo(200 + side * 110, 18);
+      context.stroke();
+    }
+    const raised = await makeCreature(canvas.toDataURL(), { swimmer: false, crisp: false });
     const examples = {};
     for (const name of ['abbreviatus', 'dehaani', 'japonica', 'japonicus', 'penicillatus', 'sanguineus']) {
       examples[name] = (await makeCreature(`assets/specimens/${name}.png`, { swimmer: false, crisp: false })).standing;
     }
-    return { standing: front.standing, onSand: lowest + front.uniforms.uFoot.value, jointed: jointed / position.count, examples };
+    return { standing: front.standing, raised: raised.standing, onSand: lowest + front.uniforms.uFoot.value, jointed: jointed / position.count, face, shell, examples };
   });
   assert.equal(made.standing, true);
+  assert.equal(made.raised, true, 'with its claws up');
+  // The picture is its face, which stands out a little; the body is deep behind it, where its shell is.
+  assert.ok(made.face > .01 && made.shell > made.face * 2.5, JSON.stringify([made.face, made.shell]));
   // Its lowest point comes to the sand, and its legs swing about joints of their own.
   assert.ok(Math.abs(made.onSand) < .02, 'feet on the sand: ' + made.onSand);
   assert.ok(made.jointed > .15, 'legs that step: ' + made.jointed);

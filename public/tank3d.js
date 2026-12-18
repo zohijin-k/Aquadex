@@ -5,8 +5,8 @@ import { faceLeft } from './sprite-renderer.js?v=f635385c3410';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=6234faf489ef';
 import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=0e1919909c47';
-import { depthCost, keptOut, roamFar, roamFront, roamWidth, walked } from './tank3d-explore.js?v=06d17cc075d3';
-import { makeCreature } from './tank3d-creature.js?v=a696b10ccda7';
+import { depthCost, keptOut, roamFar, roamFront, roamWidth, towardEye, turnedToward, walked } from './tank3d-explore.js?v=7a5579ab2763';
+import { makeCreature } from './tank3d-creature.js?v=569f71271bd9';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
@@ -341,7 +341,11 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       place.y = floor;
       creature.tilt.rotation.z = approach(creature.tilt.rotation.z, Math.atan2(groundHeight(place.x + ahead, place.z) - groundHeight(place.x - ahead, place.z), ahead * 2), 5, delta);
       const sidle = clamp(Math.atan2(velocity.z, Math.abs(velocity.x) + .3) * -Math.sign(velocity.x || 1), -.5, .5);
-      if (speed > .05) creature.yaw = approach(creature.yaw, sidle, 1.6, delta);
+      if (creature.standing) {
+        // Its picture is of one side of it, which is the one it keeps toward the eye wherever that goes.
+        // Seen from beside, there would be only the round of its body to look at.
+        creature.yaw = turnedToward(creature.yaw, towardEye(place, camera.position) + (speed > .05 ? sidle * .35 : 0), 1 - Math.exp(-3 * delta));
+      } else if (speed > .05) creature.yaw = approach(creature.yaw, sidle, 1.6, delta);
       creature.pose.position.y = creature.eating ? Math.abs(Math.sin(creature.eating * 11)) * -.02 : 0;
     }
     creature.heading.rotation.y = creature.yaw;

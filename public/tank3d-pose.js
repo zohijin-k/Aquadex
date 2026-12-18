@@ -19,9 +19,10 @@ function outline(solid, width, height) {
 
 // Whether a walker was photographed standing, from the front or the side, rather than from above. Seen
 // from above, claws and legs reach out ahead of the body, which is up in the picture. Standing, little
-// but the eyes is above the body, and legs come down below it to the ground at both its sides: a body
-// with a claw down at one side only lies there. `above` and `below` are how far the outline reaches past
-// the body, in units of half the body's width.
+// but the eyes is above the body, unless it has raised its claws, and legs come down below it to the
+// ground at both its sides: a body with a claw down at one side only lies there. `above` and `below` are
+// how far the outline reaches past the body, in units of half the body's width, and `limbs` is how much
+// of the outline is limb.
 export function readStance(solid, width, height) {
   const { inside, depth, w, h, thickest } = outline(solid, width, height);
   let [top, bottom, bodyTop, bodyBottom, middle, count] = [h, -1, h, -1, 0, 0];
@@ -36,7 +37,7 @@ export function readStance(solid, width, height) {
     middle += i % w;
     count++;
   }
-  if (!count) return { above: 0, below: 0, footed: false, standing: false };
+  if (!count) return { above: 0, below: 0, footed: false, limbs: 0, standing: false };
   middle /= count;
   // Legs further from the eye end higher in the picture, so a foot is whatever comes near the lowest.
   let [left, right] = [false, false];
@@ -48,8 +49,18 @@ export function readStance(solid, width, height) {
   const above = (bodyTop - top) / thickest;
   const below = (bottom - bodyBottom) / thickest;
   const footed = left && right;
+  // What lies well clear of the body is limb.
+  const fromBody = depths(depth.map(value => (value > thickest * .5 ? 0 : 1)), w, h, 1e6);
+  let [all, limb] = [0, 0];
+  for (let i = 0; i < inside.length; i++) {
+    all += inside[i];
+    limb += Number(inside[i] === 1 && fromBody[i] > thickest * .62);
+  }
+  const limbs = limb / all;
   // Legs carry a body no higher than about its own width; what reaches further down is a claw held out.
-  return { above, below, footed, standing: above < .9 && below > .7 && below < 2.5 && footed };
+  // A crab that holds its claws up at the eye has as much above its body as one seen from above, but most
+  // of its legs are behind it, where one seen from above has all ten limbs spread out around it.
+  return { above, below, footed, limbs, standing: (above < .9 || limbs < .47) && below > .7 && below < 2.5 && footed };
 }
 
 // `solid(x, y)` tells whether a pixel of the picture is part of the specimen.
@@ -121,10 +132,11 @@ export function readPose(solid, width, height) {
   return { angle, headAhead: lead > 0, lead, bent, balance, long, fromAbove: bent < .22 && balance > .35 && long > 3 };
 }
 
-// Steps from each cell to the outline, by the two-pass chamfer rule.
-function depths(inside, w, h) {
+// Steps from each cell to the outline, by the two-pass chamfer rule. `beyond` is how far the edge of the
+// grid is from what lies past it: nothing, where the picture's frame is part of the outline.
+function depths(inside, w, h, beyond = 0) {
   const field = Float32Array.from(inside, value => (value ? 1e6 : 0));
-  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : field[y * w + x]);
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? beyond : field[y * w + x]);
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
