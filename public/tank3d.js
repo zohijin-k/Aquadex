@@ -5,7 +5,7 @@ import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=cccb1128fd6e';
 import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=55ef54b8d6d4';
-import { makeCreature } from './tank3d-creature.js?v=d6ea344a2518';
+import { makeCreature } from './tank3d-creature.js?v=f5a2cec8884f';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
@@ -167,7 +167,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     const entry = {
       ...creature, record, swimmer, body, tilt, heading, pose, scale,
       radius: wide * (swimmer ? .42 : .46),
-      tall: creature.up * scale * (creature.above ? .3 : swimmer ? .5 : .45),
+      tall: creature.up * scale * (creature.above ? .3 : swimmer ? .5 : creature.standing ? .6 : .45),
       place: body.position,
       velocity: new THREE.Vector3(),
       goal: new THREE.Vector3(),

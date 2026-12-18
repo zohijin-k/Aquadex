@@ -217,3 +217,55 @@ test('a specimen with only a scientific name shows it in italics on its name, it
   await page.goto(origin + '/lab.html' + viewerHash);
   assert.deepEqual(await style(page.locator('.catalog-specimen h3').first()), [details.scientific, 'italic']);
 });
+
+test('a walker photographed from the front stands on the sand, and the example crabs lie as they did', { timeout: 120_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const { page, faults } = await openPage(t);
+  await page.goto(origin + '/lab.html');
+  const made = await page.evaluate(async () => {
+    const { makeCreature } = await import('./tank3d-creature.js');
+    // A crab drawn as it faces the eye: eyes on a broad body, and three legs down to the ground at each side.
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas, { width: 400, height: 240 });
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#c85a2a';
+    context.strokeStyle = '#c85a2a';
+    context.lineCap = 'round';
+    context.beginPath();
+    context.ellipse(200, 100, 90, 60, 0, 0, Math.PI * 2);
+    context.fill();
+    context.lineWidth = 10;
+    for (const side of [-1, 1]) {
+      for (const [fromY, reach, toY] of [[105, 150, 225], [120, 120, 232], [135, 80, 215]]) {
+        context.beginPath();
+        context.moveTo(200 + side * 70, fromY);
+        context.lineTo(200 + side * (reach + 30), fromY + 20);
+        context.lineTo(200 + side * reach, toY);
+        context.stroke();
+      }
+      context.beginPath();
+      context.moveTo(200 + side * 35, 50);
+      context.lineTo(200 + side * 38, 28);
+      context.stroke();
+    }
+    const front = await makeCreature(canvas.toDataURL(), { swimmer: false, crisp: false });
+    const { position, joint } = front.mesh.geometry.attributes;
+    let lowest = Infinity;
+    let jointed = 0;
+    for (let i = 0; i < position.count; i++) {
+      lowest = Math.min(lowest, position.getY(i));
+      jointed += Number(joint.getZ(i) > .5);
+    }
+    const examples = {};
+    for (const name of ['abbreviatus', 'dehaani', 'japonica', 'japonicus', 'penicillatus', 'sanguineus']) {
+      examples[name] = (await makeCreature(`assets/specimens/${name}.png`, { swimmer: false, crisp: false })).standing;
+    }
+    return { standing: front.standing, onSand: lowest + front.uniforms.uFoot.value, jointed: jointed / position.count, examples };
+  });
+  assert.equal(made.standing, true);
+  // Its lowest point comes to the sand, and its legs swing about joints of their own.
+  assert.ok(Math.abs(made.onSand) < .02, 'feet on the sand: ' + made.onSand);
+  assert.ok(made.jointed > .15, 'legs that step: ' + made.jointed);
+  assert.deepEqual(Object.values(made.examples), [false, false, false, false, false, false], JSON.stringify(made.examples));
+  assert.deepEqual(faults, []);
+});

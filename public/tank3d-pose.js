@@ -1,10 +1,11 @@
 // How a cutout was photographed: from above, with its limbs to both sides of a straight body, or from the
-// side; which way its body lies; and at which end its head is. Found from the outline alone.
+// side; which way its body lies; at which end its head is; and whether a walker stands in it. Found from
+// the outline alone.
 
 const side = 160;
 
-// `solid(x, y)` tells whether a pixel of the picture is part of the specimen.
-export function readPose(solid, width, height) {
+// The picture on a grid of at most `side` cells a side, with how deep each cell lies within the outline.
+function outline(solid, width, height) {
   const step = Math.max(width, height) / side;
   const w = Math.ceil(width / step);
   const h = Math.ceil(height / step);
@@ -13,7 +14,47 @@ export function readPose(solid, width, height) {
     for (let x = 0; x < w; x++) inside[y * w + x] = solid(Math.min(width - 1, Math.floor((x + .5) * step)), Math.min(height - 1, Math.floor((y + .5) * step))) ? 1 : 0;
   }
   const depth = depths(inside, w, h);
-  const thickest = depth.reduce((most, value) => Math.max(most, value), 0) || 1;
+  return { inside, depth, w, h, thickest: depth.reduce((most, value) => Math.max(most, value), 0) || 1 };
+}
+
+// Whether a walker was photographed standing, from the front or the side, rather than from above. Seen
+// from above, claws and legs reach out ahead of the body, which is up in the picture. Standing, little
+// but the eyes is above the body, and legs come down below it to the ground at both its sides: a body
+// with a claw down at one side only lies there. `above` and `below` are how far the outline reaches past
+// the body, in units of half the body's width.
+export function readStance(solid, width, height) {
+  const { inside, depth, w, h, thickest } = outline(solid, width, height);
+  let [top, bottom, bodyTop, bodyBottom, middle, count] = [h, -1, h, -1, 0, 0];
+  for (let i = 0; i < inside.length; i++) {
+    if (!inside[i]) continue;
+    const y = Math.floor(i / w);
+    top = Math.min(top, y);
+    bottom = y;
+    if (depth[i] <= thickest * .5) continue;
+    bodyTop = Math.min(bodyTop, y);
+    bodyBottom = y;
+    middle += i % w;
+    count++;
+  }
+  if (!count) return { above: 0, below: 0, footed: false, standing: false };
+  middle /= count;
+  // Legs further from the eye end higher in the picture, so a foot is whatever comes near the lowest.
+  let [left, right] = [false, false];
+  for (let i = Math.max(0, Math.ceil(bottom - thickest * .5)) * w; i < inside.length; i++) {
+    if (!inside[i]) continue;
+    if (i % w < middle - thickest * .3) left = true;
+    if (i % w > middle + thickest * .3) right = true;
+  }
+  const above = (bodyTop - top) / thickest;
+  const below = (bottom - bodyBottom) / thickest;
+  const footed = left && right;
+  // Legs carry a body no higher than about its own width; what reaches further down is a claw held out.
+  return { above, below, footed, standing: above < .9 && below > .7 && below < 2.5 && footed };
+}
+
+// `solid(x, y)` tells whether a pixel of the picture is part of the specimen.
+export function readPose(solid, width, height) {
+  const { inside, depth, w, h, thickest } = outline(solid, width, height);
   // The line through the body, by its wide parts only.
   let mass = 0;
   let cx = 0;
