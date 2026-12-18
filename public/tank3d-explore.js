@@ -43,3 +43,13 @@ export function keptOut(eye, obstacles, margin = .35) {
   }
   return eye;
 }
+
+// Which way something at `place` turns to face the eye: about the upright, 0 being toward the glass.
+export function towardEye(place, eye) {
+  return Math.atan2(eye.x - place.x, eye.z - place.z);
+}
+
+// `yaw` turned by `share` of the way to `target`, the short way round.
+export function turnedToward(yaw, target, share) {
+  return yaw + Math.atan2(Math.sin(target - yaw), Math.cos(target - yaw)) * share;
+}

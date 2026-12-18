@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { depthCost, keptOut, roamFar, roamFront, roamWidth, walked, walkFar } from '../public/tank3d-explore.js';
+import { depthCost, keptOut, roamFar, roamFront, roamWidth, towardEye, turnedToward, walked, walkFar } from '../public/tank3d-explore.js';
 
 test('the eye goes into the tank the way it looks, stops at the far end, and comes back out to where it began', () => {
   let spot = { x: 0, z: 0 };
@@ -36,4 +36,18 @@ test('the eye is kept out of rocks', () => {
   assert.ok(Math.abs(Math.hypot(pushed.x, pushed.z + 10) - 3.35) < 1e-9 && pushed.x > 0, JSON.stringify(pushed));
   const middle = keptOut({ x: 0, z: -10 }, rocks);
   assert.ok(Math.abs(middle.z + 6.65) < 1e-9 && middle.x === 0, JSON.stringify(middle));
+});
+
+test('something that faces the eye turns to it the short way round, wherever the eye has gone', () => {
+  const close = (a, b) => Math.abs(a - b) < 1e-9;
+  // Straight at the glass from the middle, and across the tank toward an eye at its side.
+  assert.ok(close(towardEye({ x: 0, z: -2 }, { x: 0, z: 7.8 }), 0));
+  assert.ok(close(towardEye({ x: -3, z: 0 }, { x: 4, z: 7 }), Math.PI / 4));
+  // An eye that has walked in past it and looks back is behind it.
+  assert.ok(close(Math.abs(towardEye({ x: 0, z: -2 }, { x: 0, z: -9 })), Math.PI));
+  assert.ok(close(turnedToward(0, 1, .5), .5));
+  // From just short of half a turn one way to just past it: a little further on, not all the way back round.
+  const turned = turnedToward(3, -3, 1);
+  assert.ok(close(turned, 2 * Math.PI - 3), String(turned));
+  assert.ok(close(turnedToward(-3, 3, .5), -3 - (2 * Math.PI - 6) / 2));
 });

@@ -3,7 +3,7 @@
 // and feelers, which move. Nothing is fetched beyond the cutout the flat tank already shows.
 import * as THREE from './assets/three-0.187.0/three.min.js';
 import { distances } from './tank3d-distance.js?v=fa99c3743c0e';
-import { readPose, readStance } from './tank3d-pose.js?v=2a666bee4ba0';
+import { readPose, readStance } from './tank3d-pose.js?v=6376abdaa43a';
 import { shared, underwater } from './tank3d-water.js?v=6234faf489ef';
 
 const solid = 96;
@@ -189,8 +189,9 @@ function limbsApart(limb, inside, depth, w, h, { thickest, cx, cy, axis }) {
 // The body is one unit long along its wider side, centred, with the head toward -x for a swimmer. Every
 // part of it is round in section, the body itself `round` times as deep as it is wide: a shrimp is a
 // barrel, a crab a low dome. `fan` flattens the far end, where a swimmer has its tail fan. With `axis`, the
-// way a long body lies, every limb is told apart and gets a joint of its own.
-export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = false, axis = null } = {}) {
+// way a long body lies, every limb is told apart and gets a joint of its own. `relief` is how far the face
+// toward the viewer and the one away from it stand out, as shares of that roundness.
+export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = false, axis = null, relief = [1, 1] } = {}) {
   const long = Math.max(width, height);
   const step = Math.max(1, long / 300);
   const w = Math.ceil(width / step) + 2;
@@ -280,7 +281,6 @@ export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = fa
     const [solidX, solidY] = thick && Math.hypot(firm % w - x, Math.floor(firm / w) - y) < 5 ? [firm % w, Math.floor(firm / w)] : [x, y];
     const slopeX = (sample(raised, x + 2, y) - sample(raised, x - 2, y)) / 4;
     const slopeY = (sample(raised, x, y + 2) - sample(raised, x, y - 2)) / 4;
-    const scale = 1 / Math.hypot(slopeX, slopeY, 1);
     let reach = sample(limbs, x, y);
     let angle = Math.atan2(cy - y, x - cx);
     let along = x / w;
@@ -296,8 +296,10 @@ export function shapeFromCutout({ pixels, width, height }, { round = 1, fan = fa
     const inner = { x: at % w, y: Math.floor(at / w) };
     if (part[y * w + x] > 4 && Math.hypot(inner.x - x, inner.y - y) < ink * 2) ({ x: skinX, y: skinY } = inner);
     for (const side of [1, -1]) {
-      positions.push((x - w / 2) * unit, (h / 2 - y) * unit, side * z * unit);
-      normals.push(-slopeX * scale, slopeY * scale, side * scale);
+      const out = relief[side > 0 ? 0 : 1];
+      const steep = 1 / Math.hypot(slopeX * out, slopeY * out, 1);
+      positions.push((x - w / 2) * unit, (h / 2 - y) * unit, side * z * out * unit);
+      normals.push(-slopeX * out * steep, slopeY * out * steep, side * steep);
       uvs.push((solidX - .5) * step / width, (solidY - .5) * step / height);
       skins.push((skinX - .5) * step / width, (skinY - .5) * step / height);
       traits.push(reach, angle, along, side);
@@ -419,14 +421,20 @@ const jointedGlsl = /* glsl */`
     transformed = vec3(flatPlace.x, height + thick * ${Math.cos(lean).toFixed(4)}, -flatPlace.y * ${Math.cos(lean).toFixed(4)} + thick * ${Math.sin(lean).toFixed(4)});
   }
 `;
+// How far a standing walker's face and its back stand out. Equally round on both sides, the body is a
+// ball, and seen from a little above, the face drawn over the top of that ball reads as the shell.
+const standingRelief = [.38, 1.3];
+
 // A walker photographed standing, from the front or the side, stands in the tank as it does in its picture:
-// upright on the sand, round toward the glass and away from it. Each leg swings about its own joint in the
+// upright on the sand, its face toward the glass and its shell behind it. The picture shows nothing of that
+// shell, so the far side of the body takes the picture's colours without its features. Each leg swings about its own joint in the
 // plane of the picture and lifts as it comes forward, which is how a crab seen from the front walks. The
 // near and the far face of a leg part a little, so that from the side there are legs behind legs.
 const standingGlsl = /* glsl */`
   {
     vSkin = skin;
     float limb = trait.x;
+    vShell = step(trait.w, 0.) * (1. - smoothstep(.02, .3, limb));
     float phase = uBeat + trait.y * 3. + uSeed;
     float free = joint.z * smoothstep(0., .16, limb);
     float swing = (sin(phase) * .16 * uGo + sin(uTime * .9 + uSeed + trait.y * 2.) * .02) * free;
@@ -515,11 +523,25 @@ function level(picture, headKnown, crisp) {
 // Either may have been photographed standing instead, and is then as deep as it is wide.
 function walkerShape({ pixels, width, height }) {
   const filled = (x, y) => pixels[(y * width + x) * 4 + 3] >= solid;
-  // Its body lies across the picture, and each leg gets a joint of its own.
-  if (readStance(filled, width, height).standing) return { standing: true, shape: { round: .9, axis: 0 } };
+  // Its body lies across the picture, and each leg gets a joint of its own. The picture is of its face,
+  // which stands out little; the shell behind the face is the deep part of it.
+  if (readStance(filled, width, height).standing) return { standing: true, shape: { round: .9, axis: 0, relief: standingRelief } };
   const pose = readPose(filled, width, height);
   const slender = pose.long > 3.4;
   return { standing: false, shape: { round: slender ? 1 : .78, axis: slender && pose.fromAbove ? pose.angle : null } };
+}
+
+// The colour of the shell behind a standing walker's face, which its picture does not show: the picture's
+// own colour all in all, a little darker, as a back is beside a belly.
+function shellColour({ pixels }) {
+  const sum = [0, 0, 0];
+  let count = 0;
+  for (let i = 0; i < pixels.length; i += 4) {
+    if (pixels[i + 3] < 200) continue;
+    count++;
+    for (let channel = 0; channel < 3; channel++) sum[channel] += pixels[i + channel];
+  }
+  return new THREE.Color().setRGB(...sum.map(value => value / Math.max(1, count) / 255 * .88), THREE.SRGBColorSpace);
 }
 
 // Draws one specimen. `swimmer` chooses how it moves, `crisp` keeps a pixel drawing's pixels.
@@ -539,16 +561,17 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
     uLift: { value: Math.max(.05, shape.thick * .86) }, uSpread: { value: Math.min(1, Math.max(0, (shape.reach / shape.thick - .9) / .6)) }, uBend: { value: 0 }, uFear: { value: 0 }, uChosen: { value: 0 }, uThere: { value: 1 },
     // Its lowest part goes a little into the sand, so that it stands on it and not over it.
     uFoot: { value: shape.foot - .004 },
+    ...(standing && { uShell: { value: shellColour(picture) } }),
   };
-  const look = { head: (jointed ? 'attribute vec3 joint;' : '') + motionHead.replace('uniform float uTime;', ''), vertex: above ? aboveGlsl : swimmer ? swimmerGlsl : standing ? standingGlsl : jointed ? jointedGlsl : walkerGlsl, normal: swimmer || standing ? '' : walkerNormal };
+  const look = { head: (jointed ? 'attribute vec3 joint;' : '') + (standing ? 'varying float vShell;' : '') + motionHead.replace('uniform float uTime;', ''), vertex: above ? aboveGlsl : swimmer ? swimmerGlsl : standing ? standingGlsl : jointed ? jointedGlsl : walkerGlsl, normal: swimmer || standing ? '' : walkerNormal };
   const material = underwater(new THREE.MeshStandardMaterial({
     map, alphaTest: .42, alphaToCoverage: true, roughness: .4, metalness: 0,
     ...((swimmer || standing) && { side: THREE.DoubleSide }),
   }), {
     ...look, uniforms, nearness: .5,
-    fragmentHead: 'uniform float uChosen; uniform float uThere; varying vec2 vSkin;',
+    fragmentHead: 'uniform float uChosen; uniform float uThere; varying vec2 vSkin;' + (standing ? 'uniform vec3 uShell; varying float vShell;' : ''),
     // In the way of the view, it thins out pixel by pixel, which needs no sorting as see-through skin would.
-    albedo: 'diffuseColor.rgb = texture2D(map, vSkin).rgb;\nif (uThere < .99 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > uThere) discard;',
+    albedo: (standing ? 'diffuseColor.rgb = mix(texture2D(map, vSkin).rgb, uShell, vShell);' : 'diffuseColor.rgb = texture2D(map, vSkin).rgb;') + '\nif (uThere < .99 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > uThere) discard;',
     // Photographs are already lit; a little of their own light keeps the colours a specimen is known by.
     // There is less of it underneath, so that light and shade show how round a body is.
     glow: `outgoingLight *= mix(.62, 1.08, smoothstep(-.7, .6, facing.y));
@@ -561,7 +584,7 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
   shadow.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms, { uTime: shared.uTime });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\n' + (jointed ? 'attribute vec3 joint;' : '') + motionHead)
+      .replace('#include <common>', '#include <common>\n' + (jointed ? 'attribute vec3 joint;' : '') + (standing ? 'varying float vShell;' : '') + motionHead)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + look.vertex);
   };
   const mesh = new THREE.Mesh(shape.geometry, material);
