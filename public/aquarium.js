@@ -184,7 +184,7 @@ function applyLook() {
 
 async function mountDeep() {
   if (!deep) {
-    const { mountDeepTank } = await import('./tank3d.js?v=011259ece235');
+    const { mountDeepTank } = await import('./tank3d.js?v=904f7fb755ed');
     if (look !== 'deep') return;
     deep ??= mountDeepTank(tankView, {
       names: tankNames,

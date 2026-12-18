@@ -4,7 +4,7 @@ import * as THREE from './assets/three-0.187.0/three.min.js';
 import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=cccb1128fd6e';
-import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=55ef54b8d6d4';
+import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=ddfea5c42837';
 import { makeCreature } from './tank3d-creature.js?v=f5a2cec8884f';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
