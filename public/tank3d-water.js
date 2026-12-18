@@ -257,7 +257,8 @@ function sunShafts(random) {
   const group = new THREE.Group();
   const geometry = new THREE.PlaneGeometry(1, 1, 1, 1);
   const lean = Math.atan2(sunDirection.x, sunDirection.y);
-  for (let i = 0; i < 11; i++) {
+  // Eleven across the front of the tank, then nine more further in, for the eye that goes there.
+  for (let i = 0; i < 20; i++) {
     const mesh = new THREE.Mesh(geometry, waterShader({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { uOffset: { value: random() * 10 } },
@@ -277,14 +278,15 @@ function sunShafts(random) {
     }));
     const width = 1 + random() * 1.7;
     mesh.scale.set(width, surfaceHeight * 1.25, 1);
-    mesh.position.set(-9.5 + i * 1.9 + random(), surfaceHeight * .48, -6.5 + random() * 7);
+    if (i < 11) mesh.position.set(-9.5 + i * 1.9 + random(), surfaceHeight * .48, -6.5 + random() * 7);
+    else mesh.position.set(-14 + (i - 11) * 3.5 + random() * 1.5, surfaceHeight * .48, -19 + random() * 10);
     mesh.rotation.z = -lean + (random() - .5) * .08;
     group.add(mesh);
   }
   return group;
 }
 
-// Motes hang and drift; `uTime` alone moves them, so nothing is uploaded per frame.
+// Motes hang and drift; `uTime` and the eye's place alone move them, so nothing is uploaded per frame.
 function motes(random, count) {
   const places = new Float32Array(count * 3);
   const traits = new Float32Array(count * 2);
@@ -304,6 +306,10 @@ function motes(random, count) {
         place.x += sin(uTime * .13 * trait.y + trait.x) * .5;
         place.z += cos(uTime * .11 * trait.y + trait.x * 2.) * .5;
         place.y = mod(place.y - uTime * .035 * trait.y, ${surfaceHeight.toFixed(1)});
+        // They fill a box of water ahead of the eye, and come in at one side of it as they leave at the other,
+        // so that there are as many wherever the eye goes.
+        vec2 middle = cameraPosition.xz + vec2(0., -6.7);
+        place.xz = middle + mod(place.xz - middle + vec2(10., 8.), vec2(20., 16.)) - vec2(10., 8.);
         vec4 seen = viewMatrix * vec4(place, 1.);
         gl_Position = projectionMatrix * seen;
         gl_PointSize = clamp(uPixels * .016 * trait.y / -seen.z, 1., 14.);

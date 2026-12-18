@@ -184,7 +184,7 @@ function applyLook() {
 
 async function mountDeep() {
   if (!deep) {
-    const { mountDeepTank } = await import('./tank3d.js?v=904f7fb755ed');
+    const { mountDeepTank } = await import('./tank3d.js?v=239f3a280a67');
     if (look !== 'deep') return;
     deep ??= mountDeepTank(tankView, {
       names: tankNames,
@@ -256,6 +256,9 @@ document.addEventListener('keydown', event => {
   if (look === 'deep' && deep?.chosen) {
     event.preventDefault();
     deep.release();
+  } else if (look === 'deep' && deep?.away) {
+    event.preventDefault();
+    deep.comeBack();
   } else if (tankView.dataset.expanded === 'viewport') {
     event.preventDefault();
     setExpanded(null);

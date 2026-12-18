@@ -4,7 +4,7 @@
 import * as THREE from './assets/three-0.187.0/three.min.js';
 import { distances } from './tank3d-distance.js?v=fa99c3743c0e';
 import { readPose, readStance } from './tank3d-pose.js?v=2a666bee4ba0';
-import { shared, underwater } from './tank3d-water.js?v=cccb1128fd6e';
+import { shared, underwater } from './tank3d-water.js?v=6234faf489ef';
 
 const solid = 96;
 const smooth = (from, to, value) => {

@@ -3,9 +3,10 @@
 import * as THREE from './assets/three-0.187.0/three.min.js';
 import { faceLeft } from './sprite-renderer.js?v=fb295b713483';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
-import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=cccb1128fd6e';
-import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=ddfea5c42837';
-import { makeCreature } from './tank3d-creature.js?v=f5a2cec8884f';
+import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=6234faf489ef';
+import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=0e1919909c47';
+import { depthCost, keptOut, roamFar, roamFront, roamWidth, walked } from './tank3d-explore.js?v=06d17cc075d3';
+import { makeCreature } from './tank3d-creature.js?v=a696b10ccda7';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
@@ -51,11 +52,11 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
   sun.position.copy(sunDirection).multiplyScalar(14);
   sun.castShadow = !modest;
   sun.shadow.mapSize.set(light ? 1024 : 2048, light ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -8.5, right: 8.5, top: 8.5, bottom: -8.5, near: 2, far: 26 });
+  Object.assign(sun.shadow.camera, { left: -10.5, right: 10.5, top: 10.5, bottom: -10.5, near: 2, far: 28 });
   sun.shadow.normalBias = .03;
   sun.shadow.radius = 3;
   const sky = new THREE.HemisphereLight('#ffffff', '#ffffff', 1.5);
-  scene.add(sun, sky);
+  scene.add(sun, sun.target, sky);
 
   const habitats = new Map();
   const stock = new Map();
@@ -79,7 +80,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
   let nameSeen = 0;
   let nameTimer = 0;
   let feeding = null;
-  let room = { x: 4.2, near: 2.3, far: -3, slope: .7 };
+  let room = { x: 4.2, near: 2.3, far: roamFar, slope: .7 };
 
   // --- habitats --------------------------------------------------------------------------------
   function habitatOf(key) {
@@ -178,8 +179,9 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     };
     entry.yaw = swimmer ? (entry.facing > 0 ? Math.PI : 0) : between(-.25, .25);
     // Neighbours in the list start apart: side by side, and nearer or further back by turns.
+    // They start in the front stretch, and wander further back from there.
     const depth = [.15, .75, .45, .95, .3][index % 5];
-    body.position.z = room.near + (room.far - room.near) * depth;
+    body.position.z = room.near + (roamFront - room.near) * depth;
     body.position.x = share * sideways(body.position.z, entry) * .95 + between(-.2, .2);
     if (swimmer) body.position.y = between(1.1, 3.1);
     else freeSpot(entry, body.position);
@@ -208,7 +210,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
 
   // How far to either side of the middle a specimen can be, `z` toward the glass, and still be in view.
   function sideways(z, { radius }) {
-    return Math.max(.4, Math.min(room.x, room.slope * (home - z) * .95 - radius));
+    return Math.max(.4, Math.min(roamWidth(z, room.x), room.slope * (home - z) * .95 - radius));
   }
 
   function nextGoal(creature) {
@@ -218,19 +220,23 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     for (let attempt = 0; attempt < 7; attempt++) {
       if (swimmer) {
         const side = Math.random() < .68 ? creature.facing : -creature.facing;
-        candidate.set(place.x + side * between(1.2, 4.5), between(.75, Math.random() < .3 ? 4 : 2.7), place.z + between(-1.6, 1.6));
+        candidate.set(place.x + side * between(1.2, 4.5), between(.75, Math.random() < .3 ? 4 : 2.7), place.z + between(-2.4, 2.4));
         candidate.z = clamp(candidate.z, room.far, room.near);
         candidate.x = clamp(candidate.x, -sideways(candidate.z, creature), sideways(candidate.z, creature));
         candidate.y = Math.max(candidate.y, groundHeight(candidate.x, candidate.z) + creature.tall + .15);
+        // Over a rock, not into it.
+        for (const { x, z, radius, top } of current.land.obstacles) {
+          if (top && Math.hypot(candidate.x - x, candidate.z - z) < radius) candidate.y = Math.min(surfaceHeight - .8, Math.max(candidate.y, top + creature.tall + .2));
+        }
       } else {
-        candidate.set(place.x + between(-2.4, 2.4), 0, place.z + between(-.8, .8));
+        candidate.set(place.x + between(-2.4, 2.4), 0, place.z + between(-2, 2));
         freeSpot(creature, candidate);
       }
       let space = 4;
       for (const other of creatures) {
         if (other !== creature && other.swimmer === swimmer) space = Math.min(space, candidate.distanceTo(other.goal), candidate.distanceTo(other.place));
       }
-      const score = space + Math.min(1.5, candidate.distanceTo(place)) + Math.random() * .7;
+      const score = space + Math.min(1.5, candidate.distanceTo(place)) + Math.random() * .7 - depthCost(candidate.z);
       if (score > best) {
         best = score;
         goal.copy(candidate);
@@ -276,8 +282,9 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       const least = (creature.radius + other.radius) * 1.06;
       if (away < least) push.add(wish.clone().set(dx || .01, dy, dz).multiplyScalar((least - away) / away * 1.5));
     }
-    if (!swimmer) {
-      for (const { x, z, radius } of current.land.obstacles) {
+    // Walkers go around whatever stands on the ground; swimmers around what reaches up to where they are.
+    for (const { x, z, radius, top } of current.land.obstacles) {
+      if (!swimmer || top && place.y - creature.tall * .6 < top) {
         const dx = place.x - x;
         const dz = place.z - z;
         const away = Math.hypot(dx, dz) || .01;
@@ -501,13 +508,21 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
   const want = { turn: 0, rise: .17, reach: 8, focus: new THREE.Vector3(0, 1.5, 0) };
   let home = 8;
   const eye = new THREE.Vector3();
+  // Where the eye has gone into the tank: the point on the ground that it looks over while no specimen is
+  // brought close.
+  let walk = { x: 0, z: 0 };
+
+  function travel(distance) {
+    walk = walked(walk, want.turn, distance);
+    root.dataset.gone = (-walk.z).toFixed(1);
+  }
 
   function aim(delta) {
     const rate = still.matches ? 40 : 5;
     if (chosen) {
       want.focus.copy(chosen.place);
       want.focus.y += chosen.swimmer ? 0 : .22;
-    } else want.focus.set(0, 1.5, 0);
+    } else want.focus.set(walk.x, 1.5 + Math.max(0, groundHeight(walk.x, walk.z)), walk.z);
     view.turn = approach(view.turn, want.turn, rate, delta);
     view.rise = approach(view.rise, want.rise, rate, delta);
     view.reach = approach(view.reach, want.reach, rate * .7, delta);
@@ -517,9 +532,18 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     const turn = view.turn + Math.sin(shared.uTime.value * .11) * .035 * idle;
     const rise = view.rise + Math.sin(shared.uTime.value * .17 + 1) * .012 * idle;
     eye.set(Math.sin(turn) * Math.cos(rise), Math.sin(rise), Math.cos(turn) * Math.cos(rise)).multiplyScalar(view.reach).add(view.focus);
+    if (current) keptOut(eye, current.land.obstacles);
     eye.y = clamp(eye.y, groundHeight(eye.x, eye.z) + .35, surfaceHeight - .5);
     camera.position.copy(eye);
     camera.lookAt(view.focus);
+    // The sun's shadows reach only so far, so they are kept around what is looked at, and a little beyond
+    // it. They move in whole steps, or their edges would crawl as the eye goes.
+    const [shadeX, shadeZ] = [Math.round(view.focus.x), Math.round(view.focus.z - 2.5)];
+    if (sun.target.position.x !== shadeX || sun.target.position.z !== shadeZ) {
+      sun.target.position.set(shadeX, 0, shadeZ);
+      sun.position.copy(sunDirection).multiplyScalar(14).add(sun.target.position);
+      sun.target.updateMatrixWorld();
+    }
   }
 
   function look(turn, rise) {
@@ -528,9 +552,14 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     want.rise = clamp(want.rise + rise, -.12, .78);
   }
 
+  // With a specimen brought close, drawing nearer is a closer look at it. Without one it is going in: the
+  // eye goes the way it looks, into the tank, and comes back out the same way before it draws away.
   function zoom(factor) {
     if (small) return;
-    want.reach = clamp(want.reach * factor, chosen ? 1.7 : 3.4, home * 1.25);
+    if (chosen) want.reach = clamp(want.reach * factor, 1.7, home * 1.25);
+    else if (factor < 1 && want.reach > home) want.reach = Math.max(home, want.reach * factor);
+    else if (factor > 1 && !walk.z) want.reach = Math.min(home * 1.25, want.reach * factor);
+    else travel(-Math.log(factor) * 6);
   }
 
   function choose(creature, stays = false) {
@@ -722,6 +751,17 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     zoom(Math.exp(clamp(event.deltaY, -120, 120) * .0016));
     draw();
   }, { passive: false });
+  // By keyboard, while nothing else has it: the arrows, or W, A, S and D, go in and out and turn the eye.
+  const strides = { arrowup: [.82, 0], w: [.82, 0], arrowdown: [1.22, 0], s: [1.22, 0], arrowleft: [1, .14], a: [1, .14], arrowright: [1, -.14], d: [1, -.14] };
+  document.addEventListener('keydown', event => {
+    const stride = strides[event.key.toLowerCase()];
+    if (!stride || !active || paused || small || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target !== document.body && !root.contains(event.target) || document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    if (stride[1]) look(stride[1], 0);
+    else zoom(stride[0]);
+    draw();
+  });
   // --- specimens by keyboard -------------------------------------------------------------------
   // The water is a picture to a screen reader and out of reach of the keyboard, so each specimen also has
   // a button that is not seen. While one has the focus, its specimen shows its name and lights up.
@@ -769,7 +809,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     if (!chosen && Math.abs(want.reach - before) < .01) want.reach = view.reach = home;
     // Specimens keep to the part of the tank that is in view.
     const half = Math.tan(camera.fov * Math.PI / 360) * camera.aspect * home;
-    room = { x: clamp(half * .95, 1.5, 5.2), near: upright ? 1.6 : 2.1, far: -3, slope: half / home };
+    room = { x: clamp(half * .95, 1.5, 5.2), near: upright ? 1.6 : 2.1, far: roamFar, slope: half / home };
     renderer.setSize(width, height, false);
     setPixels();
     draw();
@@ -870,6 +910,14 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     get active() { return active; },
     get chosen() { return Boolean(chosen); },
     release: () => choose(null),
+    // Whether the eye has gone into the tank, and the way back to the glass.
+    get away() { return walk.z < 0; },
+    comeBack() {
+      walk = { x: 0, z: 0 };
+      root.dataset.gone = '0.0';
+      Object.assign(want, { turn: 0, rise: .17, reach: home });
+      draw();
+    },
     // Builds a habitat ahead of its specimens, while the page still waits for them.
     async prepare(key) {
       pourWater(key);
