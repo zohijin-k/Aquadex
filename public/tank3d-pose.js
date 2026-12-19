@@ -42,12 +42,14 @@ export function readStance(solid, width, height) {
   }
   if (!count) return { above: 0, below: 0, footed: false, limbs: 0, long: 0, standing: false };
   middle /= count;
-  // Legs further from the eye end higher in the picture, so a foot is whatever comes near the lowest.
+  // Legs further from the eye end higher in the picture, so a foot is whatever comes near the lowest. A
+  // crab's legs go out sideways, so one that stands has its feet well clear of its body at both sides. Seen
+  // from above with its legs folded in against it, their tips come as low but stay close beside it.
   let [left, right] = [false, false];
   for (let i = Math.max(0, Math.ceil(bottom - thickest * .5)) * w; i < inside.length; i++) {
     if (!inside[i]) continue;
-    if (i % w < middle - thickest * .3) left = true;
-    if (i % w > middle + thickest * .3) right = true;
+    if (i % w < bodyLeft - thickest) left = true;
+    if (i % w > bodyRight + thickest) right = true;
   }
   const above = (bodyTop - top) / thickest;
   const below = (bottom - bodyBottom) / thickest;

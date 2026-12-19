@@ -1,4 +1,4 @@
-import { spread } from './matte.js?v=1babd9e53b64';
+import { spread } from './matte.js?v=55e21b03159b';
 
 function lightness(red, green, blue) {
   return .213 * red + .715 * green + .072 * blue;
@@ -141,15 +141,19 @@ export function renderCutoutDots(photo, pixels) {
 export function findPhotoCutout(photo, { darkOnly = false } = {}) {
   const confidence = existingAlpha(photo);
   if (confidence) return { confidence, isolate: false, preserveDetails: true, preserveAlpha: true };
-  return uniformBackground(photo, darkOnly);
+  // A photo saved from a screen or cropped from a plate can carry a line of another colour along a side.
+  // The backdrop is then looked for just inside it; the line is left as a piece apart from the specimen.
+  const inside = Math.max(2, Math.round(Math.max(photo.width, photo.height) / 200));
+  return uniformBackground(photo, darkOnly) ?? uniformBackground(photo, darkOnly, inside);
 }
 
-function uniformBackground(photo, darkOnly) {
+function uniformBackground(photo, darkOnly, inside = 0) {
   const { width, height, data } = photo;
+  if (width <= inside * 4 || height <= inside * 4) return null;
   const edge = [];
   const step = Math.max(1, Math.floor(Math.max(width, height) / 64));
-  for (let x = 0; x < width; x += step) edge.push(x, (height - 1) * width + x);
-  for (let y = 0; y < height; y += step) edge.push(y * width, y * width + width - 1);
+  for (let x = inside; x < width - inside; x += step) edge.push(inside * width + x, (height - 1 - inside) * width + x);
+  for (let y = inside; y < height - inside; y += step) edge.push(y * width + inside, y * width + width - 1 - inside);
   const color = [0, 1, 2].map(channel => {
     const samples = edge.map(index => data[index * 4 + channel]).sort((a, b) => a - b);
     return samples[Math.floor(samples.length / 2)];

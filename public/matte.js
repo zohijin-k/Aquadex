@@ -69,7 +69,7 @@ export function spread(mask, width, height, radius, grow = true) {
 // Close what the model left half-decided inside the specimen, such as a see-through abdomen: a broad
 // patch of doubt that is mostly walled in by the specimen. The same doubt trailing off into the backdrop,
 // like a shadow beside a crab, is left alone, and so is the soft rim every silhouette has.
-function closeGaps(solid, probability, width, height) {
+function closeGaps(solid, probability, width, height, backdrop) {
   const doubt = new Uint8Array(solid.length);
   for (let index = 0; index < solid.length; index++) doubt[index] = Number(!solid[index] && probability[index] >= 56);
   const broad = spread(spread(doubt, width, height, 2, false), width, height, 2);
@@ -99,7 +99,8 @@ function closeGaps(solid, probability, width, height) {
     for (let i = 0; i < tail; i++) solid[queue[i]] = 1;
   }
   // A small hole sealed on every side is only left open where the model is sure it saw backdrop
-  // through it, as between two legs. A large one is the backdrop framed by a claw or a feeler.
+  // through it, as between two legs, or where its colour is the plain dark backdrop's. A large one is
+  // the backdrop framed by a claw or a feeler.
   let filled = 0;
   for (let index = 0; index < solid.length; index++) filled += solid[index];
   seen.fill(0);
@@ -110,10 +111,12 @@ function closeGaps(solid, probability, width, height) {
     let tail = 1;
     let sealed = true;
     let certainty = 0;
+    let plain = 0;
     for (let head = 0; head < tail; head++) {
       const index = queue[head];
       const x = index % width;
       certainty += probability[index];
+      plain += Number(backdrop?.[index] === 0);
       if (x === 0 || x === width - 1 || index < width || index >= solid.length - width) sealed = false;
       for (const next of [x > 0 ? index - 1 : -1, x + 1 < width ? index + 1 : -1, index - width, index + width]) {
         if (next < 0 || next >= solid.length || solid[next] || seen[next]) continue;
@@ -121,7 +124,7 @@ function closeGaps(solid, probability, width, height) {
         queue[tail++] = next;
       }
     }
-    if (!sealed || certainty / tail < 30 || tail > filled * .02) continue;
+    if (!sealed || certainty / tail < 30 || tail > filled * .02 || plain > tail / 2) continue;
     for (let i = 0; i < tail; i++) solid[queue[i]] = 1;
   }
 }
@@ -164,12 +167,49 @@ function wholeSpecimen(solid, backdrop, width) {
   for (let index = 0; index < solid.length; index++) solid[index] ||= whole[label[index]];
 }
 
+// The plain dark backdrop's colour as the photo has it: `above` is how far a pixel's colour lies from it,
+// and `black` how far counts as being as black as the backdrop, going by how far the backdrop itself strays.
+function plainBackdrop(data, backdrop) {
+  const base = [0, 0, 0];
+  let plain = 0;
+  for (let index = 0; index < backdrop.length; index++) {
+    if (backdrop[index]) continue;
+    plain++;
+    for (let channel = 0; channel < 3; channel++) base[channel] += data[index * 4 + channel];
+  }
+  if (!plain) return null;
+  const above = index => Math.max(...base.map((sum, channel) => Math.abs(data[index * 4 + channel] - sum / plain)));
+  const levels = new Uint32Array(256);
+  for (let index = 0; index < backdrop.length; index++) {
+    if (!backdrop[index]) levels[Math.min(255, Math.round(above(index)))]++;
+  }
+  let noise = 0;
+  for (let below = levels[0]; below < plain * .95 && noise < 255;) below += levels[++noise];
+  return { above, black: noise + 13 };
+}
+
+// The colour cutout reaches the backdrop from the photo's border and takes sizeable pockets of black
+// walled in by the specimen for backdrop too, but not a narrow one, such as the wedge between a claw and
+// the leg behind it: that could as well be a dark marking. Where the model did not take such a wedge
+// for the specimen either, it is backdrop. Returns `backdrop` with those marked 0 as well. A dim feeler
+// the model missed is not one: only black at least three pixels across counts.
+function withCaughtBackdrop(probability, backdrop, width, { above, black }) {
+  const count = probability.length;
+  const dark = new Uint8Array(count);
+  for (let index = 0; index < count; index++) {
+    dark[index] = Number(backdrop[index] > 0 && probability[index] < 128 && above(index) <= black);
+  }
+  const caught = spread(spread(dark, width, count / width, 1, false), width, count / width, 1);
+  return Uint8Array.from(backdrop, (value, index) => caught[index] && dark[index] ? 0 : value);
+}
+
 // On a plain dark backdrop, backdrop caught between the legs where the colour cutout did not reach, and
 // the see-through plates of a glass shrimp, are as dark as the backdrop. Cut out and put in a bright tank,
 // they are patches of black. A broad patch that dark is let through as far as it is dark, on three
-// conditions: the model was not certain of it, most of it is truly the backdrop's black, and it opens
-// onto the backdrop or is too large to be an eye. Feelers and legs are too thin to count, however dim,
-// and the dark shell of a crayfish is dim all over but seldom that black.
+// conditions: the model was not certain of it, most of it is truly the backdrop's black, and it is not
+// an eye: it opens onto the backdrop, or is too large for one, or `backdrop` already has it as backdrop
+// caught between a claw and the body. Feelers and legs are too thin to count, however dim, and the dark
+// shell of a crayfish is dim all over but seldom that black.
 function seeThrough(photo, confidence, colours, backdrop, certain) {
   const { width, height, data } = photo;
   const count = confidence.length;
@@ -215,11 +255,13 @@ function seeThrough(photo, confidence, colours, backdrop, certain) {
     let tail = 1;
     let open = false;
     let black = 0;
+    let caught = 0;
     for (let head = 0; head < tail; head++) {
       const index = queue[head];
       const x = index % width;
       open ||= beside[index] === 1;
       black += Number(lift(index) <= low + 10);
+      caught += Number(!backdrop[index]);
       for (const next of [x > 0 ? index - 1 : -1, x + 1 < width ? index + 1 : -1, index - width, index + width]) {
         if (next < 0 || next >= count || !dim[next] || !wide[next] || seen[next]) continue;
         seen[next] = 1;
@@ -228,7 +270,7 @@ function seeThrough(photo, confidence, colours, backdrop, certain) {
     }
     // A dark shell is lit, however dimly, and only its creases are as black as the backdrop. Glass and
     // caught backdrop are that black through most of the patch.
-    if (black < tail / 2 || !open && tail < count * .0015) continue;
+    if (black < tail / 2 || !open && tail < count * .0015 && caught < tail / 2) continue;
     patches.push(queue.slice(0, tail));
     through += tail;
   }
@@ -246,6 +288,82 @@ function seeThrough(photo, confidence, colours, backdrop, certain) {
       }
     }
   }
+}
+
+// On a plain dark backdrop, how far each pixel is known to be the specimen, 0 to 1, whatever the colours
+// along its edge make of it. They take a leg dimmer than the body for a sliver of the body: its own
+// light is a fraction of the body's, so it comes out a fraction there, a ghost of a leg, and its dimmest
+// stretch breaks off. But where the model is certain and the colour is not the backdrop's, the specimen
+// is there, however dim. That holds in full inside its outline, and along the middle of a leg or feeler
+// too thin to have an inside, where it is the brightest thing about. Along the outline it holds less
+// for the dimmer fringe beside something brighter, which is partly backdrop. Where a leg meets the
+// body, the body does not make a fringe of it: something thin is held against thin things only. A few
+// pixels standing out from the body's edge are not a leg, and a few loose ones are noise in the photo.
+// And none of it holds for a pixel about as black as the backdrop, such as the glow between two legs
+// lying close: that would be a black dot.
+function known(probability, backdrop, width, reach, { above, black }) {
+  const count = probability.length;
+  const height = count / width;
+  const lift = new Float32Array(count);
+  const lit = new Uint8Array(count);
+  for (let index = 0; index < count; index++) {
+    if (probability[index] < 230 || !backdrop[index]) continue;
+    lift[index] = above(index);
+    lit[index] = Number(lift[index] > 0);
+  }
+  const queue = new Int32Array(count);
+  // Calls `each` with the size of every piece of `mask` that hangs together, its pixels being queue[0..size).
+  const pieces = (mask, each) => {
+    const seen = new Uint8Array(count);
+    for (let start = 0; start < count; start++) {
+      if (!mask[start] || seen[start]) continue;
+      seen[start] = 1;
+      queue[0] = start;
+      let tail = 1;
+      for (let head = 0; head < tail; head++) {
+        const index = queue[head];
+        const x = index % width;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (x + dx < 0 || x + dx >= width) continue;
+            const next = index + dy * width + dx;
+            if (next < 0 || next >= count || !mask[next] || seen[next]) continue;
+            seen[next] = 1;
+            queue[tail++] = next;
+          }
+        }
+      }
+      each(tail);
+    }
+  };
+  const broad = spread(spread(lit, width, height, reach, false), width, height, reach);
+  const thin = Uint8Array.from(lit, (value, index) => Number(value && !broad[index]));
+  pieces(thin, size => {
+    if (size < 12) for (let at = 0; at < size; at++) thin[queue[at]] = 0;
+  });
+  const strength = new Float32Array(count);
+  pieces(lit, size => {
+    if (size < 8) return;
+    for (let at = 0; at < size; at++) {
+      const index = queue[at];
+      const x = index % width;
+      const lighter = smooth(black, black + 17, lift[index]);
+      if (x > 0 && x + 1 < width && backdrop[index - 1] && backdrop[index + 1] && backdrop[index - width] && backdrop[index + width]) {
+        strength[index] = lighter;
+        continue;
+      }
+      let brightest = 0;
+      for (let dy = -reach; dy <= reach; dy++) {
+        for (let dx = -reach; dx <= reach; dx++) {
+          if (x + dx < 0 || x + dx >= width) continue;
+          const near = index + dy * width + dx;
+          if (near >= 0 && near < count && (!thin[index] || thin[near])) brightest = Math.max(brightest, lift[near]);
+        }
+      }
+      strength[index] = lighter * (lift[index] / brightest) ** 2;
+    }
+  });
+  return strength;
 }
 
 const smooth = (low, high, value) => {
@@ -268,7 +386,10 @@ export function refineMatte(photo, probability, backdrop) {
   // the backdrop: a dark shell, a black eye and the membrane of a tail fan are all as black as the
   // backdrop in places. The colour only decides what the model left in doubt.
   const certain = Uint8Array.from(probability, value => Number(value >= 230));
+  const plain = backdrop && plainBackdrop(data, backdrop);
+  if (!plain) backdrop = undefined;
   if (backdrop) {
+    backdrop = withCaughtBackdrop(probability, backdrop, width, plain);
     const sure = solid.slice();
     wholeSpecimen(solid, backdrop, width);
     probability = Uint8Array.from(probability, (value, index) => solid[index] && !sure[index] ? 255 : value);
@@ -279,7 +400,8 @@ export function refineMatte(photo, probability, backdrop) {
     probability = Uint8Array.from(probability, (value, index) => gap[index] && wide[index] ? 0 : value);
     for (let index = 0; index < count; index++) solid[index] &&= Number(probability[index] >= 128);
   }
-  closeGaps(solid, probability, width, height);
+  const present = backdrop && known(probability, backdrop, width, Math.round(2 * scale), plain);
+  closeGaps(solid, probability, width, height, backdrop);
   const core = spread(solid, width, height, Math.round(3 * scale), false);
   const near = spread(solid, width, height, Math.round(3 * scale));
   // Besides the silhouette's edge, anything thin the model half-believes may be a feeler worth resolving.
@@ -366,7 +488,8 @@ export function refineMatte(photo, probability, backdrop) {
 
   const confidence = new Uint8Array(count);
   for (let index = 0; index < count; index++) {
-    const value = alpha[index] < .04 ? 0 : alpha[index];
+    let value = alpha[index] < .04 ? 0 : alpha[index];
+    if (present) value = Math.max(value, present[index]);
     confidence[index] = Math.round(value * 255);
     if (!band[index] || value >= .995 || !trust[index]) continue;
     // A mixed pixel is specimen plus backdrop; swap the backdrop's share for more specimen.

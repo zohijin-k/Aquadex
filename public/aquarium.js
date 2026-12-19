@@ -1,6 +1,6 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
 import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=a832cd11c20c';
-import { mountAquarium, swims } from './aquarium-live.js?v=e400d082734f';
+import { mountAquarium, swims } from './aquarium-live.js?v=e14e602ddb21';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=966098268f97';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
@@ -184,7 +184,7 @@ function applyLook() {
 
 async function mountDeep() {
   if (!deep) {
-    const { mountDeepTank } = await import('./tank3d.js?v=dc7cedc49b5f');
+    const { mountDeepTank } = await import('./tank3d.js?v=74c421420f3a');
     if (look !== 'deep') return;
     deep ??= mountDeepTank(tankView, {
       names: tankNames,
@@ -376,7 +376,7 @@ function lightenStock(stock) {
   lightening = true;
   setTimeout(async () => {
     try {
-      const { lightenSprites } = await import('./sprite-upkeep.js?v=62ba8de4eafb');
+      const { lightenSprites } = await import('./sprite-upkeep.js?v=56cb2a7f1809');
       if (await lightenSprites(heavy)) syncStock();
     } catch {
       // They stay as they are until the next visit.
