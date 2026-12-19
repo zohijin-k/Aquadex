@@ -1,5 +1,5 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
-import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=d56e6f8680b5';
+import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=a832cd11c20c';
 import { mountAquarium, swims } from './aquarium-live.js?v=e400d082734f';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=966098268f97';
@@ -360,10 +360,28 @@ async function syncStock() {
     specimenPhotos.sync(stock);
     showStock(stock);
     showArrival();
+    lightenStock(stock);
   } catch (error) {
     if (revision !== stockRevision) return;
     showLoadError(error.message);
   }
+}
+
+// The editor's pictures that were saved as heavy PNG are saved again as WebP, once the tank has had time
+// to come up: see sprite-upkeep.js. The tank is then read again, for the revisions that changed with them.
+let lightening = false;
+function lightenStock(stock) {
+  const heavy = Object.values(stock).flat().filter(({ sprite }) => sprite.startsWith('data:image/png;base64,') && sprite.length >= 64 * 1024);
+  if (lightening || !heavy.length) return;
+  lightening = true;
+  setTimeout(async () => {
+    try {
+      const { lightenSprites } = await import('./sprite-upkeep.js?v=62ba8de4eafb');
+      if (await lightenSprites(heavy)) syncStock();
+    } catch {
+      // They stay as they are until the next visit.
+    }
+  }, 2500);
 }
 
 async function resume() {

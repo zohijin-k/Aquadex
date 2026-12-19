@@ -907,6 +907,45 @@ test('two independent browsers can sign in, register a photo and reopen the same
   assert.equal(await researcherCard.isVisible(), false);
 });
 
+test('an editor who opens their tank has the pictures saved as heavy PNG saved again as WebP, once', { timeout: 60_000 }, async t => {
+  const { origin, api, login } = await startFixture(t);
+  const alice = await login(accounts.alice);
+  const picture = async name => 'data:image/png;base64,' + (await readFile(new URL(`../public/assets/specimens/${name}.png`, import.meta.url))).toString('base64');
+  const add = async (id, name, sprite, spriteMode) => {
+    const data = { id, tank: 'freshwater', headDirection: 'none', displaySize: 100, sprite, photo: sprite, spriteMode,
+      details: { name, scientific: 'Example species', taxonomy: ['Brachyura'], traits: ['동정 포인트'], collectedOn: '2025-02-13', collector: '채집자', collectionLocation: '위치' } };
+    assert.equal((await api('specimens', { cookie: alice, method: 'POST', data })).status, 201);
+  };
+  await add('00000000-0000-4000-8000-000000000001', '무거운 사진', await picture('sanguineus'), 'photo');
+  await add('00000000-0000-4000-8000-000000000002', '작은 도트', await picture('paucidens'), 'pixel');
+  const stored = async () => (await (await api('specimens', { cookie: alice })).json()).freshwater;
+  const was = await stored();
+
+  const browser = await openBrowser(t);
+  const page = await browser.newPage();
+  const saves = [];
+  page.on('request', request => { if (request.method() === 'PUT' && request.url().endsWith('/sprite')) saves.push(request.url()); });
+  await signIn(page, origin, accounts.alice);
+  await page.goto(origin + '/?tank=freshwater');
+  await page.locator('#tank-freshwater .creature').first().waitFor();
+  // A moment after the tank is up, the photograph is saved again; the drawing is left as it is.
+  await page.waitForResponse(response => response.url().endsWith('/sprite') && response.request().method() === 'PUT');
+  const now = await stored();
+  assert.match(now[0].sprite, /^data:image\/webp;base64,/);
+  assert.ok(now[0].sprite.length < was[0].sprite.length / 3);
+  assert.notEqual(now[0].revision, was[0].revision);
+  const rest = record => ({ ...record, sprite: null, revision: null, details: { ...record.details, detailPhoto: null } });
+  assert.deepEqual(rest(now[0]), rest(was[0]));
+  assert.deepEqual(now[1], was[1]);
+  // The tank then shows what is stored now, and nothing is saved on the next visit.
+  await page.waitForFunction(() => document.querySelector('#tank-freshwater .creature')?.src.startsWith('data:image/webp'));
+  await page.reload();
+  await page.locator('#tank-freshwater .creature').first().waitFor();
+  await page.waitForTimeout(4000);
+  assert.equal(saves.length, 1);
+  assert.deepEqual(await stored(), now);
+});
+
 test('a shared tank that is opened again is confirmed with the server, not sent again', { timeout: 40_000 }, async t => {
   const { origin, api, login } = await startFixture(t);
   const alice = await login(accounts.alice);

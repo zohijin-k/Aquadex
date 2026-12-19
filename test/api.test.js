@@ -124,6 +124,43 @@ test('a specimen picture may be PNG or WebP, and the cutout it is drawn again fr
   assert.equal((await api('specimens/' + light.id, { cookie: alice, method: 'PUT', data: again })).status, 200);
 });
 
+test('a picture can be saved again on its own, by its owner and from the revision it was read at', async t => {
+  const { api, login } = await startFixture(t);
+  const alice = await login(accounts.alice);
+  const bob = await login(accounts.bob);
+  const webp = 'data:image/webp;base64,' + (await readFile(new URL('../public/assets/freshwater.webp', import.meta.url))).toString('base64');
+  const data = { ...specimen('무거운 사진'), detailPhoto: dataURL(bobPhoto), cutout: dataURL(alicePhoto), spriteMode: 'photo' };
+  assert.equal((await api('specimens', { cookie: alice, method: 'POST', data })).status, 201);
+  const read = async () => (await (await api('specimens', { cookie: alice })).json()).freshwater[0];
+  const before = await read();
+  const path = 'specimens/' + data.id + '/sprite';
+  const save = (body, cookie = alice) => api(path, { cookie, method: 'PUT', data: body });
+
+  assert.equal((await save({ sprite: webp, revision: before.revision }, bob)).status, 404);
+  assert.equal((await api(path, { method: 'PUT', data: { sprite: webp, revision: before.revision } })).status, 401);
+  assert.equal((await save({ sprite: webp, revision: randomUUID() })).status, 409);
+  assert.equal((await save({ sprite: webp })).status, 409);
+  assert.equal((await save({ sprite: webp.replace('image/webp', 'image/png'), revision: before.revision })).status, 400);
+  assert.equal((await save({ sprite: 'data:image/jpeg;base64,' + Buffer.from([255, 216, 255]).toString('base64'), revision: before.revision })).status, 400);
+  assert.equal((await api(path, { cookie: alice })).status, 404);
+  assert.deepEqual(await read(), before);
+
+  const saved = await save({ sprite: webp, revision: before.revision });
+  assert.equal(saved.status, 200);
+  const { revision } = await saved.json();
+  assert.notEqual(revision, before.revision);
+  // Only the picture and the revision are new; the photos are the ones it had.
+  const after = await read();
+  const without = record => ({ ...record, sprite: null, revision: null, details: { ...record.details, detailPhoto: record.details.detailPhoto.split('?')[0] } });
+  assert.deepEqual([after.sprite, after.revision], [webp, revision]);
+  assert.deepEqual(without(after), without(before));
+  for (const photo of [after.photo, after.cutout, after.details.detailPhoto, ...after.gallery]) {
+    assert.equal((await api(photo.slice('/api/'.length), { cookie: alice })).status, 200);
+  }
+  // The revision it was read at is spent.
+  assert.equal((await save({ sprite: webp, revision: before.revision })).status, 409);
+});
+
 test('a shared tank is sent again only when something in it has changed', async t => {
   const { api, login } = await startFixture(t);
   const alice = await login(accounts.alice);

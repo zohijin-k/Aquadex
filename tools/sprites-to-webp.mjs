@@ -1,5 +1,7 @@
 // Rewrites the specimen pictures that were saved as PNG before the app wrote WebP, so that a tank is a fifth
-// of the size to send. Each picture is encoded by the app's own `encodeSprite` in Chromium
+// of the size to send. The app does the same by itself when an editor opens their tank
+// (public/sprite-upkeep.js); this does it at once for every account, for whoever has the database's address.
+// Each picture is encoded by the app's own `encodeSprite` in Chromium
 // (`npx playwright install chromium`), and is rewritten only if its outline comes out exactly as it was;
 // small pixel drawings stay PNG. A rewritten specimen gets a new revision, as after any other change, so an
 // editor who has it open is told to reload, and browsers that kept the tank fetch it again.
@@ -14,25 +16,7 @@ import { fileURLToPath } from 'node:url';
 // `page` is open on any page of the app, whose encoder it borrows. Resolves with the picture as the app
 // would save it now, and whether every pixel is as clear or as solid as before.
 export async function encodeAgain(page, sprite) {
-  return page.evaluate(async source => {
-    const { encodeSprite } = await import('./sprite-renderer.js');
-    const read = async from => {
-      const image = new Image();
-      image.src = from;
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      Object.assign(canvas, { width: image.naturalWidth, height: image.naturalHeight });
-      const context = canvas.getContext('2d', { willReadFrequently: true });
-      context.drawImage(image, 0, 0);
-      return { canvas, data: context.getImageData(0, 0, canvas.width, canvas.height).data };
-    };
-    const before = await read(source);
-    const sprite = encodeSprite(before.canvas);
-    const after = await read(sprite);
-    let same = after.data.length === before.data.length;
-    for (let offset = 3; same && offset < before.data.length; offset += 4) same = before.data[offset] === after.data[offset];
-    return { sprite, same };
-  }, sprite);
+  return page.evaluate(async source => (await import('./sprite-upkeep.js')).savedAnew(source), sprite);
 }
 
 // `query(sql, values)` resolves with rows. Resolves with one line for every PNG picture there is.
