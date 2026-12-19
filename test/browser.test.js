@@ -919,7 +919,12 @@ test('a shared tank that is opened again is confirmed with the server, not sent 
   t.after(() => browser.close());
   const page = await browser.newPage();
   const answers = [];
-  page.on('response', response => { if (response.url().endsWith('/api/viewer')) answers.push(response); });
+  page.on('response', async response => {
+    if (!response.url().endsWith('/api/viewer')) return;
+    const entry = { known: await response.request().headerValue('X-Aquadex-Known') };
+    answers.push(entry);
+    entry.body = await response.text();
+  });
   const shown = async () => {
     await page.locator('#tank-freshwater .creature').waitFor();
     assert.equal(await page.locator('#tank-freshwater .creature').evaluate(image => image.naturalWidth > 100), true);
@@ -928,22 +933,34 @@ test('a shared tank that is opened again is confirmed with the server, not sent 
   await shown();
   await page.reload();
   await shown();
-  // The page is given the tank both times; the second time the browser had only asked whether it still held.
-  assert.deepEqual(answers.map(answer => answer.status()), [200, 200]);
-  const asked = await Promise.all(answers.map(answer => answer.request().headerValue('If-None-Match')));
-  assert.deepEqual(asked, [null, await answers[0].headerValue('ETag')]);
-  // The whole tank the first time, pictures and all, and then nothing.
-  const sizes = async answer => (await answer.request().sizes()).responseBodySize;
-  const [first, second] = await Promise.all(answers.map(sizes));
-  assert.ok(first > sprite.length * .5 && second === 0, JSON.stringify([first, second]));
+  // The whole tank the first time, pictures and all. The second time the browser sends the tag of the one
+  // it kept, is told that nothing has changed, and shows what it kept.
+  assert.equal(answers.length, 2);
+  const whole = JSON.parse(answers[0].body);
+  assert.equal(answers[0].known, null);
+  assert.ok(answers[0].body.length > sprite.length);
+  assert.deepEqual([answers[1].known, answers[1].body], [whole.tag, '{"unchanged":true}']);
+  // The catalogue reads the same tank, and is shown it without its being sent either.
+  await page.getByRole('link', { name: '표본 도감' }).click();
+  await page.getByRole('link', { name: '다시 보는 표본' }).first().waitFor();
+  assert.deepEqual([answers.length, answers[2].known, answers[2].body], [3, whole.tag, '{"unchanged":true}']);
 
-  // Once the owner changes it, it is sent anew.
+  // Once the owner changes it, it is sent anew, and that is what is kept from then on.
   const [{ revision }] = (await (await api('specimens', { cookie: alice })).json()).freshwater;
   assert.equal((await api('specimens/' + data.id, { cookie: alice, method: 'PUT', data: { ...data, photo: undefined, revision, details: { ...data.details, name: '바뀐 표본' } } })).status, 200);
+  await page.goto(origin + '/?tank=freshwater#view=' + viewerToken);
+  await shown();
+  const fresh = JSON.parse(answers[3].body);
+  assert.deepEqual([answers[3].known, fresh.stock.freshwater[0].details.name], [whole.tag, '바뀐 표본']);
   await page.reload();
   await shown();
-  assert.equal(answers.length, 3);
-  assert.ok(await sizes(answers[2]) > sprite.length * .5);
+  assert.deepEqual([answers[4].known, answers[4].body], [fresh.tag, '{"unchanged":true}']);
+
+  // Without the browser's storage, as in some private windows, the tank is sent whole each time.
+  await page.addInitScript(() => { delete window.caches; });
+  await page.reload();
+  await shown();
+  assert.deepEqual([answers[5].known, JSON.parse(answers[5].body).tag], [null, fresh.tag]);
 });
 
 test('the aquarium skeleton holds the tank space until stock loads or sharing fails', { timeout: 20_000 }, async t => {

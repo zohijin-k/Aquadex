@@ -91,7 +91,7 @@ WebGL 2가 없거나, 그래픽 장치 없이 그려야 하거나, 3D 파일을 
 
 | 테이블 | 키·제약 | 비고 |
 | :--- | :--- | :--- |
-| `specimens` | PK `(owner, id)`, `tank` CHECK(담수·기수·해수), `revision` NOT NULL | `owner`는 text이며 `auth.users`에 대한 외래키가 없습니다. 삭제는 `deleted = 1`로 표시하고 사진 키·메타데이터를 비우는 소프트 삭제(톰스톤)입니다. 같은 id는 다시 쓸 수 없습니다(`worker/index.js:397-401`). |
+| `specimens` | PK `(owner, id)`, `tank` CHECK(담수·기수·해수), `revision` NOT NULL | `owner`는 text이며 `auth.users`에 대한 외래키가 없습니다. 삭제는 `deleted = 1`로 표시하고 사진 키·메타데이터를 비우는 소프트 삭제(톰스톤)입니다. 같은 id는 다시 쓸 수 없습니다(`worker/index.js:398-402`). |
 | `aquarium_settings` | PK `owner`, `viewer_token` UNIQUE, CHECK `viewer_photos → viewer_token IS NOT NULL`, 연구자 필드 길이 CHECK | 공유 링크 조회는 UNIQUE 인덱스를 탑니다. |
 | `aquadex_sessions` | PK `token_hash`, `owner uuid REFERENCES auth.users ON DELETE CASCADE`, 인덱스 `expires_at` | 쿠키의 원문 토큰은 저장하지 않고 SHA-256 해시만 저장합니다. |
 | `storage.buckets` 행 | `specimen-photos`, `public = false`, 4 MiB, PNG·JPEG·WebP만 | 서버 검증(`worker/index.js:7-11`, `77-100`)과 같은 한도입니다. |
@@ -120,10 +120,10 @@ WebGL 2가 없거나, 그래픽 장치 없이 그려야 하거나, 3D 파일을 
 
 | 동작 | 순서 | 실패했을 때 |
 | :--- | :--- | :--- |
-| 등록 `create` (`worker/index.js:391`) | 파일 업로드 → 행 INSERT (`ON CONFLICT DO NOTHING`) | 업로드나 INSERT가 실패하면 행을 다시 읽어, 행이 참조하지 않는 파일만 지웁니다. 동시 중복 요청은 PK 충돌로 한 건만 남고, 진 쪽이 올린 파일은 지웁니다. |
-| 수정 `update` (`worker/index.js:448`) | 새 파일 업로드 → `revision`이 같을 때만 UPDATE → 교체된 옛 파일 삭제 | `revision`이 다르면 409를 돌려주고 새 파일을 지웁니다. **이번 작업에서 추가:** UPDATE는 적용됐지만 응답이 유실된 경우, 행을 다시 읽어 이 요청의 새 `revision`이 보이면 성공으로 마무리하고 옛 파일을 지웁니다. |
-| 삭제 `remove` (`worker/index.js:514`) | `revision`이 같을 때만 톰스톤 UPDATE → 파일 삭제 | **이번 작업에서 추가:** UPDATE는 적용됐지만 응답이 유실된 경우, 행이 삭제 상태이면 파일까지 지우고 성공으로 응답합니다. |
-| 파일 정리 `cleanup` (`worker/index.js:378`) | Storage 일괄 삭제 | **이번 작업에서 추가:** 한 번 더 시도하고, 그래도 실패하면 남은 파일 키를 로그에 남깁니다. 요청 자체는 성공으로 둡니다(행은 이미 올바르므로). |
+| 등록 `create` (`worker/index.js:392`) | 파일 업로드 → 행 INSERT (`ON CONFLICT DO NOTHING`) | 업로드나 INSERT가 실패하면 행을 다시 읽어, 행이 참조하지 않는 파일만 지웁니다. 동시 중복 요청은 PK 충돌로 한 건만 남고, 진 쪽이 올린 파일은 지웁니다. |
+| 수정 `update` (`worker/index.js:449`) | 새 파일 업로드 → `revision`이 같을 때만 UPDATE → 교체된 옛 파일 삭제 | `revision`이 다르면 409를 돌려주고 새 파일을 지웁니다. **이번 작업에서 추가:** UPDATE는 적용됐지만 응답이 유실된 경우, 행을 다시 읽어 이 요청의 새 `revision`이 보이면 성공으로 마무리하고 옛 파일을 지웁니다. |
+| 삭제 `remove` (`worker/index.js:515`) | `revision`이 같을 때만 톰스톤 UPDATE → 파일 삭제 | **이번 작업에서 추가:** UPDATE는 적용됐지만 응답이 유실된 경우, 행이 삭제 상태이면 파일까지 지우고 성공으로 응답합니다. |
+| 파일 정리 `cleanup` (`worker/index.js:379`) | Storage 일괄 삭제 | **이번 작업에서 추가:** 한 번 더 시도하고, 그래도 실패하면 남은 파일 키를 로그에 남깁니다. 요청 자체는 성공으로 둡니다(행은 이미 올바르므로). |
 | 브라우저 등록 재시도 (`convert.js`) | 사진마다 표본 id를 한 번만 만들고 재시도 때 같은 id를 보냄 | **이번 작업에서 추가:** 응답을 받지 못한 등록을 다시 눌러도 표본이 두 개 생기지 않습니다. |
 
 이 규칙들은 `test/consistency.test.js`가 PGlite와 가짜 Storage로 각 단계를 끊어 보며 확인합니다. 테스트가 끝날 때마다 "모든 파일이 어떤 행에서 참조되는가, 모든 참조가 실제 파일을 가리키는가"를 셉니다.

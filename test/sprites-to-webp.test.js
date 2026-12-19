@@ -19,7 +19,7 @@ test('PNG photographs saved before are rewritten as WebP with their outline kept
   await add(photo, await picture('sanguineus'), 'photo');
   await add(drawing, await picture('paucidens'), 'pixel');
   const { viewerToken } = await (await api('aquarium/share', { cookie: alice, method: 'POST' })).json();
-  const view = () => api('viewer', { headers: { 'X-Aquadex-Viewer': viewerToken } });
+  const view = async () => (await api('viewer', { headers: { 'X-Aquadex-Viewer': viewerToken } })).json();
   const before = await view();
   const stored = async () => Object.fromEntries((await (await api('specimens', { cookie: alice })).json()).freshwater.map(record => [record.id, record]));
   const was = await stored();
@@ -56,8 +56,8 @@ test('PNG photographs saved before are rewritten as WebP with their outline kept
   assert.equal(await outline(now[photo].sprite), await outline(was[photo].sprite));
   // Visitors' browsers are told that the tank has changed, and the editor can go on changing the specimen.
   const after = await view();
-  assert.notEqual(after.headers.get('ETag'), before.headers.get('ETag'));
-  assert.equal((await after.json()).stock.freshwater[0].sprite, now[photo].sprite);
+  assert.notEqual(after.tag, before.tag);
+  assert.equal(after.stock.freshwater[0].sprite, now[photo].sprite);
   const edit = { id: photo, tank: 'freshwater', headDirection: 'none', displaySize: 120, sprite: now[photo].sprite, revision: now[photo].revision,
     details: { name: photo, scientific: '', taxonomy: [], traits: [] } };
   assert.equal((await api('specimens/' + photo, { cookie: alice, method: 'PUT', data: edit })).status, 200);

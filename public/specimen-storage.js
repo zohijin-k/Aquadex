@@ -60,10 +60,10 @@ async function readBrowserStock() {
   });
 }
 
-async function api(path, { method = 'GET', data, headers, credentials, cache = 'no-store' } = {}) {
+async function api(path, { method = 'GET', data, headers, credentials } = {}) {
   const response = await fetch('/api/' + path, {
     method,
-    cache,
+    cache: 'no-store',
     credentials,
     headers: data ? { ...headers, 'Content-Type': 'application/json' } : headers,
     body: data ? JSON.stringify(data) : undefined,
@@ -89,8 +89,40 @@ export const saveResearcherProfile = profile => api('aquarium/researcher', { met
 export const changeViewerLink = enabled => api('aquarium/share', { method: enabled ? 'POST' : 'DELETE' });
 export async function readViewer(token) {
   if (!/^[0-9a-f]{32}$/.test(token)) throw new Error('공유 링크를 사용할 수 없어요.');
-  // The browser keeps the answer and asks whether it still holds, so an unchanged tank is not sent again.
-  return api('viewer', { headers: { 'X-Aquadex-Viewer': token }, credentials: 'omit', cache: 'no-cache' });
+  // The tank as it was last sent is kept here with its tag. Asked with the tag, the server says only that
+  // nothing has changed, and the pictures are neither read nor sent again.
+  const kept = await keptViewer(token);
+  const headers = { 'X-Aquadex-Viewer': token };
+  const answer = await api('viewer', { headers: kept ? { ...headers, 'X-Aquadex-Known': kept.tag } : headers, credentials: 'omit' });
+  if (answer.unchanged) return kept ?? api('viewer', { headers, credentials: 'omit' });
+  keepViewer(token, answer);
+  return answer;
+}
+
+// One shared tank is kept, in the browser's cache storage. Where there is none, as in some private windows,
+// the tank is sent whole each time, as before.
+const viewerStore = 'aquadex-viewer';
+const viewerKey = token => '/kept-viewer?' + new URLSearchParams({ view: token });
+
+async function keptViewer(token) {
+  try {
+    const stored = await (await caches.open(viewerStore)).match(viewerKey(token));
+    const answer = stored && await stored.json();
+    return typeof answer?.tag === 'string' && answer.stock ? answer : null;
+  } catch {
+    return null;
+  }
+}
+
+async function keepViewer(token, answer) {
+  try {
+    if (typeof answer.tag !== 'string') return;
+    const store = await caches.open(viewerStore);
+    for (const other of await store.keys()) await store.delete(other);
+    await store.put(viewerKey(token), Response.json(answer));
+  } catch {
+    // Then it is asked for whole the next time.
+  }
 }
 
 export function removeSpecimen(record) {
