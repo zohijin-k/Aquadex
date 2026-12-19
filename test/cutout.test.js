@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { refineMatte } from '../public/matte.js';
-import { subjectPixels } from '../public/sprite-renderer.js';
+import { findPhotoCutout, subjectPixels } from '../public/sprite-renderer.js';
 
 function canvas(width, height, value = 0) {
   const pixels = new Uint8Array(width * height).fill(value);
@@ -193,4 +193,109 @@ test('on a plain dark backdrop a broad black patch the model doubts is seen thro
   // A body that dark all over is not glass.
   const dark = scene([12, 12, 12]);
   assert.equal(refineMatte(dark.photo, dark.probability, dark.backdrop).confidence[at(120, 70)], 255, 'dark animal');
+});
+
+test('on a plain dark backdrop a dim glass leg the model is certain of stays whole, but not the fringe of a bright feeler or a loose speck', () => {
+  const width = 200;
+  const height = 120;
+  const photo = { width, height, data: new Uint8ClampedArray(width * height * 4) };
+  const probability = new Uint8Array(width * height);
+  const backdrop = new Uint8Array(width * height);
+  const at = (x, y) => y * width + x;
+  const paint = (left, top, right, bottom, level) => {
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) {
+        photo.data.set([level, level, level, 255], at(x, y) * 4);
+        backdrop[at(x, y)] = 255;
+      }
+    }
+  };
+  for (let index = 0; index < width * height; index++) photo.data.set([2, 2, 2, 255], index * 4);
+  // A bright body. From its left side a glass leg three pixels wide, a sixth as bright along its middle
+  // and dimmer along its sides. From its right side a bright feeler with a dim fringe under it. Just
+  // above the leg, a speck as dim as the leg.
+  paint(90, 30, 130, 90, 200);
+  paint(30, 59, 90, 62, 24);
+  paint(30, 60, 90, 61, 36);
+  paint(130, 50, 180, 52, 190);
+  paint(130, 52, 180, 53, 30);
+  paint(84, 56, 86, 57, 30);
+  // The model draws all of it a pixel wider on each side, too thin for it to settle the edge.
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const body = x >= 90 && x < 130 && y >= 30 && y < 90;
+      const leg = x >= 29 && x < 90 && y >= 58 && y < 63 || x >= 82 && x < 88 && y >= 55 && y < 58;
+      const feeler = x >= 130 && x < 182 && y >= 49 && y < 54;
+      probability[at(x, y)] = body || leg || feeler ? 255 : 0;
+    }
+  }
+
+  const { confidence } = refineMatte(photo, probability, backdrop);
+  for (let x = 30; x < 90; x++) assert.ok(confidence[at(x, 60)] >= 166, `the middle of the leg at ${x}: ${confidence[at(x, 60)]}`);
+  assert.ok(confidence[at(85, 59)] < confidence[at(85, 60)], 'beside the body its sides are fainter');
+  assert.equal(confidence[at(150, 50)], 255, 'the feeler');
+  assert.ok(confidence[at(150, 52)] < 107, 'the fringe under the feeler: ' + confidence[at(150, 52)]);
+  assert.ok(confidence[at(84, 56)] < 107, 'the speck: ' + confidence[at(84, 56)]);
+  assert.equal(confidence[at(60, 40)], 0, 'backdrop');
+  // The leg is part of the specimen to its tip, in a sprite and in the 3D tank alike.
+  const subject = subjectPixels(confidence, { threshold: 128, width, isolate: true, softEdges: true });
+  assert.equal(subject[at(31, 60)], 1);
+});
+
+test('a plain dark backdrop is recognised behind a line of another colour along the photo\'s border', () => {
+  const width = 240;
+  const height = 140;
+  const framed = lines => {
+    const photo = { width, height, data: new Uint8ClampedArray(width * height * 4) };
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const specimen = x >= 80 && x < 160 && y >= 50 && y < 90;
+        // A grey line along the bottom, as a screen capture leaves, and the corner of a label at the right.
+        const line = lines && (y === height - 1 || x >= width - 1 && y >= 80);
+        photo.data.set(specimen ? [210, 150, 90, 255] : line ? [40, 40, 40, 255] : [1, 1, 1, 255], (y * width + x) * 4);
+      }
+    }
+    return photo;
+  };
+  const at = (x, y) => y * width + x;
+  for (const lines of [false, true]) {
+    const cutout = findPhotoCutout(framed(lines), { darkOnly: true });
+    assert.ok(cutout, lines ? 'with the line' : 'without it');
+    assert.equal(cutout.confidence[at(120, 70)], 255, 'the specimen');
+    assert.equal(cutout.confidence[at(20, 20)], 0, 'the backdrop');
+    assert.equal(cutout.confidence[at(120, height - 2)], 0, 'the backdrop beside the line');
+  }
+  // A photo with something bright across a whole side is not on a plain backdrop.
+  const half = framed(false);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < 30; x++) half.data.set([180, 180, 180, 255], at(x, y) * 4);
+  }
+  assert.equal(findPhotoCutout(half, { darkOnly: true }), null);
+});
+
+test('on a plain dark backdrop a narrow black wedge the model left out is backdrop though the colour cutout kept it, but not an eye the model is certain of', () => {
+  const width = 200;
+  const height = 120;
+  const photo = { width, height, data: new Uint8ClampedArray(width * height * 4) };
+  const probability = new Uint8Array(width * height);
+  const backdrop = new Uint8Array(width * height);
+  const at = (x, y) => y * width + x;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const body = x >= 40 && x < 160 && y >= 30 && y < 90;
+      // Between a claw and the leg behind it: four pixels of black across, walled in on every side.
+      const wedge = x >= 60 && x < 84 && y >= 50 && y < 54;
+      const eye = x >= 120 && x < 126 && y >= 50 && y < 56;
+      photo.data.set(wedge || eye ? [3, 3, 3, 255] : body ? [200, 150, 90, 255] : [2, 2, 2, 255], at(x, y) * 4);
+      // The colour cutout takes both for the specimen: neither is large enough for it to tell.
+      backdrop[at(x, y)] = body ? 255 : 0;
+      probability[at(x, y)] = wedge ? 20 : body ? 255 : 0;
+    }
+  }
+
+  const { confidence } = refineMatte(photo, probability, backdrop);
+  for (let x = 62; x < 82; x++) assert.equal(confidence[at(x, 51)], 0, 'the wedge at ' + x);
+  assert.equal(confidence[at(122, 52)], 255, 'the eye');
+  assert.equal(confidence[at(100, 70)], 255, 'the body');
+  assert.equal(confidence[at(72, 47)], 255, 'the body above the wedge');
 });

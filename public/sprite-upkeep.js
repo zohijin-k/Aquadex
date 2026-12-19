@@ -3,7 +3,7 @@
 // now: the same picture, WebP where the browser can write that. A picture is only replaced if every
 // pixel of it is as clear or as solid as before, so that its outline, and with it the body the 3D tank
 // builds from it, stays as it was.
-import { encodeSprite } from './sprite-renderer.js?v=1ed03efb5bbf';
+import { encodeSprite } from './sprite-renderer.js?v=4be6cc5c2933';
 import { resaveSprite } from './specimen-storage.js?v=a832cd11c20c';
 
 async function read(source) {

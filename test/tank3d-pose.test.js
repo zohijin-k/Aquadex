@@ -59,6 +59,11 @@ test('a crab photographed standing is told from one seen from above, and from on
   // Nor do claws held far out below it, as a crab seen from above has them when its picture is upside down.
   const reaching = readStance(crab(...mirrored([[110, 145, 90, 290], [95, 120, 30, 110]])), 300, 300);
   assert.equal(reaching.standing, false, JSON.stringify(reaching));
+  // Seen from above with its claws held ahead and its legs folded in against it: few limbs to see and tips
+  // as low at both sides, as one standing has, but close beside the body where no foot would be planted.
+  const folded = readStance(crab(...mirrored([[115, 95, 105, 40, 22], [100, 135, 78, 185, 12], [95, 125, 72, 165, 12]])), 300, 300);
+  assert.ok(folded.limbs < .47 && folded.below > .7 && folded.below < 2.5, JSON.stringify(folded));
+  assert.deepEqual([folded.footed, folded.standing], [false, false], JSON.stringify(folded));
   // A crayfish seen from above is mostly body, with few of its legs showing past it, and lies as well.
   const crayfish = (x, y) => [[70, 150, 240, 150, 44], ...[-1, 1].flatMap(side => [[75, 150 + side * 12, 18, 150 + side * 34, 20],
     ...[105, 125, 145, 165].map(at => [at, 150 + side * 15, at + 12, 150 + side * 62, 7])])].some(([ax, ay, bx, by, wide]) => {

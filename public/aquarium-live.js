@@ -1,6 +1,6 @@
 import { clamp, overlapDepth, placeActor, separation, steerActors } from './aquarium-spacing.js?v=d568d95e11d7';
 import { normalizeDisplaySize, tankScale } from './display-size.js?v=9fdd7c8b0b82';
-import { faceLeft } from './sprite-renderer.js?v=1ed03efb5bbf';
+import { faceLeft } from './sprite-renderer.js?v=4be6cc5c2933';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 
 // Shrimp, and whatever else was given a head to lead with, swim; crabs and the rest walk.
