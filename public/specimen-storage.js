@@ -224,6 +224,12 @@ export async function updatePhotoSpecimen(record, details, replacementSprite) {
   });
 }
 
+// Only the picture, saved again in a lighter form; see sprite-upkeep.js.
+export function resaveSprite(record, sprite) {
+  if (!spriteUrl.test(sprite)) throw new Error('개체 이미지가 아직 준비되지 않았습니다.');
+  return api('specimens/' + record.id + '/sprite', { method: 'PUT', data: { sprite, revision: record.revision } });
+}
+
 function importKey(accountKey) {
   return 'decapoda-atlas.imported.' + accountKey;
 }

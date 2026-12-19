@@ -512,6 +512,20 @@ async function update(request, env, owner, row) {
   return json({ id: row.id, revision });
 }
 
+// Saves only the picture again: the same picture in a lighter form, as the editor's browser makes it from
+// one saved as PNG. Nothing else of the specimen changes but its revision.
+async function resaveSprite(request, env, owner, row) {
+  const body = await readBody(request);
+  verifyRevision(row, body.revision);
+  image(body.sprite, maxSpriteBytes, spriteTypes);
+  const revision = crypto.randomUUID();
+  const saved = await env.DB.prepare(
+    'UPDATE specimens SET sprite = ?, revision = ? WHERE owner = ? AND id = ? AND revision = ? AND deleted = 0'
+  ).bind(body.sprite, revision, owner, row.id, row.revision).run();
+  if (!saved.meta.changes) throw new RequestError(409, changed);
+  return json({ id: row.id, revision });
+}
+
 async function remove(request, env, owner, row) {
   verifyRevision(row, request.headers.get('If-Match'));
   let result;
@@ -566,11 +580,15 @@ async function api(request, env, url) {
   }
   if (pathname === '/api/specimens/import' && method === 'POST') return create(request, env, owner, true);
 
-  const match = /^\/api\/specimens\/([^/]+)(?:\/(photo|detail|cutout|gallery\/[0-9a-f-]{36}))?$/.exec(pathname);
+  const match = /^\/api\/specimens\/([^/]+)(?:\/(photo|detail|cutout|sprite|gallery\/[0-9a-f-]{36}))?$/.exec(pathname);
   if (match && specimenID.test(match[1])) {
     const [, id, field] = match;
     const row = await scope(env.DB, owner, id).first();
     if (!row || row.deleted) throw new RequestError(404, missing);
+    if (field === 'sprite') {
+      if (method === 'PUT') return resaveSprite(request, env, owner, row);
+      throw new RequestError(404, '요청한 페이지를 찾을 수 없어요.');
+    }
     if (field && method === 'GET') return photoResponse(env.BUCKET, row, field.replace(/^gallery\//, ''));
     if (!field && method === 'PUT') return update(request, env, owner, row);
     if (!field && method === 'DELETE') return remove(request, env, owner, row);
