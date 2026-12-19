@@ -1,7 +1,7 @@
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
-import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=f635385c3410';
+import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=1ed03efb5bbf';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
-import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=6577a647c76d';
+import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=b80c0e14d70c';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { readViewerPhoto } from './viewer-photos.js?v=9b93ffd9dbc7';
 import { markBusy, nextPaint } from './stage-busy.js?v=c246cfde5515';
@@ -636,7 +636,7 @@ function setupRecord(record, details, gallery, stock) {
       else if (cutout) image = renderCutoutDots(cutout, Number(selected));
       else image = renderPixelPhoto(photo, Number(selected));
       const encoded = encodeSpriteImage(image);
-      replacementCutout = cutout && !stored ? encodeSpriteImage(cutout) : undefined;
+      replacementCutout = cutout && !stored ? encodeSpriteImage(cutout, { exact: true }) : undefined;
       replacement = encoded;
       draftResolution = selected;
       rotation = 0;

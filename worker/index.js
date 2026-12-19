@@ -70,12 +70,16 @@ async function readBody(request) {
   throw new RequestError(400, invalid);
 }
 
-function image(value, maxSize, pngOnly = false) {
+// A specimen's own picture keeps its clear backdrop, which PNG and WebP hold and JPEG does not.
+const spriteTypes = ['image/png', 'image/webp'];
+const cutoutTypes = ['image/png'];
+
+function image(value, maxSize, types) {
   if (typeof value !== 'string' || value.length > Math.ceil(maxSize / 3) * 4 + 64) {
     throw new RequestError(400, invalid);
   }
   const match = imageURL.exec(value);
-  if (!match || (pngOnly && match[1] !== 'image/png')) throw new RequestError(400, invalid);
+  if (!match || (types && !types.includes(match[1]))) throw new RequestError(400, invalid);
   const [, type, base64] = match;
   let bytes;
   try {
@@ -123,7 +127,7 @@ function collectionText(value, maxLength) {
 }
 
 function fields(body, { legacy = false, previous = {} } = {}) {
-  image(body.sprite, maxSpriteBytes, true);
+  image(body.sprite, maxSpriteBytes, spriteTypes);
   const { headDirection, displaySize, spriteMode = previous.spriteMode ?? 'pixel' } = body;
   if (
     !['none', 'left', 'right', 'top', 'bottom'].includes(headDirection) ||
@@ -293,15 +297,38 @@ function readViewerToken(request) {
   return token;
 }
 
-async function readViewer(db, token) {
+// What a shared tank shows, apart from the specimens' pictures and photos: together with each specimen's
+// revision, which changes whenever anything of it does, this tells whether the tank is as a visitor last saw it.
+const viewerColumns = 'a.title, a.viewer_photos, a.researcher_name, a.researcher_affiliation, a.researcher_website, ' +
+  'a.researcher_email, a.researcher_instagram, ' +
+  'CASE WHEN row_number() OVER (ORDER BY s.created_at, s.id) = 1 THEN a.researcher_avatar END AS researcher_avatar, ' +
+  's.tank, s.revision';
+const viewerRows = ' FROM aquarium_settings a LEFT JOIN specimens s ON s.owner = a.owner AND s.deleted = 0 ' +
+  'WHERE a.viewer_token = ? ORDER BY s.created_at, s.id';
+
+// The number is for the shape of the answer: one more whenever that changes, so that no browser keeps an old one.
+async function viewerTag(rows) {
+  const { title, viewer_photos, researcher_name, researcher_affiliation, researcher_website, researcher_email, researcher_instagram, researcher_avatar } = rows[0];
+  const told = JSON.stringify([1, title, viewer_photos, researcher_name, researcher_affiliation, researcher_website, researcher_email,
+    researcher_instagram, researcher_avatar, rows.map(row => [row.tank, row.revision])]);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(told));
+  return '"' + Array.from(new Uint8Array(digest).subarray(0, 16), byte => byte.toString(16).padStart(2, '0')).join('') + '"';
+}
+
+// A visitor's browser keeps the tank and asks each time whether it is still so. The pictures, most of what
+// there is to send, are then neither read nor sent again.
+async function readViewer(db, request) {
+  const token = readViewerToken(request);
+  const headers = tag => ({ 'Cache-Control': 'private, no-cache', ETag: tag, Vary: 'X-Aquadex-Viewer', 'X-Content-Type-Options': 'nosniff' });
+  const known = (request.headers.get('If-None-Match') ?? '').split(',').map(tag => tag.trim().replace(/^W\//, '')).filter(Boolean);
+  if (known.length) {
+    const { results } = await db.prepare('SELECT ' + viewerColumns + viewerRows).bind(token).all();
+    if (!results.length) throw new RequestError(404, unavailable);
+    const tag = await viewerTag(results);
+    if (known.includes(tag)) return new Response(null, { status: 304, headers: headers(tag) });
+  }
   const { results } = await db.prepare(
-    'SELECT a.title, a.viewer_photos, a.researcher_name, a.researcher_affiliation, a.researcher_website, ' +
-    'a.researcher_email, a.researcher_instagram, ' +
-    'CASE WHEN row_number() OVER (ORDER BY s.created_at, s.id) = 1 THEN a.researcher_avatar END AS researcher_avatar, ' +
-    's.tank, s.sprite, s.metadata, s.revision, ' +
-    's.gallery_keys, s.detail_key, s.original_key FROM aquarium_settings a ' +
-    'LEFT JOIN specimens s ON s.owner = a.owner AND s.deleted = 0 ' +
-    'WHERE a.viewer_token = ? ORDER BY s.created_at, s.id'
+    'SELECT ' + viewerColumns + ', s.sprite, s.metadata, s.gallery_keys, s.detail_key, s.original_key' + viewerRows
   ).bind(token).all();
   if (!results.length) throw new RequestError(404, unavailable);
 
@@ -325,7 +352,7 @@ async function readViewer(db, token) {
     name: researcher_name, affiliation: researcher_affiliation, website: researcher_website,
     email: researcher_email, instagram: researcher_instagram, avatar: researcher_avatar,
   };
-  return json({ title, researcher, stock });
+  return Response.json({ title, researcher, stock }, { headers: headers(await viewerTag(results)) });
 }
 
 async function readViewerPhoto(env, token, revision, index) {
@@ -377,7 +404,7 @@ async function create(request, env, owner, importing) {
   const metadata = fields(body, { legacy });
   const original = legacy && body.photo == null ? null : image(body.photo, maxPhotoBytes);
   const detail = body.detailPhoto == null ? null : image(body.detailPhoto, maxPhotoBytes);
-  const cutout = body.cutout === undefined ? null : image(body.cutout, maxSpriteBytes, true);
+  const cutout = body.cutout === undefined ? null : image(body.cutout, maxSpriteBytes, cutoutTypes);
   const written = [];
   let saved;
   try {
@@ -423,7 +450,7 @@ async function update(request, env, owner, row) {
   verifyRevision(row, body.revision);
   const previousMetadata = JSON.parse(row.metadata);
   const metadata = fields(body, { previous: previousMetadata });
-  const cutout = body.cutout === undefined ? null : image(body.cutout, maxSpriteBytes, true);
+  const cutout = body.cutout === undefined ? null : image(body.cutout, maxSpriteBytes, cutoutTypes);
   const previous = galleryKeys(row);
   let photos;
   if (body.gallery !== undefined) {
@@ -505,7 +532,7 @@ async function remove(request, env, owner, row) {
 async function api(request, env, url) {
   const { method } = request;
   const { pathname } = url;
-  if (pathname === '/api/viewer' && method === 'GET') return readViewer(env.DB, readViewerToken(request));
+  if (pathname === '/api/viewer' && method === 'GET') return readViewer(env.DB, request);
   const sharedPhoto = /^\/api\/viewer\/photos\/([0-9a-f-]{36})\/([0-2])$/i.exec(pathname);
   if (sharedPhoto && method === 'GET') {
     const [, revision, index] = sharedPhoto;

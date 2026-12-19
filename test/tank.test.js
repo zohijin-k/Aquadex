@@ -177,6 +177,20 @@ test('holding a specimen, or dragging it with a mouse, moves it, and a quick cli
   await dialog.waitFor();
 });
 
+test('shrimp swim by their name, their kind or a head set for them, and crabs and crayfish walk', async () => {
+  const { swims } = await import('../public/aquarium-live.js');
+  const named = (name, scientific = '', rest = {}) => ({ headDirection: 'none', details: { name, scientific, taxonomy: [] }, ...rest });
+  for (const record of [named('생이', 'Paratya compressa'), named('', 'Paratya compressa'), named('새뱅이'), named('줄새우'),
+    named('', 'Macrobrachium nipponense'), named('징거미'), named('', 'Caridina multidentata'), named('', '', { motionGroup: 'Caridea' }),
+    named('가재', '', { headDirection: 'left' })]) {
+    assert.equal(swims(record), true, JSON.stringify(record));
+  }
+  for (const record of [named('가재', 'Cambaroides similis'), named('미국가재 (유체)', 'Procambarus clarkii'), named('동남참게'),
+    named('', 'Geothelphusa dehaani'), named('무늬발게', '', { headDirection: 'left' }), named('', '', { motionGroup: 'Brachyura', headDirection: 'top' })]) {
+    assert.equal(swims(record), false, JSON.stringify(record));
+  }
+});
+
 test('a specimen joining a full tank goes where it overlaps least', () => {
   const box = (x, y) => ({ x, y, halfWidth: 8, height: 10, from: 8, to: 92, low: 10, high: 80, swimmer: true });
   const resident = box(50, 40);

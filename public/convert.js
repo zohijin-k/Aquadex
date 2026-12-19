@@ -1,5 +1,5 @@
-import { encodeSprite, encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=f635385c3410';
-import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=6577a647c76d';
+import { encodeSprite, encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=1ed03efb5bbf';
+import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=b80c0e14d70c';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { markBusy } from './stage-busy.js?v=c246cfde5515';
@@ -169,7 +169,9 @@ function updatePreview() {
   resultContext.putImageData(dots, 0, 0);
   sprite.hidden = false;
   placeholder.hidden = true;
-  place.disabled = next.disabled = download.disabled = saving || Boolean(active.removingBackground);
+  // The colour cutout shows meanwhile, but it is not what is kept: it leaves a see-through tail fan on
+  // black in tatters, which the model's redrawing makes whole. So nothing is saved until that is done.
+  place.disabled = next.disabled = download.disabled = saving || Boolean(active.removingBackground || active.refining);
   setStatus(message || (active.removingBackground ? '배경을 분리하는 중입니다.' : active.refining ? '가장자리를 다듬는 중입니다.' : ''));
 }
 
@@ -545,7 +547,7 @@ registration.addEventListener('submit', async event => {
     let cutout;
     if (active.useCutout) {
       try {
-        cutout = encodeSpriteImage(renderCutout(0));
+        cutout = encodeSpriteImage(renderCutout(0), { exact: true });
       } catch (error) {
         if (needsCutout() || pixelSize.value === '0') throw error;
       }

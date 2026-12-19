@@ -62,11 +62,22 @@ export function rotateSprite(image, degrees) {
   return encodeSprite(canvas);
 }
 
-export function encodeSprite(canvas) {
+// A photograph as PNG is hundreds of kilobytes, and a tank is sent with every specimen's picture in it. As
+// WebP it is about a fifth of that, its outline kept as it is. A small pixel drawing, a few kilobytes as PNG,
+// stays exactly as drawn, and so does whatever `exact` asks for: the cutout a specimen is drawn again from.
+// A browser that cannot write WebP answers with PNG, which is then what is kept.
+function encodePicture(canvas, exact) {
+  const png = canvas.toDataURL('image/png');
+  if (exact || png.length < 64 * 1024) return png;
+  const webp = canvas.toDataURL('image/webp', .9);
+  return webp.startsWith('data:image/webp') && webp.length < png.length ? webp : png;
+}
+
+export function encodeSprite(canvas, { exact = false } = {}) {
   // Match the API's 384 KiB limit for an encoded specimen image.
-  const maximumLength = 'data:image/png;base64,'.length + 512 * 1024;
+  const maximumLength = 'data:image/webp;base64,'.length + 512 * 1024;
   let source = canvas;
-  let encoded = source.toDataURL('image/png');
+  let encoded = encodePicture(source, exact);
   while (encoded.length > maximumLength) {
     const scale = Math.min(.9, Math.sqrt(maximumLength / encoded.length) * .96);
     const resized = document.createElement('canvas');
@@ -76,17 +87,17 @@ export function encodeSprite(canvas) {
     context.imageSmoothingQuality = 'high';
     context.drawImage(source, 0, 0, resized.width, resized.height);
     source = resized;
-    encoded = source.toDataURL('image/png');
+    encoded = encodePicture(source, exact);
   }
   return encoded;
 }
 
-export function encodeSpriteImage(image) {
+export function encodeSpriteImage(image, options) {
   const canvas = document.createElement('canvas');
   canvas.width = image.width;
   canvas.height = image.height;
   canvas.getContext('2d').putImageData(image, 0, 0);
-  return encodeSprite(canvas);
+  return encodeSprite(canvas, options);
 }
 
 export function renderPixelPhoto(photo, pixels) {

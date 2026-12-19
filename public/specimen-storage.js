@@ -3,6 +3,8 @@ import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.j
 
 const legacyKey = 'decapoda-atlas.marine-specimen.v1';
 const pngUrl = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+// A specimen's picture as it is saved now: a photograph is WebP where the browser can write that.
+const spriteUrl = /^data:image\/(?:png|webp);base64,[A-Za-z0-9+/=]+$/;
 const photoUrl = /^data:image\/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
 
 export function makeInitialStock() {
@@ -58,10 +60,10 @@ async function readBrowserStock() {
   });
 }
 
-async function api(path, { method = 'GET', data, headers, credentials } = {}) {
+async function api(path, { method = 'GET', data, headers, credentials, cache = 'no-store' } = {}) {
   const response = await fetch('/api/' + path, {
     method,
-    cache: 'no-store',
+    cache,
     credentials,
     headers: data ? { ...headers, 'Content-Type': 'application/json' } : headers,
     body: data ? JSON.stringify(data) : undefined,
@@ -87,7 +89,8 @@ export const saveResearcherProfile = profile => api('aquarium/researcher', { met
 export const changeViewerLink = enabled => api('aquarium/share', { method: enabled ? 'POST' : 'DELETE' });
 export async function readViewer(token) {
   if (!/^[0-9a-f]{32}$/.test(token)) throw new Error('공유 링크를 사용할 수 없어요.');
-  return api('viewer', { headers: { 'X-Aquadex-Viewer': token }, credentials: 'omit' });
+  // The browser keeps the answer and asks whether it still holds, so an unchanged tank is not sent again.
+  return api('viewer', { headers: { 'X-Aquadex-Viewer': token }, credentials: 'omit', cache: 'no-cache' });
 }
 
 export function removeSpecimen(record) {
@@ -156,7 +159,7 @@ function specimenFields(sprite, fields, legacy = false) {
   const name = fields.name.trim();
   const scientific = fields.scientific.trim();
   if (!legacy && !name && !scientific) throw new Error('국명과 학명 중 하나를 입력해 주세요.');
-  if (!pngUrl.test(sprite)) throw new Error('개체 이미지가 아직 준비되지 않았습니다.');
+  if (!spriteUrl.test(sprite)) throw new Error('개체 이미지가 아직 준비되지 않았습니다.');
   return {
     sprite,
     spriteMode,

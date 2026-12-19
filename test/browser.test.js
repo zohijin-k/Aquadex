@@ -449,7 +449,11 @@ test('the model cuts a specimen from a busy backdrop, redraws a dark-backdrop cu
   const quick = await cutout();
   // The shrimp, not the ruler four times its size.
   assert.ok(quick.width < 400 && quick.height < 200, `specimen picked: ${quick.width}x${quick.height}`);
+  // It is not kept as it is now: going on waits for the model's redrawing.
+  const goOn = owner.getByRole('button', { name: '표본 정보 입력' });
+  if (await owner.locator('#converter-status').textContent()) assert.equal(await goOn.isDisabled(), true);
   await owner.waitForFunction(() => !document.querySelector('#converter-status').textContent, null, { timeout: 60_000 });
+  assert.equal(await goOn.isDisabled(), false);
   const redrawn = await cutout();
   assert.notEqual(redrawn.image, quick.image);
   assert.equal(redrawn.corner, 0);
@@ -901,6 +905,45 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await owner.getByRole('button', { name: '로그인', exact: true }).waitFor();
   assert.equal(await owner.locator('#mine-aquarium').isVisible(), false);
   assert.equal(await researcherCard.isVisible(), false);
+});
+
+test('a shared tank that is opened again is confirmed with the server, not sent again', { timeout: 40_000 }, async t => {
+  const { origin, api, login } = await startFixture(t);
+  const alice = await login(accounts.alice);
+  const sprite = 'data:image/png;base64,' + (await readFile(new URL('../public/assets/specimens/sanguineus.png', import.meta.url))).toString('base64');
+  const data = { id: '00000000-0000-4000-8000-000000000001', tank: 'freshwater', headDirection: 'none', displaySize: 100, sprite, photo: sprite,
+    details: { name: '다시 보는 표본', scientific: '', taxonomy: [], traits: [] } };
+  assert.equal((await api('specimens', { cookie: alice, method: 'POST', data })).status, 201);
+  const { viewerToken } = await (await api('aquarium/share', { cookie: alice, method: 'POST' })).json();
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const answers = [];
+  page.on('response', response => { if (response.url().endsWith('/api/viewer')) answers.push(response); });
+  const shown = async () => {
+    await page.locator('#tank-freshwater .creature').waitFor();
+    assert.equal(await page.locator('#tank-freshwater .creature').evaluate(image => image.naturalWidth > 100), true);
+  };
+  await page.goto(origin + '/?tank=freshwater#view=' + viewerToken);
+  await shown();
+  await page.reload();
+  await shown();
+  // The page is given the tank both times; the second time the browser had only asked whether it still held.
+  assert.deepEqual(answers.map(answer => answer.status()), [200, 200]);
+  const asked = await Promise.all(answers.map(answer => answer.request().headerValue('If-None-Match')));
+  assert.deepEqual(asked, [null, await answers[0].headerValue('ETag')]);
+  // The whole tank the first time, pictures and all, and then nothing.
+  const sizes = async answer => (await answer.request().sizes()).responseBodySize;
+  const [first, second] = await Promise.all(answers.map(sizes));
+  assert.ok(first > sprite.length * .5 && second === 0, JSON.stringify([first, second]));
+
+  // Once the owner changes it, it is sent anew.
+  const [{ revision }] = (await (await api('specimens', { cookie: alice })).json()).freshwater;
+  assert.equal((await api('specimens/' + data.id, { cookie: alice, method: 'PUT', data: { ...data, photo: undefined, revision, details: { ...data.details, name: '바뀐 표본' } } })).status, 200);
+  await page.reload();
+  await shown();
+  assert.equal(answers.length, 3);
+  assert.ok(await sizes(answers[2]) > sprite.length * .5);
 });
 
 test('the aquarium skeleton holds the tank space until stock loads or sharing fails', { timeout: 20_000 }, async t => {

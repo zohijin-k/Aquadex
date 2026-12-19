@@ -289,6 +289,72 @@ test('a walker photographed from the front stands on the sand, and the example c
   assert.deepEqual(faults, []);
 });
 
+test('a crayfish seen from above crawls level and head first, and one seen from the side stands on its legs', { timeout: 120_000 }, async t => {
+  const { origin } = await startFixture(t);
+  const { page, faults } = await openPage(t);
+  await page.goto(origin + '/lab.html');
+  const made = await page.evaluate(async () => {
+    const { lean, makeCreature } = await import('./tank3d-creature.js');
+    const draw = (width, height, lines) => {
+      const canvas = document.createElement('canvas');
+      Object.assign(canvas, { width, height });
+      const context = canvas.getContext('2d');
+      context.strokeStyle = '#b5522a';
+      context.lineCap = 'round';
+      for (const [fromX, fromY, toX, toY, wide] of lines) {
+        context.lineWidth = wide;
+        context.beginPath();
+        context.moveTo(fromX, fromY);
+        context.lineTo(toX, toY);
+        context.stroke();
+      }
+      return canvas.toDataURL();
+    };
+    const measure = creature => {
+      const { position, trait, joint } = creature.mesh.geometry.attributes;
+      const core = creature.uniforms.uCore.value;
+      const lift = creature.uniforms.uLift.value;
+      let [claws, clawX, legs, legY, lowestBody, lowest] = [0, 0, 0, 0, Infinity, Infinity];
+      for (let i = 0; i < position.count; i++) {
+        lowest = Math.min(lowest, position.getY(i));
+        if (trait.getX(i) > .3 && trait.getZ(i) > .5) {
+          claws++;
+          clawX += position.getX(i);
+        }
+        if (trait.getX(i) > .3 && joint.getZ(i) > .5) {
+          legs++;
+          legY += position.getY(i) - core.y;
+        }
+        // Where the shader puts the body at its full lean, to either side.
+        if (trait.getX(i) === 0) lowestBody = Math.min(lowestBody, lift - Math.abs(position.getY(i) - core.y) * Math.sin(lean));
+      }
+      return {
+        crawling: creature.crawling, sideOn: creature.sideOn, standing: creature.standing, level: creature.across > creature.up * 1.5,
+        clawX: clawX / claws, legY: legY / legs, lowestBody, onSand: lowest + creature.uniforms.uFoot.value,
+      };
+    };
+    // From above, as it was photographed: head up, a claw to each side of it, four legs to each side, tail down.
+    const above = draw(240, 440, [[120, 110, 120, 400, 52], ...[-1, 1].flatMap(side => [[120 + side * 18, 115, 120 + side * 40, 30, 22],
+      ...[150, 180, 210, 240].map(at => [120 + side * 20, at, 120 + side * 95, at + 14, 8])])]);
+    // From the side, drawn upside down with its head to the right: legs up, a claw out ahead, a feeler far out.
+    const side = draw(460, 260, [[90, 110, 360, 110, 64], [350, 106, 440, 96, 28], [340, 128, 400, 240, 4],
+      ...[240, 270, 300, 330].map(at => [at, 96, at - 10, 26, 10])]);
+    return {
+      above: measure(await makeCreature(above, { swimmer: false, crisp: false })),
+      side: measure(await makeCreature(side, { swimmer: false, crisp: false })),
+    };
+  });
+  // Laid along its length with its claws, and so its head, to the left. However it leans, its tail is on the sand, not under it.
+  assert.deepEqual([made.above.crawling, made.above.standing, made.above.level], [true, false, true], JSON.stringify(made.above));
+  assert.ok(made.above.clawX < -.2, 'head to the left: ' + made.above.clawX);
+  assert.ok(made.above.lowestBody > 0, 'no part of the body under the sand: ' + made.above.lowestBody);
+  // Turned the right way up: legs under the body and on the sand, head to the left.
+  assert.deepEqual([made.side.sideOn, made.side.standing, made.side.crawling], [true, true, false], JSON.stringify(made.side));
+  assert.ok(made.side.legY < -.03 && made.side.clawX < -.2, JSON.stringify(made.side));
+  assert.ok(Math.abs(made.side.onSand) < .02, 'feet on the sand: ' + made.side.onSand);
+  assert.deepEqual(faults, []);
+});
+
 test('the eye goes into the 3D tank and comes back out, and a specimen brought close is looked at instead', { timeout: 240_000 }, async t => {
   const { origin } = await startFixture(t);
   const { page, faults } = await openPage(t);

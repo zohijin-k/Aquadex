@@ -1,6 +1,6 @@
 import { clamp, overlapDepth, placeActor, separation, steerActors } from './aquarium-spacing.js?v=d568d95e11d7';
 import { normalizeDisplaySize, tankScale } from './display-size.js?v=9fdd7c8b0b82';
-import { faceLeft } from './sprite-renderer.js?v=f635385c3410';
+import { faceLeft } from './sprite-renderer.js?v=1ed03efb5bbf';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 
 // Shrimp, and whatever else was given a head to lead with, swim; crabs and the rest walk.
@@ -11,7 +11,7 @@ export function swims(record) {
   const name = details?.name || catalog?.name || '';
   if (/게하목|집게하목|Brachyura|Anomura/i.test(classification) || /게(?:\s|$)/.test(name)) return false;
   return Boolean(record.headDirection && record.headDirection !== 'none' ||
-    /생이하목|Caridea|새우|새뱅이|Palaemon|Neocaridina|Caridina/i.test(
+    /생이|Caridea|새우|새뱅이|징거미|Atyidae|Palaemon|Macrobrachium|Neocaridina|Caridina|Paratya/i.test(
       [classification, name, details?.scientific ?? catalog?.scientific].join(' ')));
 }
 
