@@ -130,54 +130,55 @@ test('a shared tank is sent again only when something in it has changed', async 
   const first = specimen('먼저 온 표본');
   assert.equal((await api('specimens', { cookie: alice, method: 'POST', data: first })).status, 201);
   const { viewerToken } = await (await api('aquarium/share', { cookie: alice, method: 'POST' })).json();
-  const view = known => api('viewer', { headers: { 'X-Aquadex-Viewer': viewerToken, ...(known && { 'If-None-Match': known }) } });
+  const view = async (known, token = viewerToken) => {
+    const response = await api('viewer', { headers: { ...(token && { 'X-Aquadex-Viewer': token }), ...(known && { 'X-Aquadex-Known': known }) } });
+    assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+    return { status: response.status, ...await response.json() };
+  };
   const sent = await view();
-  const tag = sent.headers.get('ETag');
-  assert.match(tag, /^"[0-9a-f]{32}"$/);
-  assert.equal(sent.headers.get('Cache-Control'), 'private, no-cache');
-  assert.equal(sent.headers.get('Vary'), 'X-Aquadex-Viewer');
-  const [record] = (await sent.json()).stock.freshwater;
+  assert.match(sent.tag, /^[0-9a-f]{32}$/);
+  const [record] = sent.stock.freshwater;
 
-  // Nothing has changed: no body, and the same tag, also where a proxy has marked it weak or sent others with it.
-  for (const known of [tag, 'W/' + tag, '"other", ' + tag]) {
-    const kept = await view(known);
-    assert.equal(kept.status, 304, known);
-    assert.equal(kept.headers.get('ETag'), tag);
-    assert.equal(await kept.text(), '');
+  // Nothing has changed: that is all the answer says.
+  assert.deepEqual(await view(sent.tag), { status: 200, unchanged: true });
+  // A tag that is another's, or no tag at all, gets the whole tank.
+  for (const known of ['0123456789abcdef0123456789abcdef', 'not a tag', '"' + sent.tag + '"']) {
+    const whole = await view(known);
+    assert.deepEqual([whole.status, whole.tag, whole.stock.freshwater.length], [200, sent.tag, 1], known);
   }
-  assert.equal((await view('"0123456789abcdef0123456789abcdef"')).status, 200);
   // The tag opens nothing without the link, nor with another's.
-  assert.equal((await api('viewer', { headers: { 'If-None-Match': tag } })).status, 404);
-  assert.equal((await api('viewer', { headers: { 'X-Aquadex-Viewer': 'c'.repeat(32), 'If-None-Match': tag } })).status, 404);
+  assert.equal((await view(sent.tag, null)).status, 404);
+  assert.equal((await view(sent.tag, 'c'.repeat(32))).status, 404);
 
   // A specimen changed, one added, the title or the researcher changed, one removed: each is sent anew.
-  const tags = new Set([tag]);
-  const changedTag = async () => {
-    const next = await view([...tags].join(', '));
-    assert.equal(next.status, 200);
-    const fresh = next.headers.get('ETag');
-    assert.equal(tags.has(fresh), false);
-    tags.add(fresh);
-    assert.equal((await view(fresh)).status, 304);
-    return next.json();
+  const tags = new Set([sent.tag]);
+  let latest = sent.tag;
+  const changed = async () => {
+    const next = await view(latest);
+    assert.equal(next.unchanged, undefined);
+    assert.equal(tags.has(next.tag), false);
+    tags.add(next.tag);
+    latest = next.tag;
+    assert.deepEqual(await view(latest), { status: 200, unchanged: true });
+    return next;
   };
   const path = 'specimens/' + first.id;
   assert.equal((await api(path, { cookie: alice, method: 'PUT', data: { ...first, revision: record.revision, displaySize: 120 } })).status, 200);
-  assert.equal((await changedTag()).stock.freshwater[0].displaySize, 120);
+  assert.equal((await changed()).stock.freshwater[0].displaySize, 120);
   const second = { ...specimen('나중에 온 표본'), tank: 'marine' };
   assert.equal((await api('specimens', { cookie: alice, method: 'POST', data: second })).status, 201);
-  assert.equal((await changedTag()).stock.marine.length, 1);
+  assert.equal((await changed()).stock.marine.length, 1);
   assert.equal((await api('aquarium', { cookie: alice, method: 'PUT', data: { title: '새 이름' } })).status, 200);
-  assert.equal((await changedTag()).title, '새 이름');
+  assert.equal((await changed()).title, '새 이름');
   const profile = { name: '연구자', affiliation: '', website: '', email: '', instagram: '', avatar: '' };
   assert.equal((await api('aquarium/researcher', { cookie: alice, method: 'PUT', data: profile })).status, 200);
-  assert.equal((await changedTag()).researcher.name, '연구자');
+  assert.equal((await changed()).researcher.name, '연구자');
   const [{ revision }] = (await (await api('specimens', { cookie: alice })).json()).marine;
   assert.equal((await api('specimens/' + second.id, { cookie: alice, method: 'DELETE', headers: { 'If-Match': revision } })).status, 200);
-  assert.deepEqual((await changedTag()).stock.marine, []);
+  assert.deepEqual((await changed()).stock.marine, []);
   // With the link closed, what a browser kept is not confirmed any more.
   assert.equal((await api('aquarium/share', { cookie: alice, method: 'DELETE' })).status, 200);
-  assert.equal((await view([...tags].join(', '))).status, 404);
+  assert.equal((await view(latest)).status, 404);
 });
 
 test('a single permitted editor can share photos, and other emails and old sessions cannot edit', async t => {
@@ -238,7 +239,7 @@ test('viewer links allow only live shared galleries and never allow account oper
   assert.equal((await api('viewer')).status, 404);
   const [bobRecord] = (await (await api('specimens', { cookie: bob })).json()).freshwater;
   const response = await api('viewer', shared);
-  assert.equal(response.headers.get('Cache-Control'), 'private, no-cache');
+  assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
   const { stock, researcher } = await response.json();
   assert.deepEqual(researcher, profile);
   assert.equal(stock.freshwater.length, 1);

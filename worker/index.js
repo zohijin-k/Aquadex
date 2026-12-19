@@ -307,25 +307,26 @@ const viewerRows = ' FROM aquarium_settings a LEFT JOIN specimens s ON s.owner =
   'WHERE a.viewer_token = ? ORDER BY s.created_at, s.id';
 
 // The number is for the shape of the answer: one more whenever that changes, so that no browser keeps an old one.
+const viewerTagForm = /^[0-9a-f]{32}$/;
 async function viewerTag(rows) {
   const { title, viewer_photos, researcher_name, researcher_affiliation, researcher_website, researcher_email, researcher_instagram, researcher_avatar } = rows[0];
   const told = JSON.stringify([1, title, viewer_photos, researcher_name, researcher_affiliation, researcher_website, researcher_email,
     researcher_instagram, researcher_avatar, rows.map(row => [row.tank, row.revision])]);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(told));
-  return '"' + Array.from(new Uint8Array(digest).subarray(0, 16), byte => byte.toString(16).padStart(2, '0')).join('') + '"';
+  return Array.from(new Uint8Array(digest).subarray(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-// A visitor's browser keeps the tank and asks each time whether it is still so. The pictures, most of what
-// there is to send, are then neither read nor sent again.
+// A visitor's browser keeps the tank with its tag, and sends the tag when it asks again. If the tank is
+// still so, it is told only that: the pictures, most of what there is to send, are neither read nor sent.
+// The tag comes in a header of the app's own and not as If-None-Match, which the host answers by itself
+// after the whole tank has been read and sent as far as its edge.
 async function readViewer(db, request) {
   const token = readViewerToken(request);
-  const headers = tag => ({ 'Cache-Control': 'private, no-cache', ETag: tag, Vary: 'X-Aquadex-Viewer', 'X-Content-Type-Options': 'nosniff' });
-  const known = (request.headers.get('If-None-Match') ?? '').split(',').map(tag => tag.trim().replace(/^W\//, '')).filter(Boolean);
-  if (known.length) {
+  const known = request.headers.get('X-Aquadex-Known');
+  if (known && viewerTagForm.test(known)) {
     const { results } = await db.prepare('SELECT ' + viewerColumns + viewerRows).bind(token).all();
     if (!results.length) throw new RequestError(404, unavailable);
-    const tag = await viewerTag(results);
-    if (known.includes(tag)) return new Response(null, { status: 304, headers: headers(tag) });
+    if (known === await viewerTag(results)) return json({ unchanged: true });
   }
   const { results } = await db.prepare(
     'SELECT ' + viewerColumns + ', s.sprite, s.metadata, s.gallery_keys, s.detail_key, s.original_key' + viewerRows
@@ -352,7 +353,7 @@ async function readViewer(db, request) {
     name: researcher_name, affiliation: researcher_affiliation, website: researcher_website,
     email: researcher_email, instagram: researcher_instagram, avatar: researcher_avatar,
   };
-  return Response.json({ title, researcher, stock }, { headers: headers(await viewerTag(results)) });
+  return json({ tag: await viewerTag(results), title, researcher, stock });
 }
 
 async function readViewerPhoto(env, token, revision, index) {
