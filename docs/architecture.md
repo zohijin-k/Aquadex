@@ -43,9 +43,9 @@ Supabase PostgreSQL                Supabase Storage 비공개 버킷 specimen-ph
   │ readPhoto(sprite-renderer.js:7)  형식·크기(20 MB) 확인 → createImageBitmap → 긴 변 960 px로 축소
   ▼
 ImageData(최대 960×960)
-  │ findPhotoCutout(..., { darkOnly: true })   검은 단색 배경이면 색으로 바로 분리 (convert.js:279-280)
-  │    └ 성공하면 refineCutout: 모델로 가장자리 다시 계산 (convert.js:191-204)
-  │ 그 밖의 사진은 읽자마자 modelCutout (convert.js:179-187)
+  │ findPhotoCutout(..., { darkOnly: true })   검은 단색 배경이면 색으로 바로 분리 (convert.js:281-282)
+  │    └ 성공하면 refineCutout: 모델로 가장자리 다시 계산 (convert.js:193-206)
+  │ 그 밖의 사진은 읽자마자 modelCutout (convert.js:181-189)
   │    ├ segmentPhoto → Web Worker
   │    │    1024×1024로 리사이즈 → [-0.5, 0.5] 정규화 → IS-Net 추론 → min-max 정규화
   │    │    → 원래 크기로 확대 → refineMatte(matte.js:261) 로 윤곽·가는 부속지 보정
@@ -53,7 +53,7 @@ ImageData(최대 960×960)
   │       가장자리에서 바탕을 채워 지운 뒤, 다리 사이처럼 표본에 둘러싸여 남은 바탕 조각도 지움
   ▼
 confidence(0–255 불투명도) + colours(가장자리 색 보정)
-  │ subjectPixels / renderSprite(sprite-renderer.js:338, 490)  문턱값·영역 복원/지우기 반영, 표본 영역만 남김
+  │ subjectPixels / renderSprite(sprite-renderer.js:349, 490)  문턱값·영역 복원/지우기 반영, 표본 영역만 남김
   │ renderPixelPhoto(96·128·160 px) / pixelateOutline / illustrateCutout
   ▼
 등록: savePhotoSpecimen(specimen-storage.js) → POST /api/specimens
@@ -91,16 +91,16 @@ WebGL 2가 없거나, 그래픽 장치 없이 그려야 하거나, 3D 파일을 
 
 | 테이블 | 키·제약 | 비고 |
 | :--- | :--- | :--- |
-| `specimens` | PK `(owner, id)`, `tank` CHECK(담수·기수·해수), `revision` NOT NULL | `owner`는 text이며 `auth.users`에 대한 외래키가 없습니다. 삭제는 `deleted = 1`로 표시하고 사진 키·메타데이터를 비우는 소프트 삭제(톰스톤)입니다. 같은 id는 다시 쓸 수 없습니다(`worker/index.js:370-374`). |
+| `specimens` | PK `(owner, id)`, `tank` CHECK(담수·기수·해수), `revision` NOT NULL | `owner`는 text이며 `auth.users`에 대한 외래키가 없습니다. 삭제는 `deleted = 1`로 표시하고 사진 키·메타데이터를 비우는 소프트 삭제(톰스톤)입니다. 같은 id는 다시 쓸 수 없습니다(`worker/index.js:397-401`). |
 | `aquarium_settings` | PK `owner`, `viewer_token` UNIQUE, CHECK `viewer_photos → viewer_token IS NOT NULL`, 연구자 필드 길이 CHECK | 공유 링크 조회는 UNIQUE 인덱스를 탑니다. |
 | `aquadex_sessions` | PK `token_hash`, `owner uuid REFERENCES auth.users ON DELETE CASCADE`, 인덱스 `expires_at` | 쿠키의 원문 토큰은 저장하지 않고 SHA-256 해시만 저장합니다. |
-| `storage.buckets` 행 | `specimen-photos`, `public = false`, 4 MiB, PNG·JPEG·WebP만 | 서버 검증(`worker/index.js:7-11`, `73-96`)과 같은 한도입니다. |
+| `storage.buckets` 행 | `specimen-photos`, `public = false`, 4 MiB, PNG·JPEG·WebP만 | 서버 검증(`worker/index.js:7-11`, `77-100`)과 같은 한도입니다. |
 
 접근 제어:
 
 - 세 테이블 모두 RLS를 켜고 정책을 하나도 만들지 않았으며, `anon`·`authenticated`·`service_role`·`PUBLIC`의 권한을 모두 회수했습니다(`20261206000000_aquadex.sql:33-36`, `20261206000100_viewer_photos.sql:9`). 브라우저용 키로는 테이블을 읽을 수 없고, 서버의 DB 연결(테이블 소유자)만 접근합니다.
 - `storage.objects`에 RESTRICTIVE 정책 `aquadex_photos_server_only`를 두어, 누군가 넓은 허용 정책을 추가해도 `anon`·`authenticated`는 이 버킷에 접근할 수 없습니다(`20261206000100_viewer_photos.sql:13-16`).
-- 모든 조회·수정은 세션에서 확인한 `owner`로 범위를 제한합니다(`worker/index.js:162-164`).
+- 모든 조회·수정은 세션에서 확인한 `owner`로 범위를 제한합니다(`worker/index.js:166-168`).
 - 인덱스: 표본 목록 조회 `WHERE owner = ? AND deleted = 0 ORDER BY created_at, id`는 PK의 앞 열(`owner`)을 씁니다. 한 사람이 쓰는 도감 규모에서는 충분하지만, 표본이 수만 건이 되면 `(owner, deleted, created_at)` 인덱스를 검토할 수 있습니다[추정].
 
 로컬 검증 범위:
@@ -120,10 +120,10 @@ WebGL 2가 없거나, 그래픽 장치 없이 그려야 하거나, 3D 파일을 
 
 | 동작 | 순서 | 실패했을 때 |
 | :--- | :--- | :--- |
-| 등록 `create` (`worker/index.js:364`) | 파일 업로드 → 행 INSERT (`ON CONFLICT DO NOTHING`) | 업로드나 INSERT가 실패하면 행을 다시 읽어, 행이 참조하지 않는 파일만 지웁니다. 동시 중복 요청은 PK 충돌로 한 건만 남고, 진 쪽이 올린 파일은 지웁니다. |
-| 수정 `update` (`worker/index.js:421`) | 새 파일 업로드 → `revision`이 같을 때만 UPDATE → 교체된 옛 파일 삭제 | `revision`이 다르면 409를 돌려주고 새 파일을 지웁니다. **이번 작업에서 추가:** UPDATE는 적용됐지만 응답이 유실된 경우, 행을 다시 읽어 이 요청의 새 `revision`이 보이면 성공으로 마무리하고 옛 파일을 지웁니다. |
-| 삭제 `remove` (`worker/index.js:487`) | `revision`이 같을 때만 톰스톤 UPDATE → 파일 삭제 | **이번 작업에서 추가:** UPDATE는 적용됐지만 응답이 유실된 경우, 행이 삭제 상태이면 파일까지 지우고 성공으로 응답합니다. |
-| 파일 정리 `cleanup` (`worker/index.js:351`) | Storage 일괄 삭제 | **이번 작업에서 추가:** 한 번 더 시도하고, 그래도 실패하면 남은 파일 키를 로그에 남깁니다. 요청 자체는 성공으로 둡니다(행은 이미 올바르므로). |
+| 등록 `create` (`worker/index.js:391`) | 파일 업로드 → 행 INSERT (`ON CONFLICT DO NOTHING`) | 업로드나 INSERT가 실패하면 행을 다시 읽어, 행이 참조하지 않는 파일만 지웁니다. 동시 중복 요청은 PK 충돌로 한 건만 남고, 진 쪽이 올린 파일은 지웁니다. |
+| 수정 `update` (`worker/index.js:448`) | 새 파일 업로드 → `revision`이 같을 때만 UPDATE → 교체된 옛 파일 삭제 | `revision`이 다르면 409를 돌려주고 새 파일을 지웁니다. **이번 작업에서 추가:** UPDATE는 적용됐지만 응답이 유실된 경우, 행을 다시 읽어 이 요청의 새 `revision`이 보이면 성공으로 마무리하고 옛 파일을 지웁니다. |
+| 삭제 `remove` (`worker/index.js:514`) | `revision`이 같을 때만 톰스톤 UPDATE → 파일 삭제 | **이번 작업에서 추가:** UPDATE는 적용됐지만 응답이 유실된 경우, 행이 삭제 상태이면 파일까지 지우고 성공으로 응답합니다. |
+| 파일 정리 `cleanup` (`worker/index.js:378`) | Storage 일괄 삭제 | **이번 작업에서 추가:** 한 번 더 시도하고, 그래도 실패하면 남은 파일 키를 로그에 남깁니다. 요청 자체는 성공으로 둡니다(행은 이미 올바르므로). |
 | 브라우저 등록 재시도 (`convert.js`) | 사진마다 표본 id를 한 번만 만들고 재시도 때 같은 id를 보냄 | **이번 작업에서 추가:** 응답을 받지 못한 등록을 다시 눌러도 표본이 두 개 생기지 않습니다. |
 
 이 규칙들은 `test/consistency.test.js`가 PGlite와 가짜 Storage로 각 단계를 끊어 보며 확인합니다. 테스트가 끝날 때마다 "모든 파일이 어떤 행에서 참조되는가, 모든 참조가 실제 파일을 가리키는가"를 셉니다.

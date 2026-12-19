@@ -73,3 +73,23 @@ test('a crab photographed standing is told from one seen from above, and from on
   assert.equal(readStance(crab(), 300, 300).standing, false, 'no legs');
   assert.equal(readStance(() => false, 300, 300).standing, false, 'nothing there');
 });
+
+// A drawn crayfish seen from the side: a long body along x with its claw held out ahead at the left, four
+// legs under it, and one feeler that reaches far up and back.
+const profile = (x, y) => [[70, 150, 240, 150, 44], [75, 152, 18, 160, 20], [80, 138, 52, 70, 3],
+  ...[105, 125, 145, 165].map(at => [at, 160, at + 8, 208, 7])].some(([ax, ay, bx, by, wide]) => {
+  const along = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+  return Math.hypot(x - ax - along * (bx - ax), y - ay - along * (by - ay)) < wide / 2;
+});
+
+test('a crayfish photographed from the side has its legs told from its feeler, whichever way up it is', () => {
+  const side = readPose(profile, 300, 300);
+  // Not from above, since its legs are all on one side; the far reach of the feeler does not make it so.
+  assert.ok(!side.fromAbove && side.balance < .35 && side.long > 3.4, JSON.stringify(side));
+  assert.equal(readStance(profile, 300, 300).standing, false, 'not told by the rule for crabs');
+  // Along x a quarter turn on is down the picture, where its legs are, and its head is toward -x.
+  assert.ok(Math.abs(Math.sin(side.angle)) < .1 && Math.cos(side.angle) > 0, JSON.stringify(side));
+  assert.deepEqual([side.beside, side.headAhead], [1, false], JSON.stringify(side));
+  const upturned = readPose((x, y) => profile(x, 300 - y), 300, 300);
+  assert.deepEqual([upturned.beside, upturned.headAhead, upturned.fromAbove], [-1, false, false], JSON.stringify(upturned));
+});

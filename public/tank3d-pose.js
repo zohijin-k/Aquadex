@@ -116,14 +116,18 @@ export function readPose(solid, width, height) {
   bent /= slices.size * thickest;
 
   // Its limbs are to both sides, and most of them, the feelers with them, by the head.
-  let [over, under, ahead, behind] = [0, 0, 0, 0];
+  let [over, under, ahead, behind, limbs] = [0, 0, 0, 0, 0];
   const middle = (least + most) / 2;
+  // What lies well clear of the body is limb, as in readStance. A feeler reaches far and is next to
+  // nothing; legs are most of it, so the side with more of it is the one the legs are on.
+  const fromBody = depths(depth.map(value => (value > thickest * .5 ? 0 : 1)), w, h, 1e6);
   for (let i = 0; i < inside.length; i++) {
     if (!inside[i]) continue;
     const x = i % w;
     const y = Math.floor(i / w);
     const v = across(x, y);
     const u = along(x, y) - middle;
+    if (fromBody[i] > thickest * .62) limbs += Math.sign(v);
     if (Math.abs(v) < thickest * 1.5 && u > least - middle && u < most - middle) continue;
     if (Math.abs(v) >= thickest * 1.5) {
       if (v > 0) over += 1;
@@ -135,7 +139,9 @@ export function readPose(solid, width, height) {
   const balance = Math.min(over, under) / Math.max(1, over, under);
   const long = (most - least) / thickest;
   const lead = (ahead - behind) / Math.max(1, ahead + behind);
-  return { angle, headAhead: lead > 0, lead, bent, balance, long, fromAbove: bent < .22 && balance > .35 && long > 3 };
+  // `beside` is the side most of its limbs are on: 1 a quarter turn on from `angle`, which is below a body
+  // that lies along the picture, and -1 the other.
+  return { angle, headAhead: lead > 0, lead, bent, balance, beside: limbs >= 0 ? 1 : -1, long, fromAbove: bent < .22 && balance > .35 && long > 3 };
 }
 
 // Steps from each cell to the outline, by the two-pass chamfer rule. `beyond` is how far the edge of the

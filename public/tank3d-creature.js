@@ -3,7 +3,7 @@
 // and feelers, which move. Nothing is fetched beyond the cutout the flat tank already shows.
 import * as THREE from './assets/three-0.187.0/three.min.js';
 import { distances } from './tank3d-distance.js?v=fa99c3743c0e';
-import { readPose, readStance } from './tank3d-pose.js?v=2f87c9ba0e66';
+import { readPose, readStance } from './tank3d-pose.js?v=74a84a545098';
 import { shared, underwater } from './tank3d-water.js?v=6234faf489ef';
 
 const solid = 96;
@@ -369,13 +369,16 @@ const motionHead = /* glsl */`
   uniform float uBend;
   uniform float uFear;
   uniform float uFoot;
+  uniform vec2 uLean;
 `;
 
 // A walker's cutout shows its back, so it is laid down, the back raised and leaned a little toward the
 // front glass, with the legs coming down from it to the sand. A wave of steps runs around the legs.
 // uSpread is 0 where the limbs are folded in against a stout body: lifting claws and knees there would pull
 // the outline up into horns, so its whole front stays as it lies in the picture.
-const lean = .62;
+// uLean is the sine and cosine of that lean, which raises the upper side of the picture. A crab keeps it
+// as it is. A long body that turns as it goes is leaned about its length only, toward wherever the eye is.
+export const lean = .62;
 const walkerGlsl = /* glsl */`
   {
     vSkin = skin;
@@ -390,13 +393,13 @@ const walkerGlsl = /* glsl */`
     float step_ = max(0., cos(phase)) * .05 * uGo * smoothstep(.2, 1., limb);
     float breath = sin(uTime * 1.7 + uSeed) * .004;
     float down = smoothstep(.05, .95, limb);
-    float bodyHeight = uLift + breath + flatPlace.y * ${Math.sin(lean).toFixed(4)};
+    float bodyHeight = uLift + breath + flatPlace.y * uLean.x;
     float arch = sin(limb * 3.14159) * uLift * mix(.2, .75, uSpread);
     float raise = claw * uSpread * (uLift * 1.1 + sin(uTime * .8 + uSeed * 2.) * .02 + uFear * .12);
     float held = mix(smoothstep(-.2, .45, sin(trait.y)), claw, uSpread);
     float height = mix(bodyHeight, .012, down * (1. - held)) + arch + step_ + raise;
     float thick = position.z * (trait.w > 0. ? 1. : .45);
-    transformed = vec3(flatPlace.x, height + thick * ${Math.cos(lean).toFixed(4)}, -flatPlace.y * ${Math.cos(lean).toFixed(4)} + thick * ${Math.sin(lean).toFixed(4)});
+    transformed = vec3(flatPlace.x, height + thick * uLean.y, -flatPlace.y * uLean.y + thick * uLean.x);
   }
 `;
 // On a long body the limbs lie beside it rather than around it, and a wave by direction would run along each
@@ -413,12 +416,12 @@ const jointedGlsl = /* glsl */`
     float s = sin(swing);
     vec2 flatPlace = joint.xy + mat2(c, s, -s, c) * (position.xy - joint.xy) - uCore;
     float breath = sin(uTime * 1.7 + uSeed) * .004;
-    float bodyHeight = uLift + breath + flatPlace.y * ${Math.sin(lean).toFixed(4)};
+    float bodyHeight = uLift + breath + flatPlace.y * uLean.x;
     float down = smoothstep(.05, .95, limb) * (1. - .45 * trait.z);
     float arch = sin(limb * 3.14159) * uLift * .4;
     float height = mix(bodyHeight, .012, down) + arch + max(0., cos(phase)) * .035 * uGo * free + trait.z * limb * uFear * .12;
     float thick = position.z * (trait.w > 0. ? 1. : .45);
-    transformed = vec3(flatPlace.x, height + thick * ${Math.cos(lean).toFixed(4)}, -flatPlace.y * ${Math.cos(lean).toFixed(4)} + thick * ${Math.sin(lean).toFixed(4)});
+    transformed = vec3(flatPlace.x, height + thick * uLean.y, -flatPlace.y * uLean.y + thick * uLean.x);
   }
 `;
 // How far a standing walker's face and its back stand out. Equally round on both sides, the body is a
@@ -430,11 +433,12 @@ const standingRelief = [.38, 1.3];
 // shell, so the far side of the body takes the picture's colours without its features. Each leg swings about its own joint in the
 // plane of the picture and lifts as it comes forward, which is how a crab seen from the front walks. The
 // near and the far face of a leg part a little, so that from the side there are legs behind legs.
-const standingGlsl = /* glsl */`
+// One photographed from the side shows the same on its far side, and has no shell to paint there.
+const standingGlsl = sideOn => /* glsl */`
   {
     vSkin = skin;
     float limb = trait.x;
-    vShell = step(trait.w, 0.) * (1. - smoothstep(.02, .3, limb));
+    ${sideOn ? '' : 'vShell = step(trait.w, 0.) * (1. - smoothstep(.02, .3, limb));'}
     float phase = uBeat + trait.y * 3. + uSeed;
     float free = joint.z * smoothstep(0., .16, limb);
     float swing = (sin(phase) * .16 * uGo + sin(uTime * .9 + uSeed + trait.y * 2.) * .02) * free;
@@ -444,11 +448,11 @@ const standingGlsl = /* glsl */`
     float lift = max(0., cos(phase)) * .03 * uGo * free;
     float body = 1. - smoothstep(.1, .8, limb);
     float rise = (sin(uTime * 1.7 + uSeed) * .004 + abs(sin(uBeat * .5)) * .008 * uGo + uFear * .04) * body;
-    transformed = vec3(flatPlace.x, flatPlace.y + uFoot + lift + rise, position.z + trait.w * smoothstep(.1, .7, limb) * .03);
+    transformed = vec3(flatPlace.x, flatPlace.y + uFoot + lift + rise, position.z + trait.w * smoothstep(.1, .7, limb) * ${sideOn ? '.05' : '.03'});
   }
 `;
-const walkerNormal = `
-  objectNormal = vec3(normal.x, normal.z * ${Math.cos(lean).toFixed(4)} + normal.y * ${Math.sin(lean).toFixed(4)}, normal.z * ${Math.sin(lean).toFixed(4)} - normal.y * ${Math.cos(lean).toFixed(4)});
+const walkerNormal = /* glsl */`
+  objectNormal = vec3(normal.x, normal.z * uLean.y + normal.y * uLean.x, normal.z * uLean.x - normal.y * uLean.y);
 `;
 
 // A swimmer seen from the side keeps the plane of its cutout. A wave runs back along it, its swimming legs
@@ -497,14 +501,10 @@ const aboveGlsl = /* glsl */`
   }
 `;
 
-// A picture taken from above is turned until the body lies level with its head to the left. `headKnown`
-// says that its owner has set which end that is, and that it has been turned to the left already.
-function level(picture, headKnown, crisp) {
+// The picture turned by `turn`, and after that mirrored left to right if `mirrored` says so.
+function turned(picture, turn, mirrored, crisp) {
+  if (!mirrored && Math.abs(Math.sin(turn)) < .03 && Math.cos(turn) > 0) return picture;
   const { pixels, width, height } = picture;
-  const pose = readPose((x, y) => pixels[(y * width + x) * 4 + 3] >= solid, width, height);
-  if (!pose.fromAbove) return { picture, above: false };
-  const turn = -pose.angle + (!headKnown && pose.headAhead ? Math.PI : 0);
-  if (Math.abs(Math.sin(turn)) < .03 && Math.cos(turn) > 0) return { picture, above: true };
   const from = document.createElement('canvas');
   Object.assign(from, { width, height });
   from.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels), width, height), 0, 0);
@@ -514,21 +514,44 @@ function level(picture, headKnown, crisp) {
   const context = to.getContext('2d');
   context.imageSmoothingEnabled = !crisp;
   context.translate(to.width / 2, to.height / 2);
+  if (mirrored) context.scale(-1, 1);
   context.rotate(turn);
   context.drawImage(from, -width / 2, -height / 2);
-  return { picture: readPixels(to), above: true };
+  return readPixels(to);
+}
+
+const poseOf = ({ pixels, width, height }) => readPose((x, y) => pixels[(y * width + x) * 4 + 3] >= solid, width, height);
+
+// A picture taken from above is turned until the body lies level with its head to the left. `headKnown`
+// says that its owner has set which end that is, and that it has been turned to the left already.
+function level(picture, headKnown, crisp, pose = poseOf(picture)) {
+  if (!pose.fromAbove) return { picture, above: false };
+  return { picture: turned(picture, -pose.angle + (!headKnown && pose.headAhead ? Math.PI : 0), false, crisp), above: true };
 }
 
 // A crayfish has a long body, with limbs to both sides of it when its back is seen. A crab has a broad one.
-// Either may have been photographed standing instead, and is then as deep as it is wide.
-function walkerShape({ pixels, width, height }) {
+// Either may have been photographed standing instead, and is then as deep as it is wide. `picture` is the
+// one to build it from, turned where the way it goes asks for that.
+function walkerForm(picture, crisp) {
+  const { pixels, width, height } = picture;
   const filled = (x, y) => pixels[(y * width + x) * 4 + 3] >= solid;
   // Its body lies across the picture, and each leg gets a joint of its own. The picture is of its face,
   // which stands out little; the shell behind the face is the deep part of it.
-  if (readStance(filled, width, height).standing) return { standing: true, shape: { round: .9, axis: 0, relief: standingRelief } };
-  const pose = readPose(filled, width, height);
-  const slender = pose.long > 3.4;
-  return { standing: false, shape: { round: slender ? 1 : .78, axis: slender && pose.fromAbove ? pose.angle : null } };
+  if (readStance(filled, width, height).standing) return { picture, standing: true, shape: { round: .9, axis: 0, relief: standingRelief } };
+  const pose = poseOf(picture);
+  if (pose.long <= 3.4) return { picture, shape: { round: .78, axis: null } };
+  // Seen from above, a long body is laid level with its head to the left, and crawls the way its head points.
+  if (pose.fromAbove) return { picture: level(picture, false, crisp, pose).picture, crawling: true, shape: { round: 1, axis: 0 } };
+  // With its legs all to one side of it, it was seen from the side: it stands on them as it does in its
+  // picture, turned until they are under it and its head is to the left, and walks the way its head points.
+  // Its body is straight and several times as long as it is deep, which a crab's never is, though the thick
+  // arms of one may be counted to its body and make that long.
+  if (pose.balance < .35 && pose.bent < .22 && pose.long > 5) {
+    const over = pose.beside < 0;
+    const headRight = pose.headAhead !== over;
+    return { picture: turned(picture, -pose.angle + (over ? Math.PI : 0), headRight, crisp), standing: true, sideOn: true, shape: { round: .86, axis: 0 } };
+  }
+  return { picture, shape: { round: 1, axis: null } };
 }
 
 // The colour of the shell behind a standing walker's face, which its picture does not show: the picture's
@@ -550,9 +573,13 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
   image.src = source;
   await image.decode();
   const original = readPixels(image);
-  const { picture, above } = swimmer ? level(original, headKnown, crisp) : { picture: original, above: false };
-  const walker = swimmer ? null : walkerShape(picture);
+  const walker = swimmer ? null : walkerForm(original, crisp);
+  const { picture, above } = swimmer ? level(original, headKnown, crisp) : { picture: walker.picture, above: false };
   const standing = Boolean(walker?.standing);
+  const sideOn = Boolean(walker?.sideOn);
+  const crawling = Boolean(walker?.crawling);
+  // Only one that faces the eye has a shell behind its face.
+  const shelled = standing && !sideOn;
   const shape = shapeFromCutout(picture, walker?.shape ?? { round: above ? 1 : .86, fan: true });
   const jointed = Boolean(shape.geometry.attributes.joint);
   const map = cutoutTexture(picture, crisp);
@@ -561,17 +588,18 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
     uLift: { value: Math.max(.05, shape.thick * .86) }, uSpread: { value: Math.min(1, Math.max(0, (shape.reach / shape.thick - .9) / .6)) }, uBend: { value: 0 }, uFear: { value: 0 }, uChosen: { value: 0 }, uThere: { value: 1 },
     // Its lowest part goes a little into the sand, so that it stands on it and not over it.
     uFoot: { value: shape.foot - .004 },
-    ...(standing && { uShell: { value: shellColour(picture) } }),
+    uLean: { value: new THREE.Vector2(Math.sin(lean), Math.cos(lean)) },
+    ...(shelled && { uShell: { value: shellColour(picture) } }),
   };
-  const look = { head: (jointed ? 'attribute vec3 joint;' : '') + (standing ? 'varying float vShell;' : '') + motionHead.replace('uniform float uTime;', ''), vertex: above ? aboveGlsl : swimmer ? swimmerGlsl : standing ? standingGlsl : jointed ? jointedGlsl : walkerGlsl, normal: swimmer || standing ? '' : walkerNormal };
+  const look = { head: (jointed ? 'attribute vec3 joint;' : '') + (shelled ? 'varying float vShell;' : '') + motionHead.replace('uniform float uTime;', ''), vertex: above ? aboveGlsl : swimmer ? swimmerGlsl : standing ? standingGlsl(sideOn) : jointed ? jointedGlsl : walkerGlsl, normal: swimmer || standing ? '' : walkerNormal };
   const material = underwater(new THREE.MeshStandardMaterial({
     map, alphaTest: .42, alphaToCoverage: true, roughness: .4, metalness: 0,
     ...((swimmer || standing) && { side: THREE.DoubleSide }),
   }), {
     ...look, uniforms, nearness: .5,
-    fragmentHead: 'uniform float uChosen; uniform float uThere; varying vec2 vSkin;' + (standing ? 'uniform vec3 uShell; varying float vShell;' : ''),
+    fragmentHead: 'uniform float uChosen; uniform float uThere; varying vec2 vSkin;' + (shelled ? 'uniform vec3 uShell; varying float vShell;' : ''),
     // In the way of the view, it thins out pixel by pixel, which needs no sorting as see-through skin would.
-    albedo: (standing ? 'diffuseColor.rgb = mix(texture2D(map, vSkin).rgb, uShell, vShell);' : 'diffuseColor.rgb = texture2D(map, vSkin).rgb;') + '\nif (uThere < .99 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > uThere) discard;',
+    albedo: (shelled ? 'diffuseColor.rgb = mix(texture2D(map, vSkin).rgb, uShell, vShell);' : 'diffuseColor.rgb = texture2D(map, vSkin).rgb;') + '\nif (uThere < .99 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > uThere) discard;',
     // Photographs are already lit; a little of their own light keeps the colours a specimen is known by.
     // There is less of it underneath, so that light and shade show how round a body is.
     glow: `outgoingLight *= mix(.62, 1.08, smoothstep(-.7, .6, facing.y));
@@ -580,11 +608,11 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
       outgoingLight += uTop * rim * (.12 + uChosen * .4) * smoothstep(-.35, .25, facing.y);`,
   });
   const shadow = new THREE.MeshDepthMaterial({ map, alphaTest: .42, side: THREE.DoubleSide });
-  shadow.customProgramCacheKey = () => 'creature-shadow-' + swimmer + above + jointed + standing;
+  shadow.customProgramCacheKey = () => 'creature-shadow-' + swimmer + above + jointed + standing + sideOn;
   shadow.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms, { uTime: shared.uTime });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\n' + (jointed ? 'attribute vec3 joint;' : '') + (standing ? 'varying float vShell;' : '') + motionHead)
+      .replace('#include <common>', '#include <common>\n' + (jointed ? 'attribute vec3 joint;' : '') + (shelled ? 'varying float vShell;' : '') + motionHead)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + look.vertex);
   };
   const mesh = new THREE.Mesh(shape.geometry, material);
@@ -593,7 +621,7 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   return {
-    mesh, uniforms, above, standing, across: shape.across, up: shape.up, thick: shape.thick,
+    mesh, uniforms, above, standing, sideOn, crawling, across: shape.across, up: shape.up, thick: shape.thick,
     // As wide as it is tall in the picture it came from, by which its size in the tank goes.
     aspect: original.width / original.height,
     dispose() {

@@ -144,6 +144,8 @@ test('a registration whose reply is lost keeps the form, and saving again stores
   const stock = await (await api('specimens', { cookie })).json();
   const names = Object.values(stock).flat().map(item => item.details.name);
   assert.deepEqual(names, ['응답을 잃은 표본'], 'stored once, not once per attempt');
+  // A photograph is kept as WebP, a fraction of the PNG it would be.
+  assert.match(Object.values(stock).flat()[0].sprite, /^data:image\/webp;base64,/);
   assert.equal(new URL(page.url()).searchParams.get('added'), Object.values(stock).flat()[0].id);
   assert.equal(new URL(page.url(), origin).pathname, '/');
 });
