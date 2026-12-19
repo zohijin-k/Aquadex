@@ -51,3 +51,56 @@ test('something that faces the eye turns to it the short way round, wherever the
   assert.ok(close(turned, 2 * Math.PI - 3), String(turned));
   assert.ok(close(turnedToward(-3, 3, .5), -3 - (2 * Math.PI - 6) / 2));
 });
+
+test('a walker goes to stand against a stone and a swimmer in among weed, by the glass sooner than far back', async () => {
+  const { amongLeaves, besideStone, liking, likingWorth, nearHaunt } = await import('../public/tank3d-explore.js');
+  let seed = 7;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const close = (a, b) => Math.abs(a - b) < 1e-9;
+  const stone = { x: 2, z: -4, radius: 1 };
+  let shown = 0;
+  for (let i = 0; i < 400; i++) {
+    const spot = besideStone(stone, .4, random);
+    const away = Math.hypot(spot.x - stone.x, spot.z - stone.z);
+    assert.ok(away > 1.33 && away < 1.47, String(away));
+    assert.equal(liking([stone], spot, .4 * 1.15), 1);
+    shown += Number(spot.z > stone.z);
+  }
+  // More often on the side toward the glass, where it is seen, than behind the stone.
+  assert.ok(shown > 240 && shown < 400, String(shown));
+  const weed = { x: -1, z: -2, radius: .5, height: 1.2 };
+  for (let i = 0; i < 400; i++) {
+    const spot = amongLeaves(weed, random);
+    assert.ok(Math.hypot(spot.x - weed.x, (spot.z - weed.z) / .7) <= .5 * .85 + 1e-9, JSON.stringify(spot));
+    assert.ok(spot.up >= .2 * 1.2 && spot.up <= .7 * 1.2, JSON.stringify(spot));
+    assert.equal(liking([weed], spot), 1);
+  }
+  // The liking is gone a little way off, and over the top of the weed as beside it.
+  assert.ok(close(liking([stone], { x: 2, z: -2.4 }), .5));
+  assert.ok(close(liking([stone], { x: 2, z: -2 }, .4), .5), 'its own body keeps a walker that far off');
+  assert.ok(close(liking([weed], { x: -1, z: -2, up: 1.8 }), .5));
+  assert.equal(liking([stone, weed], { x: 9, z: 3 }), 0);
+  assert.equal(liking([], { x: 0, z: 0 }), 0);
+  // Of what it likes, it goes to what is in the first stretch far sooner than to what lies behind.
+  const haunts = [{ z: -1 }, { z: roamFront }, { z: -8 }];
+  const chosen = [0, 0, 0];
+  for (let i = 0; i < 1000; i++) chosen[haunts.indexOf(nearHaunt(haunts, random))]++;
+  assert.ok(chosen[0] > 400 && chosen[1] > 400 && chosen[2] < 20, String(chosen));
+  assert.equal(nearHaunt([haunts[2]], random), haunts[2]);
+  assert.equal(likingWorth(0), likingWorth(roamFront));
+  assert.ok(likingWorth(roamFar) < likingWorth(roamFront) / 3 && likingWorth(-6) < likingWorth(roamFront));
+});
+
+test('each habitat has a stone and a tuft of weed by the glass where a narrow screen shows them', async () => {
+  const { buildHabitat } = await import('../public/tank3d-scenery.js');
+  // What a tall phone shows of the first stretch: about a body's width and a half to either side.
+  const shown = ({ x, z }) => Math.abs(x) < 1.6 + .5 && z > roamFront && z < 1.6;
+  for (const habitat of ['freshwater', 'brackish', 'marine']) {
+    const { obstacles, stones, weeds } = buildHabitat(habitat);
+    assert.ok(stones.filter(shown).length >= 2, habitat + ' stones');
+    assert.ok(weeds.filter(shown).length >= 2, habitat + ' weeds');
+    // Whatever a walker goes to stand against is something it also goes around.
+    for (const { x, z, radius } of stones) assert.ok(obstacles.some(other => other.x === x && other.z === z && other.radius === radius), habitat);
+    for (const { radius, height } of weeds) assert.ok(radius > 0 && height > 0, habitat);
+  }
+});

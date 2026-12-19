@@ -4,8 +4,8 @@ import * as THREE from './assets/three-0.187.0/three.min.js';
 import { faceLeft } from './sprite-renderer.js?v=4be6cc5c2933';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=6234faf489ef';
-import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=0e1919909c47';
-import { depthCost, keptOut, roamFar, roamFront, roamWidth, towardEye, turnedToward, walked } from './tank3d-explore.js?v=7a5579ab2763';
+import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=a46003333ee1';
+import { amongLeaves, besideStone, depthCost, keptOut, liking, likingWorth, nearHaunt, roamFar, roamFront, roamWidth, towardEye, turnedToward, walked } from './tank3d-explore.js?v=5de2eacfd0b9';
 import { lean, makeCreature } from './tank3d-creature.js?v=71a2a40ede00';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -223,14 +223,28 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     return Math.max(.4, Math.min(roamWidth(z, room.x), room.slope * (home - z) * .95 - radius));
   }
 
+  // How much a specimen likes where it is, or would be at `point`: one that walks likes to be against a
+  // stone, as a crab or a crayfish keeps to, and one that swims in among weed, as a shrimp does.
+  function fondness({ swimmer, radius }, point) {
+    if (swimmer) return liking(current.land.weeds, { x: point.x, z: point.z, up: point.y - groundHeight(point.x, point.z) });
+    return liking(current.land.stones, point, radius * 1.15);
+  }
+
   function nextGoal(creature) {
     const { place, goal, swimmer } = creature;
     let best = -Infinity;
     const candidate = new THREE.Vector3();
+    // Half the places it thinks of going to are by what it likes, of those that it can get to.
+    const haunts = (swimmer ? current.land.weeds : current.land.stones).filter(({ x, z, radius }) =>
+      z > room.far && z < room.near + radius && Math.abs(x) - radius * .5 < sideways(clamp(z, room.far, room.near), creature));
     for (let attempt = 0; attempt < 7; attempt++) {
+      const haunt = haunts.length && Math.random() < .5 ? nearHaunt(haunts) : null;
       if (swimmer) {
         const side = Math.random() < .68 ? creature.facing : -creature.facing;
-        candidate.set(place.x + side * between(1.2, 4.5), between(.75, Math.random() < .3 ? 4 : 2.7), place.z + between(-2.4, 2.4));
+        if (haunt) {
+          const { x, z, up } = amongLeaves(haunt);
+          candidate.set(x, groundHeight(x, z) + up, z);
+        } else candidate.set(place.x + side * between(1.2, 4.5), between(.75, Math.random() < .3 ? 4 : 2.7), place.z + between(-2.4, 2.4));
         candidate.z = clamp(candidate.z, room.far, room.near);
         candidate.x = clamp(candidate.x, -sideways(candidate.z, creature), sideways(candidate.z, creature));
         candidate.y = Math.max(candidate.y, groundHeight(candidate.x, candidate.z) + creature.tall + .15);
@@ -240,15 +254,20 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
         }
       } else {
         // One seen from the side goes along the glass more than toward it, as it would be seen end on.
-        if (creature.sideOn) candidate.set(place.x + (Math.random() < .68 ? creature.facing : -creature.facing) * between(1, 3.2), 0, place.z + between(-.9, .9));
+        if (haunt) {
+          const { x, z } = besideStone(haunt, creature.radius);
+          candidate.set(x, 0, z);
+        } else if (creature.sideOn) candidate.set(place.x + (Math.random() < .68 ? creature.facing : -creature.facing) * between(1, 3.2), 0, place.z + between(-.9, .9));
         else candidate.set(place.x + between(-2.4, 2.4), 0, place.z + between(-2, 2));
         freeSpot(creature, candidate);
+        // Kept in view, the place may have ended up inside the stone it was to be beside.
+        if (haunt && current.land.obstacles.some(({ x, z, radius }) => Math.hypot(candidate.x - x, candidate.z - z) < radius + creature.radius * .6)) continue;
       }
       let space = 4;
       for (const other of creatures) {
         if (other !== creature && other.swimmer === swimmer) space = Math.min(space, candidate.distanceTo(other.goal), candidate.distanceTo(other.place));
       }
-      const score = space + Math.min(1.5, candidate.distanceTo(place)) + Math.random() * .7 - depthCost(candidate.z);
+      const score = space + Math.min(1.5, candidate.distanceTo(place)) + Math.random() * .7 - depthCost(candidate.z) + fondness(creature, candidate) * likingWorth(candidate.z);
       if (score > best) {
         best = score;
         goal.copy(candidate);
@@ -271,7 +290,8 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       creature.rest -= delta;
       if (creature.rest <= 0) nextGoal(creature);
     } else if (place.distanceTo(wish.copy(goal).setY(swimmer ? goal.y : place.y)) < .18 || (creature.patience -= delta) < 0) {
-      creature.rest = swimmer ? between(.4, 2.2) : between(1.4, 4.5);
+      // It stays longer where it likes to be.
+      creature.rest = (swimmer ? between(.4, 2.2) : between(1.4, 4.5)) * (1 + fondness(creature, place) * .8);
     }
 
     const going = creature.food ? !creature.eating : creature.rest <= 0 || creature.fear > 0;
