@@ -49,13 +49,13 @@ async function signIn(page) {
 }
 
 try {
-  // 수조 3장씩 낮과 밤, 확대한 개체와 사진 팝업: the example viewer, no account.
+  // 수조 3장씩 새벽·낮·해 질 녘·밤, 확대한 개체와 사진 팝업: the example viewer, no account.
   for (const tank of ['freshwater', 'brackish', 'marine']) {
     const page = await browser.newPage({ viewport: { width: 974, height: 712 } });
-    await openTank(page, tank);
-    await page.screenshot({ path: `${out}/${tank}.jpg`, quality: 90 });
-    await openTank(page, tank, 'night');
-    await page.screenshot({ path: `${out}/${tank}-night.jpg`, quality: 90 });
+    for (const time of ['day', 'dusk', 'night', 'dawn']) {
+      await openTank(page, tank, time);
+      await page.screenshot({ path: `${out}/${tank}${time === 'day' ? '' : '-' + time}.jpg`, quality: 90 });
+    }
     await page.close();
   }
   {

@@ -115,7 +115,7 @@ DATABASE_URL=… node tools/sprites-to-webp.mjs    # 저장된 PNG 누끼 중 We
 | 생물의 모양·움직임 | [`public/tank3d-creature.js`](../public/tank3d-creature.js) |
 | 위/옆 사진, 머리 판단 | [`public/tank3d-pose.js`](../public/tank3d-pose.js) |
 | 바위·수초·산호 | [`public/tank3d-scenery.js`](../public/tank3d-scenery.js) |
-| 낮과 밤, 야행성·주행성 | [`public/tank3d-night.js`](../public/tank3d-night.js) |
+| 새벽·낮·해 질 녘·밤, 야행성·주행성 | [`public/tank3d-night.js`](../public/tank3d-night.js) |
 | 물색·빛·기포 | [`public/tank3d-water.js`](../public/tank3d-water.js) |
 | 카메라·클릭·먹이 | [`public/tank3d.js`](../public/tank3d.js) |
 | 배경 제거 후 윤곽 보정 | [`public/matte.js`](../public/matte.js) |

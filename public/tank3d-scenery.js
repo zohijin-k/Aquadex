@@ -1,7 +1,7 @@
 // The ground and what grows and lies on it, for each of the three habitats. Every shape is worked
 // out here from numbers, so there is no model file to load and none whose rights are in question.
 import * as THREE from './assets/three-0.187.0/three.min.js';
-import { seeded, underwater } from './tank3d-water.js?v=9716a0c80434';
+import { seeded, underwater } from './tank3d-water.js?v=311354a254f5';
 
 // --- noise in the round --------------------------------------------------------------------------
 function hash(x, y, z) {

@@ -5,7 +5,7 @@ import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=966098268f97';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { tankNames } from './specimen-catalog.js?v=8fa279daabf8';
-import { nightAt } from './tank3d-night.js?v=24c5e227baeb';
+import { lightAt, moments } from './tank3d-night.js?v=c60cfe5a00d1';
 import { mountSpecimenPhotos } from './viewer-photos.js?v=9b93ffd9dbc7';
 
 const aquarium = document.querySelector('.aquarium');
@@ -176,33 +176,42 @@ feedButton.addEventListener('click', async () => {
   feedButton.title = '먹이 주기';
 });
 
-// The 3D tank is dark when it is night where its watcher is. The button turns it to the other for as long
-// as this tab stays open, or until it is turned back to what the clock says. An address with ?time=day or
-// ?time=night keeps it so whatever the clock says.
-const times = ['day', 'night'];
-const timeKey = 'aquadex-tank-time';
-let chosenTime = times.find(time => time === initialParams.get('time'));
-try {
-  chosenTime ??= times.find(time => time === sessionStorage.getItem(timeKey));
-} catch { /* Storage may be turned off. */ }
-const nightNow = () => (chosenTime ? Number(chosenTime === 'night') : nightAt(new Date()));
+// The 3D tank has the light of the time of day where its watcher is. The button turns day to night and back
+// for this visit only: whoever opens the page, or comes back to it after a while, finds it as the clock says.
+// An address with ?time=day, dusk, night or dawn keeps it so whatever the clock says.
+const askedTime = Object.keys(moments).find(time => time === initialParams.get('time'));
+const visitGap = 10 * 60_000;
+let chosenTime = askedTime;
+let leftAt = 0;
+const timeNow = () => moments[chosenTime] ?? lightAt(new Date());
 
 function showTime() {
-  const night = nightNow();
+  const time = timeNow();
+  const { night } = time;
   nightButton.dataset.shown = night > .5 ? 'night' : 'day';
   nightButton.title = night > .5 ? '낮으로 바꾸기' : '밤으로 바꾸기';
   nightButton.setAttribute('aria-label', nightButton.title);
-  deep?.setNight(night);
+  deep?.setTime(time);
 }
 
 nightButton.addEventListener('click', () => {
   const next = nightButton.dataset.shown === 'night' ? 'day' : 'night';
-  const byClock = nightAt(new Date()) > .5 ? 'night' : 'day';
+  const byClock = lightAt(new Date()).night > .5 ? 'night' : 'day';
   chosenTime = next === byClock ? undefined : next;
-  try {
-    if (chosenTime) sessionStorage.setItem(timeKey, chosenTime);
-    else sessionStorage.removeItem(timeKey);
-  } catch { /* As above. */ }
+  showTime();
+});
+// The browser may also bring the page back as it was left, with no loading of it.
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  chosenTime = askedTime;
+  showTime();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    leftAt = Date.now();
+    return;
+  }
+  if (Date.now() - leftAt >= visitGap) chosenTime = askedTime;
   showTime();
 });
 showTime();
@@ -218,12 +227,12 @@ function applyLook() {
 
 async function mountDeep() {
   if (!deep) {
-    const { mountDeepTank } = await import('./tank3d.js?v=1c840130ea8e');
+    const { mountDeepTank } = await import('./tank3d.js?v=d09cd940ba84');
     if (look !== 'deep') return;
     deep ??= mountDeepTank(tankView, {
       names: tankNames,
       modest: drawsInSoftware(),
-      night: nightNow(),
+      time: timeNow(),
       specimenName,
       specimenScientific,
       swims,

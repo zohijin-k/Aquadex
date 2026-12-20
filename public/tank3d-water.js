@@ -7,18 +7,25 @@ export const surfaceHeight = 6;
 
 // Each habitat has its own water: clear and green-blue inland, clouded where river meets sea, blue offshore.
 // `night` is the same water by moonlight, which keeps the hue it has by day. `moon` is what that light leaves
-// of the red, green and blue of the scenery.
+// of the red, green and blue of the scenery. `dawn` and `dusk` are the water under a low sun, which colours
+// what is overhead far more than the depths, and `cast` is what that light does to the scenery.
 const waters = {
   freshwater: { top: '#9fe3dc', horizon: '#2f9aa0', deep: '#0d4a55', sun: '#fff4d6', fog: .062, caustics: .62, rays: .5,
-    night: { top: '#2f949c', horizon: '#0f5460', deep: '#062c38', sun: '#a4e2ea', fog: .058, caustics: .34, rays: .2, moon: [.46, .87, 1.2] } },
+    night: { top: '#2f949c', horizon: '#0f5460', deep: '#062c38', sun: '#a4e2ea', fog: .058, caustics: .34, rays: .2, moon: [.46, .87, 1.2] },
+    dawn: { top: '#f3cfc0', horizon: '#58a0a2', deep: '#124a57', sun: '#ffe6d2', fog: .07, caustics: .4, rays: .62, cast: [.9, .9, .93] },
+    dusk: { top: '#f8ad72', horizon: '#478783', deep: '#0c3a47', sun: '#ffcb98', fog: .062, caustics: .46, rays: .72, cast: [.95, .84, .78] } },
   brackish: { top: '#c6dcae', horizon: '#6b9c86', deep: '#2b5148', sun: '#ffeec2', fog: .082, caustics: .42, rays: .42,
-    night: { top: '#55877c', horizon: '#234f49', deep: '#0c2a29', sun: '#b9d6cf', fog: .074, caustics: .28, rays: .18, moon: [.6, .86, 1.02] } },
+    night: { top: '#55877c', horizon: '#234f49', deep: '#0c2a29', sun: '#b9d6cf', fog: .074, caustics: .28, rays: .18, moon: [.6, .86, 1.02] },
+    dawn: { top: '#efd8bd', horizon: '#8aa695', deep: '#2f534c', sun: '#ffe8cc', fog: .092, caustics: .3, rays: .52, cast: [.92, .91, .91] },
+    dusk: { top: '#f0b46e', horizon: '#7d9074', deep: '#2a473e', sun: '#ffcf94', fog: .082, caustics: .34, rays: .58, cast: [.96, .87, .77] } },
   marine: { top: '#86d4f5', horizon: '#1f7fb8', deep: '#083a66', sun: '#f3fbff', fog: .055, caustics: .7, rays: .55,
-    night: { top: '#2c66b4', horizon: '#10357a', deep: '#071a48', sun: '#9dc0ff', fog: .053, caustics: .36, rays: .2, moon: [.5, .8, 1.3] } },
+    night: { top: '#2c66b4', horizon: '#10357a', deep: '#071a48', sun: '#9dc0ff', fog: .053, caustics: .36, rays: .2, moon: [.5, .8, 1.3] },
+    dawn: { top: '#eccbdc', horizon: '#5a8bbd', deep: '#0f3a69', sun: '#ffe2dc', fog: .062, caustics: .44, rays: .64, cast: [.88, .86, .97] },
+    dusk: { top: '#f8a887', horizon: '#4f72a6', deep: '#0f2f5e', sun: '#ffc6a2', fog: .056, caustics: .48, rays: .72, cast: [.92, .8, .84] } },
 };
 const colours = ['top', 'horizon', 'deep', 'sun'];
 for (const water of Object.values(waters)) {
-  for (const time of [water, water.night]) for (const name of colours) time[name] = new THREE.Color(time[name]);
+  for (const time of [water, water.night, water.dawn, water.dusk]) for (const name of colours) time[name] = new THREE.Color(time[name]);
 }
 
 // --- tileable noise ------------------------------------------------------------------------------
@@ -104,23 +111,27 @@ export const shared = {
   uRays: { value: .5 },
   uNight: { value: 0 },
   uMoon: { value: new THREE.Vector3(1, 1, 1) },
+  uCast: { value: new THREE.Vector3(1, 1, 1) },
   uSun: { value: sunDirection },
 };
 
-// `night` is how much of a night it is, from 0 to 1.
-export function pourWater(habitat, night = 0) {
+// `light` is the time of day, as `lightAt` gives it.
+export function pourWater(habitat, { night, dawn, dusk }) {
   shared.uWaterMap.value ??= waterTexture();
   const water = waters[habitat];
-  const mixed = name => water[name] + (water.night[name] - water[name]) * night;
-  shared.uTop.value.lerpColors(water.top, water.night.top, night);
-  shared.uHorizon.value.lerpColors(water.horizon, water.night.horizon, night);
-  shared.uDeep.value.lerpColors(water.deep, water.night.deep, night);
-  shared.uSunColour.value.lerpColors(water.sun, water.night.sun, night);
+  const toward = (from, to, share) => from + (to - from) * share;
+  const mixed = name => toward(toward(toward(water[name], water.night[name], night), water.dawn[name], dawn), water.dusk[name], dusk);
+  const colour = (into, name) => into.value.lerpColors(water[name], water.night[name], night).lerp(water.dawn[name], dawn).lerp(water.dusk[name], dusk);
+  colour(shared.uTop, 'top');
+  colour(shared.uHorizon, 'horizon');
+  colour(shared.uDeep, 'deep');
+  colour(shared.uSunColour, 'sun');
   shared.uFog.value = mixed('fog');
   shared.uCaustics.value = mixed('caustics');
   shared.uRays.value = mixed('rays');
   shared.uNight.value = night;
   shared.uMoon.value.fromArray(water.night.moon);
+  shared.uCast.value.fromArray(water.dawn.cast.map((value, i) => toward(toward(1, value, dawn), water.dusk.cast[i], dusk)));
 }
 
 const waterGlsl = /* glsl */`
@@ -135,6 +146,7 @@ const waterGlsl = /* glsl */`
   uniform float uRays;
   uniform float uNight;
   uniform vec3 uMoon;
+  uniform vec3 uCast;
   uniform vec3 uSun;
   vec3 waterColour(vec3 direction) {
     vec3 colour = mix(uHorizon, uTop, smoothstep(.02, .8, direction.y));
@@ -205,7 +217,7 @@ export function underwater(material, { head = '', normal = '', vertex = '', frag
           // The moon lights a pool in the middle of the tank that fades into the dark around it.
           // What is seen clearer than its surroundings, as a specimen is, keeps its own colours.
           float pool = 1. - smoothstep(2.5, 11., length((vPlace.xz - vec2(0., -1.)) * vec2(.85, 1.)));
-          outgoingLight *= mix(vec3(1.), uMoon * (.45 + .57 * pool), uNight);
+          outgoingLight *= mix(vec3(1.), uMoon * (.45 + .57 * pool), uNight) * uCast;
         }`}
         #include <opaque_fragment>`)
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = throughWater(gl_FragColor.rgb, mix(cameraPosition, vPlace, ' + nearness.toFixed(2) + '));\n#include <tonemapping_fragment>');
