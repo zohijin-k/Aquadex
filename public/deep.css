@@ -9,8 +9,11 @@
 /* The same lines throughout, in the colour of what they stand on. */
 :is(.tank-deep, .deep-page) :is(.pixel-icon, .fullscreen-icon, .home-icon, .triangle.left, .preview-rotation-icon) { width: 23px; height: 23px; background: currentColor; clip-path: none; mask: var(--deep-icon) center / contain no-repeat; -webkit-mask: var(--deep-icon) center / contain no-repeat; image-rendering: auto; }
 :is(.tank-deep, .deep-page) .icon-feed { --deep-icon: url("assets/deep-feed.svg?v=86e78afc75f2"); }
-.tank-deep .icon-night { --deep-icon: url("assets/deep-moon.svg?v=0ec95b8baec1"); }
-.tank-deep #tank-night[data-shown="night"] .icon-night { --deep-icon: url("assets/deep-sun.svg?v=a4e6e57196c9"); }
+.tank-deep .icon-time { --deep-icon: url("assets/deep-sun.svg?v=a4e6e57196c9"); }
+.tank-deep [data-shown="dawn"] .icon-time { --deep-icon: url("assets/deep-dawn.svg?v=d9bb2d1d854e"); }
+.tank-deep [data-shown="dusk"] .icon-time { --deep-icon: url("assets/deep-dusk.svg?v=e6b2874beaf5"); }
+.tank-deep [data-shown="night"] .icon-time { --deep-icon: url("assets/deep-moon.svg?v=0ec95b8baec1"); }
+.tank-deep .icon-now { --deep-icon: url("assets/deep-now.svg?v=7e2dc9598b4d"); }
 :is(.tank-deep, .deep-page) .icon-book { --deep-icon: url("assets/deep-book.svg?v=880918e04ccf"); }
 :is(.tank-deep, .deep-page) .icon-add { --deep-icon: url("assets/deep-add.svg?v=45c91fba060f"); }
 :is(.tank-deep, .deep-page) .icon-settings { --deep-icon: url("assets/deep-settings.svg?v=473b4620463f"); }

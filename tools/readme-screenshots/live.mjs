@@ -1,5 +1,5 @@
 // Films the public, read-only tank in production for the top of the README: the tank, one specimen brought
-// close, its photo, feeding, and nightfall. It only looks: nothing is signed in to or changed.
+// close, its photo, feeding, and the day drawn on into night. It only looks: nothing is signed in to or changed.
 //
 //   node tools/readme-screenshots/live.mjs [outfile]     # default: docs/screenshots/live-motion.webp
 import { fileURLToPath } from 'node:url';
@@ -29,8 +29,18 @@ try {
   await film(1.2);
   await page.locator('#tank-feed').click();
   await film(5);
-  await page.locator('#tank-night').click();
-  await film(4.5);
+  // From noon through dusk to night, by the thumb of the slider.
+  await page.locator('#tank-time-open').click();
+  const { x, y, width, height } = await page.locator('#tank-time-range').boundingBox();
+  const at = hour => [x + 9 + (width - 18) * hour / 24, y + height / 2];
+  await page.mouse.move(...at(12));
+  await page.mouse.down();
+  for (let hour = 12; hour <= 21.5; hour += .5) {
+    await page.mouse.move(...at(hour));
+    await film(.2);
+  }
+  await page.mouse.up();
+  await film(2);
   await save(out);
 } finally {
   await browser.close();

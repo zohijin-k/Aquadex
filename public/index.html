@@ -18,13 +18,13 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css?v=21664bac51d8">
   <link rel="stylesheet" href="viewer.css?v=03ece2064ea2">
-  <link rel="stylesheet" href="deep.css?v=584938b13633">
-  <link rel="stylesheet" href="tank3d.css?v=cea8d9cfc7da">
+  <link rel="stylesheet" href="deep.css?v=d39d91552fba">
+  <link rel="stylesheet" href="tank3d.css?v=6d8cc8b799b2">
   <script>
     // Without full screen, as on iPhone, the tank has one button fewer; the loading outline matches it from the start.
     if (!(document.fullscreenEnabled && Element.prototype.requestFullscreen)) document.documentElement.classList.add('no-fullscreen');
   </script>
-  <script type="module" src="aquarium.js?v=672a1e6da3a2"></script>
+  <script type="module" src="aquarium.js?v=37eca75da0c6"></script>
 </head>
 <body class="tank-page online-layout tank-deep">
   <main class="aquarium" aria-label="아쿠아덱스 (Aquadex)">
@@ -35,7 +35,7 @@
         <span class="tank-loading-name"></span>
         <div class="tank-actions">
           <span class="pixel-icon-button"></span>
-          <span class="pixel-icon-button tank-loading-night"></span>
+          <span class="pixel-icon-button tank-loading-time"></span>
           <span class="pixel-icon-button"></span>
           <span class="pixel-icon-button"></span>
           <span class="pixel-icon-button"></span>
@@ -55,9 +55,14 @@
         <button type="button" id="tank-feed" class="pixel-outline pixel-icon-button" aria-label="먹이 주기" title="먹이 주기" aria-pressed="false">
           <span class="pixel-icon icon-feed" aria-hidden="true"></span>
         </button>
-        <button type="button" id="tank-night" class="pixel-outline pixel-icon-button" aria-label="밤으로 바꾸기" title="밤으로 바꾸기">
-          <span class="pixel-icon icon-night" aria-hidden="true"></span>
+        <button type="button" id="tank-time-open" class="pixel-outline pixel-icon-button" aria-label="시각 바꾸기" title="시각 바꾸기" aria-expanded="false" aria-controls="tank-time">
+          <span class="pixel-icon icon-time" aria-hidden="true"></span>
         </button>
+        <div id="tank-time" class="tank-time" role="group" aria-label="수조의 시각" hidden>
+          <span id="tank-time-text" class="tank-time-text" aria-hidden="true"></span>
+          <input type="range" id="tank-time-range" min="0" max="1440" step="10" aria-label="시각">
+          <button type="button" id="tank-time-now" aria-label="지금 시각으로" title="지금 시각으로"><span class="pixel-icon icon-now" aria-hidden="true"></span></button>
+        </div>
         <details class="site-menu tank-menu" id="tank-menu" hidden>
           <summary class="pixel-outline pixel-icon-button" aria-label="수조 메뉴"><span class="hamburger-icon" aria-hidden="true"></span></summary>
           <div class="site-menu-panel">

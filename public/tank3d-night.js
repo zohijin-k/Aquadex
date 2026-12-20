@@ -12,16 +12,25 @@ const nightBy = hour => 1 - smooth(5.5, 7, hour) * (1 - smooth(18, 19.5, hour));
 
 // The light at an hour of the day: how much of a night it is, and how much of the glow of a low sun there is,
 // in the morning from five to half past eight and in the evening from half past four to eight.
-const lightBy = hour => ({
+export const lightBy = hour => ({
   night: nightBy(hour),
   dawn: smooth(5, 6.5, hour) * (1 - smooth(6.5, 8.5, hour)),
   dusk: smooth(16.5, 18.5, hour) * (1 - smooth(18.5, 20, hour)),
 });
 
-export const lightAt = date => lightBy(date.getHours() + date.getMinutes() / 60);
+export const hourAt = date => date.getHours() + date.getMinutes() / 60;
+export const lightAt = date => lightBy(hourAt(date));
 
-// The same four times of day whatever the clock says, each when it is most itself.
-export const moments = { day: lightBy(12), dusk: lightBy(18.5), night: lightBy(0), dawn: lightBy(6.5) };
+// Four times of day, each at the hour when it is most itself, and the light of each.
+export const hours = { day: 12, dusk: 18.5, night: 0, dawn: 6.5 };
+export const moments = Object.fromEntries(Object.entries(hours).map(([name, hour]) => [name, lightBy(hour)]));
+
+// Which of the four an hour belongs to.
+export function momentOf(hour) {
+  const { night, dawn, dusk } = lightBy(hour);
+  if (night > .5) return 'night';
+  return dawn > .2 ? 'dawn' : dusk > .2 ? 'dusk' : 'day';
+}
 
 // How awake a specimen is, from -1 at rest to 1. Its owner has set when it is active: 'night' or 'day'.
 // One that nothing was set for is at 0 throughout, and lives as it would with no night at all.

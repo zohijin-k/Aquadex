@@ -5,7 +5,7 @@ import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=966098268f97';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { tankNames } from './specimen-catalog.js?v=8fa279daabf8';
-import { lightAt, moments } from './tank3d-night.js?v=c60cfe5a00d1';
+import { hourAt, hours, lightBy, momentOf } from './tank3d-night.js?v=d30a62313039';
 import { mountSpecimenPhotos } from './viewer-photos.js?v=9b93ffd9dbc7';
 
 const aquarium = document.querySelector('.aquarium');
@@ -18,7 +18,11 @@ const controls = document.getElementById('tank-controls');
 const fullscreenButton = document.getElementById('tank-fullscreen');
 const pageFillButton = document.getElementById('tank-page-fill');
 const feedButton = document.getElementById('tank-feed');
-const nightButton = document.getElementById('tank-night');
+const timeOpen = document.getElementById('tank-time-open');
+const timeBar = document.getElementById('tank-time');
+const timeText = document.getElementById('tank-time-text');
+const timeRange = document.getElementById('tank-time-range');
+const timeNow = document.getElementById('tank-time-now');
 // Where the screen itself cannot be taken over, as on an iPhone, filling the page is the only way to enlarge.
 fullscreenButton.hidden = !(document.fullscreenEnabled && tankView.requestFullscreen);
 const fullscreenExit = document.getElementById('tank-fullscreen-exit');
@@ -176,34 +180,51 @@ feedButton.addEventListener('click', async () => {
   feedButton.title = '먹이 주기';
 });
 
-// The 3D tank has the light of the time of day where its watcher is. The button turns day to night and back
-// for this visit only: whoever opens the page, or comes back to it after a while, finds it as the clock says.
-// An address with ?time=day, dusk, night or dawn keeps it so whatever the clock says.
-const askedTime = Object.keys(moments).find(time => time === initialParams.get('time'));
+// The 3D tank has the light of the time of day where its watcher is. Along the slider it can be any other, for
+// this visit only: whoever opens the page, or comes back to it after a while, finds it as the clock says.
+// An address with ?time=day, dusk, night or dawn starts it there whatever the clock says.
+const askedHour = Object.hasOwn(hours, initialParams.get('time') ?? '') ? hours[initialParams.get('time')] : undefined;
+const momentNames = { dawn: '새벽', day: '낮', dusk: '해 질 녘', night: '밤' };
 const visitGap = 10 * 60_000;
-let chosenTime = askedTime;
+let chosenHour = askedHour;
 let leftAt = 0;
-const timeNow = () => moments[chosenTime] ?? lightAt(new Date());
+const hourNow = () => chosenHour ?? hourAt(new Date());
 
-function showTime() {
-  const time = timeNow();
-  const { night } = time;
-  nightButton.dataset.shown = night > .5 ? 'night' : 'day';
-  nightButton.title = night > .5 ? '낮으로 바꾸기' : '밤으로 바꾸기';
-  nightButton.setAttribute('aria-label', nightButton.title);
-  deep?.setTime(time);
+function showTime(byHand = false) {
+  const hour = hourNow();
+  const minutes = Math.round(hour * 60);
+  const [h, m] = [Math.floor(minutes / 60), minutes % 60];
+  timeOpen.dataset.shown = momentOf(hour);
+  timeText.textContent = h + ':' + String(m).padStart(2, '0');
+  if (!byHand) timeRange.value = minutes;
+  timeRange.setAttribute('aria-valuetext', `${h}시${m ? ` ${m}분` : ''}, ${momentNames[momentOf(hour)]}`);
+  timeNow.setAttribute('aria-disabled', String(chosenHour === undefined));
+  deep?.setTime(lightBy(hour), byHand);
 }
 
-nightButton.addEventListener('click', () => {
-  const next = nightButton.dataset.shown === 'night' ? 'day' : 'night';
-  const byClock = lightAt(new Date()).night > .5 ? 'night' : 'day';
-  chosenTime = next === byClock ? undefined : next;
+function openTime(open) {
+  timeBar.hidden = !open;
+  timeOpen.setAttribute('aria-expanded', String(open));
+}
+
+timeOpen.addEventListener('click', () => openTime(timeBar.hidden));
+// A press anywhere else puts the slider away, and leaves the tank at the time it was moved to.
+document.addEventListener('pointerdown', event => {
+  if (!timeBar.hidden && !timeBar.contains(event.target) && !timeOpen.contains(event.target)) openTime(false);
+});
+
+timeRange.addEventListener('input', () => {
+  chosenHour = timeRange.valueAsNumber / 60;
+  showTime(true);
+});
+timeNow.addEventListener('click', () => {
+  chosenHour = undefined;
   showTime();
 });
 // The browser may also bring the page back as it was left, with no loading of it.
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
-  chosenTime = askedTime;
+  chosenHour = askedHour;
   showTime();
 });
 document.addEventListener('visibilitychange', () => {
@@ -211,11 +232,12 @@ document.addEventListener('visibilitychange', () => {
     leftAt = Date.now();
     return;
   }
-  if (Date.now() - leftAt >= visitGap) chosenTime = askedTime;
+  if (Date.now() - leftAt >= visitGap) chosenHour = askedHour;
   showTime();
 });
 showTime();
-setInterval(showTime, 60_000);
+// What was chosen stays as it is; only the clock goes on.
+setInterval(() => { if (chosenHour === undefined) showTime(); }, 60_000);
 
 function applyLook() {
   const isDeep = look === 'deep';
@@ -227,12 +249,12 @@ function applyLook() {
 
 async function mountDeep() {
   if (!deep) {
-    const { mountDeepTank } = await import('./tank3d.js?v=d09cd940ba84');
+    const { mountDeepTank } = await import('./tank3d.js?v=d92348827f1a');
     if (look !== 'deep') return;
     deep ??= mountDeepTank(tankView, {
       names: tankNames,
       modest: drawsInSoftware(),
-      time: timeNow(),
+      time: lightBy(hourNow()),
       specimenName,
       specimenScientific,
       swims,
@@ -297,7 +319,11 @@ document.addEventListener('fullscreenchange', () => {
 
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || specimenPhotos?.dialog.open) return;
-  if (look === 'deep' && deep?.chosen) {
+  if (!timeBar.hidden) {
+    event.preventDefault();
+    openTime(false);
+    timeOpen.focus();
+  } else if (look === 'deep' && deep?.chosen) {
     event.preventDefault();
     deep.release();
   } else if (look === 'deep' && deep?.away) {
