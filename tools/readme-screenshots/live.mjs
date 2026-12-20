@@ -1,5 +1,5 @@
 // Films the public, read-only tank in production for the top of the README: the tank, one specimen brought
-// close, its photo, and feeding. It only looks: nothing is signed in to or changed.
+// close, its photo, feeding, and nightfall. It only looks: nothing is signed in to or changed.
 //
 //   node tools/readme-screenshots/live.mjs [outfile]     # default: docs/screenshots/live-motion.webp
 import { fileURLToPath } from 'node:url';
@@ -28,7 +28,9 @@ try {
   await page.keyboard.press('Escape');
   await film(1.2);
   await page.locator('#tank-feed').click();
-  await film(6);
+  await film(5);
+  await page.locator('#tank-night').click();
+  await film(4.5);
   await save(out);
 } finally {
   await browser.close();

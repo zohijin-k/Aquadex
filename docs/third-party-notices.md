@@ -108,7 +108,7 @@
 
 `tools/pixel-assets/draw.mjs`가 수조 배경 3장, 연구자 아바타 2장, 아이콘 9개(`ui-book.png`, `ui-specimen-add.png`, `ui-trash.png`, `ui-pencil.svg`, `ui-logout.svg`, `ui-settings.svg`, `ui-expand.svg`, `ui-person.svg`, `ui-rotate.svg`)를 그립니다. 원본 이미지를 읽거나 따라 그리지 않고 도형과 도트 배열을 코드로 적었습니다. 옛 그림에서 가져온 것은 크기, 파일 이름과 쓰임, 팔레트의 색 값, 무엇을 그리는지(예: 수초와 자갈이 있는 담수 수조, 잠수 헬멧)뿐입니다. 수조 배경의 모래 윗선은 개체가 걷는 기준선(`--specimen-baseline` 14.5%)에 맞췄습니다. `test/pixel-assets.test.js`가 저장소의 파일이 이 스크립트의 결과와 픽셀 단위로 같은지 확인합니다. 이 그림들은 이 프로젝트의 저작물이며, 프로젝트 라이선스가 정해지면 그것을 따릅니다.
 
-README와 프로젝트 상세의 캡처는 3D 수조로 바뀐 뒤인 2026-12-16에 다시 찍은 것입니다. `live-motion.webp`만 `tools/readme-screenshots/live.mjs`로 운영판의 공개 공유 수조를 찍은 것이고, 나머지는 `tools/readme-screenshots/shoot.mjs`가 테스트용 로컬 서버와 예시 데이터로 다시 만들 수 있습니다. 위의 새로 그린 도트 그림이 들어간 이전 화면(2026-12-14·15 캡처)은 `docs/screenshots/phase1/`에 옮겨 [Phase 1 기록](PHASE1.md)에서 보여 줍니다. 쓰이지 않던 `docs/screenshots/researcher-card.png`는 지웠습니다.
+README와 프로젝트 상세의 캡처는 3D 수조로 바뀐 뒤에 찍은 것이고, 수조·개체 확대·등록·수정 화면과 움직이는 사진은 2026-12-21에 다시 찍었습니다. `live-motion.webp`만 `tools/readme-screenshots/live.mjs`로 운영판의 공개 공유 수조를 찍은 것이고, 나머지는 `tools/readme-screenshots/shoot.mjs`가 테스트용 로컬 서버와 예시 데이터로 다시 만들 수 있습니다. 위의 새로 그린 도트 그림이 들어간 이전 화면(2026-12-14·15 캡처)은 `docs/screenshots/phase1/`에 옮겨 [Phase 1 기록](PHASE1.md)에서 보여 줍니다. 쓰이지 않던 `docs/screenshots/researcher-card.png`는 지웠습니다.
 
 ## npm 의존성
 
