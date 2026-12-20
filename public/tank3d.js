@@ -6,7 +6,7 @@ import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=311354a254f5';
 import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=22b666d43ded';
 import { amongLeaves, besideStone, depthCost, keptOut, liking, likingWorth, nearHaunt, roamFar, roamFront, roamWidth, towardEye, turnedToward, walked } from './tank3d-explore.js?v=5de2eacfd0b9';
-import { habits, moments, wakefulness } from './tank3d-night.js?v=c60cfe5a00d1';
+import { habits, moments, wakefulness } from './tank3d-night.js?v=d30a62313039';
 import { lean, makeCreature } from './tank3d-creature.js?v=e5b722bc4dd9';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -74,6 +74,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ti
   let paused = false;
   let clock = 0;
   let daylight = { ...time };
+  let turning = 2;
   let frame = 0;
   let lastTime = 0;
   let cost = 0;
@@ -117,11 +118,11 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ti
     sky.intensity = 1.5 + dark * .2;
   }
 
-  // Night falls, and day breaks, over a couple of seconds, or at once where nothing is to move.
+  // Night falls, and day breaks, over a couple of seconds, sooner by hand, or at once where nothing is to move.
   function turnToTime(delta) {
     const changing = Object.keys(daylight).filter(name => daylight[name] !== time[name]);
     if (!changing.length) return;
-    const step = still.matches ? 1 : delta / 2;
+    const step = still.matches ? 1 : delta / turning;
     for (const name of changing) {
       daylight[name] = daylight[name] < time[name] ? Math.min(time[name], daylight[name] + step) : Math.max(time[name], daylight[name] - step);
     }
@@ -1016,9 +1017,10 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ti
       return change ? queueRefill() : filled;
     },
     // The light of the time of day. It changes before the eyes of whoever watches the tank, and has already
-    // changed when nobody did.
-    setTime(value) {
+    // changed when nobody did. `byHand` is for one who is moving it, and is to see it follow.
+    setTime(value, byHand = false) {
       time = value;
+      turning = byHand ? .4 : 2;
       tellTime();
       if (!active) daylight = { ...time };
       draw();

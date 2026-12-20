@@ -43,7 +43,7 @@
 
 .deep-name,
 .tank-deep #tank-controls :is(.tank-selector, .aquadex-plate, .tank-actions .pixel-icon-button),
-.tank-deep :is(.tank-sign-in, .tank-arrival, .tank-fullscreen-exit, .site-menu-panel, .viewer-photo-dialog, .researcher-profile) {
+.tank-deep :is(.tank-sign-in, .tank-time, .tank-arrival, .tank-fullscreen-exit, .site-menu-panel, .viewer-photo-dialog, .researcher-profile) {
   border: 1px solid var(--glass-line);
   background: var(--glass);
   color: #f4fbfb;
@@ -159,11 +159,37 @@
 
 .tank-deep .tank-actions #tank-researcher .icon-person { --deep-icon: url("assets/deep-person.svg?v=65a77c69e2b3"); width: 23px; height: 23px; background: currentColor; mask: var(--deep-icon) center / contain no-repeat; -webkit-mask: var(--deep-icon) center / contain no-repeat; image-rendering: auto; }
 
-/* Day and night are only in this tank, not in the flat one. */
-body:not(.tank-deep) :is(#tank-night, .tank-loading-night) { display: none; }
+/* The time of day, which opens under the buttons. Only this tank has one, not the flat one. */
+.tank-time[hidden], body:not(.tank-deep) :is(.tank-time, #tank-time-open, .tank-loading-time) { display: none; }
+.tank-time {
+  position: absolute;
+  inset: calc(100% + 10px) 0 auto auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(306px, 100%);
+  height: 46px;
+  padding: 0 5px 0 18px;
+  border-radius: 999px;
+}
+.tank-time-text { flex: none; width: 2.7em; font-size: .92rem; font-variant-numeric: tabular-nums; font-weight: 650; }
+.tank-time input { flex: 1; min-width: 0; height: 44px; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; outline: 0; touch-action: none; }
+.tank-time input::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: #ffffff66; }
+.tank-time input::-moz-range-track { height: 3px; border-radius: 3px; background: #ffffff66; }
+.tank-time input::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: -7.5px; border: 0; border-radius: 50%; background: #f4fbfb; box-shadow: 0 1px 6px #031d2880; -webkit-appearance: none; }
+.tank-time input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: #f4fbfb; box-shadow: 0 1px 6px #031d2880; }
+.tank-time input:focus-visible::-webkit-slider-thumb { outline: 2px solid #fff; outline-offset: 3px; }
+.tank-time input:focus-visible::-moz-range-thumb { outline: 2px solid #fff; outline-offset: 3px; }
+/* Back to the clock: faint while the tank already follows it. */
+.tank-time button { display: grid; place-content: center; flex: none; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: inherit; cursor: pointer; transition: opacity .2s, background-color .2s; }
+.tank-deep .tank-time .icon-now { width: 20px; height: 20px; }
+.tank-time button:hover { background: #ffffff24; }
+.tank-time button[aria-disabled="true"] { background: none; opacity: .35; cursor: default; }
+.tank-time button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.tank-deep #tank-controls #tank-time-open[aria-expanded="true"] { background: #f4fbfb; color: #12495a; }
 
-/* An open menu lies over the message that a specimen has been added. */
-.tank-page.tank-deep .controls:has(.site-menu[open]) { z-index: 5; }
+/* An open menu, or the time of day, lies over the message that a specimen has been added. */
+.tank-page.tank-deep .controls:has(.site-menu[open], .tank-time:not([hidden])) { z-index: 5; }
 
 /* Menu, and the way out of the enlarged tank */
 .tank-deep .site-menu-panel { top: calc(100% + 10px); padding: 7px; border-radius: 20px; }

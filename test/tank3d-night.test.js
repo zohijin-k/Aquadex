@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { habits, lightAt, moments, wakefulness } from '../public/tank3d-night.js';
+import { habits, hours, lightAt, lightBy, momentOf, moments, wakefulness } from '../public/tank3d-night.js';
 import { startFixture } from './fixture.js';
 
 const light = (hour, minute = 0) => lightAt(new Date(2026, 11, 21, hour, minute));
@@ -32,6 +32,12 @@ test('a low sun glows at dawn and at dusk, and not by day or in the night', () =
   }
 });
 
+test('the two ends of the day are the same midnight, and each hour belongs to one of the four times', () => {
+  assert.deepEqual(lightBy(24), lightBy(0));
+  for (const [name, hour] of Object.entries(hours)) assert.equal(momentOf(hour), name);
+  assert.deepEqual([momentOf(24), momentOf(9), momentOf(16)], ['night', 'day', 'day']);
+});
+
 test('a specimen is up at the time set for it and rests at the other, and one with none set is as it was', () => {
   assert.equal(wakefulness('night', 1), 1);
   assert.equal(wakefulness('night', 0), -1);
@@ -45,7 +51,7 @@ test('a specimen is up at the time set for it and rests at the other, and one wi
   assert.ok(up.haunts < down.haunts && down.haunts < 1 && up.liking < down.liking && up.roaming > down.roaming);
 });
 
-test('the 3D tank has the light of its watcher’s time of day at every visit, and the button turns it for that visit', { timeout: 240_000 }, async t => {
+test('the 3D tank has the light of its watcher’s time of day at every visit, and the slider moves it for that visit', { timeout: 240_000 }, async t => {
   const { origin } = await startFixture(t);
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -73,15 +79,20 @@ test('the 3D tank has the light of its watcher’s time of day at every visit, a
       return sum / (pixels.length / 4 * 3);
     }, shot);
   };
-  const toDay = page.getByRole('button', { name: '낮으로 바꾸기' });
-  const toNight = page.getByRole('button', { name: '밤으로 바꾸기' });
+  const opener = page.getByRole('button', { name: '시각 바꾸기' });
+  const slider = page.getByRole('slider', { name: '시각' });
+  const now = page.getByRole('button', { name: '지금 시각으로' });
+  const moveTo = async hour => {
+    if (!await slider.isVisible()) await opener.click();
+    await slider.fill(String(hour * 60));
+  };
 
   await page.clock.setFixedTime(new Date('2026-12-21T23:00:00+09:00'));
   await page.goto(origin + '/?preview=aquarium&look=3d&tank=freshwater');
   await tank.waitFor();
   assert.equal(await night(), '1.00');
   const dark = await brightness();
-  await toDay.click();
+  await moveTo(12);
   assert.equal(await night(), '0.00');
   const bright = await brightness();
   assert.ok(bright > dark * 1.5, 'by day ' + bright + ', by night ' + dark);
@@ -96,7 +107,7 @@ test('the 3D tank has the light of its watcher’s time of day at every visit, a
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
     document.dispatchEvent(new Event('visibilitychange'));
   }, hidden);
-  await toDay.click();
+  await moveTo(12);
   await turnAway(true);
   await page.clock.setFixedTime(new Date('2026-12-21T23:01:00+09:00'));
   await turnAway(false);
@@ -106,15 +117,40 @@ test('the 3D tank has the light of its watcher’s time of day at every visit, a
   await turnAway(false);
   assert.equal(await night(), '1.00');
 
-  // Turning it back leaves it to the clock, with the glow of a low sun.
+  // The button beside it leaves it to the clock again, here with the glow of a low sun.
   await page.clock.setFixedTime(new Date('2026-12-22T06:30:00+09:00'));
   await page.reload();
   await tank.waitFor();
   assert.equal(await tank.getAttribute('data-dawn'), '1.00');
-  await toNight.click();
-  assert.equal(await tank.getAttribute('data-dawn'), '0.00');
-  await toDay.click();
+  assert.equal(await slider.isVisible(), false);
+  await opener.click();
+  assert.equal(await opener.getAttribute('aria-expanded'), 'true');
+  assert.equal(await slider.getAttribute('aria-valuetext'), '6시 30분, 새벽');
+  assert.equal(await now.getAttribute('aria-disabled'), 'true');
+  assert.equal(await opener.getAttribute('data-shown'), 'dawn');
+  await moveTo(22);
+  assert.deepEqual([await tank.getAttribute('data-dawn'), await night()], ['0.00', '1.00']);
+  assert.equal(await slider.getAttribute('aria-valuetext'), '22시, 밤');
+  assert.equal(await now.getAttribute('aria-disabled'), 'false');
+  // By keyboard it goes ten minutes at a time, and the view of the tank is left alone.
+  await slider.press('ArrowRight');
+  assert.equal(await page.locator('#tank-time-text').textContent(), '22:10');
+  await now.click();
   assert.equal(await tank.getAttribute('data-dawn'), '1.00');
+  assert.equal(await slider.inputValue(), '390');
+  // Escape, a press elsewhere and its own button put it away, and the tank stays at the time it was moved to.
+  await moveTo(22);
+  await page.keyboard.press('Escape');
+  assert.equal(await slider.isVisible(), false);
+  assert.equal(await opener.evaluate(button => button === document.activeElement), true);
+  assert.equal(await night(), '1.00');
+  await opener.click();
+  await page.mouse.click(240, 300);
+  assert.equal(await slider.isVisible(), false);
+  await opener.click();
+  await opener.click();
+  assert.equal(await slider.isVisible(), false);
+  assert.equal(await night(), '1.00');
 
   // An address can ask for any of the four, whatever the clock says.
   await page.goto(origin + '/?preview=aquarium&look=3d&tank=freshwater&time=night');
@@ -125,8 +161,8 @@ test('the 3D tank has the light of its watcher’s time of day at every visit, a
   assert.equal(await tank.getAttribute('data-dusk'), '1.00');
   assert.deepEqual(faults, []);
 
-  // The flat tank has no night, nor a button for it.
+  // The flat tank has no night, nor a slider for it.
   await page.goto(origin + '/?preview=aquarium&look=2d');
   await page.locator('#tank-freshwater').waitFor();
-  assert.equal(await page.locator('#tank-night').isVisible(), false);
+  assert.equal(await page.locator('#tank-time-open').isVisible(), false);
 });
