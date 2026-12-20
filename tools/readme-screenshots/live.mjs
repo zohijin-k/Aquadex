@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { filming } from './film.mjs';
 
 const out = process.argv[2] ?? fileURLToPath(new URL('../../docs/screenshots/live-motion.webp', import.meta.url));
-const tank = 'https://aquadex-three.vercel.app/?tank=freshwater#view=5b5a5a5935b192835495d29a45f1cb06';
+const tank = 'https://aquadex-three.vercel.app/?tank=freshwater&time=day#view=5b5a5a5935b192835495d29a45f1cb06';
 const browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : [] });
 try {
   const page = await browser.newPage({ viewport: { width: 740, height: 495 } });

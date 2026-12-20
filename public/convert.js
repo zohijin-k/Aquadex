@@ -1,5 +1,5 @@
 import { encodeSprite, encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=4be6cc5c2933';
-import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=a832cd11c20c';
+import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=a7b30fb4e106';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { markBusy } from './stage-busy.js?v=c246cfde5515';
@@ -517,6 +517,7 @@ registration.addEventListener('submit', async event => {
     scientific: fields.scientific.value.trim(),
     taxonomy,
     traits,
+    activity: fields.activity.value,
   };
   if (!details.name && !details.scientific) {
     fields.name.setCustomValidity('국명과 학명 중 하나를 입력해 주세요.');

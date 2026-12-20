@@ -1,7 +1,7 @@
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=4be6cc5c2933';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
-import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=a832cd11c20c';
+import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=a7b30fb4e106';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { readViewerPhoto } from './viewer-photos.js?v=9b93ffd9dbc7';
 import { markBusy, nextPaint } from './stage-busy.js?v=c246cfde5515';
@@ -158,6 +158,9 @@ async function showSpecimen() {
     point.textContent = trait;
     get('identity-points').append(point);
   }
+  const activity = { night: '야행성', day: '주행성' }[details?.activity];
+  get('activity-section').hidden = !editable && !activity;
+  get('specimen-activity').textContent = activity ?? '—';
   get('taxonomy-section').hidden = !editable && !taxonomy.length;
   get('specimen-empty-taxonomy').hidden = taxonomy.length > 0;
   renderTaxonomy(get('species-taxonomy'), taxonomy, false, { name: localName, scientific });
@@ -194,7 +197,7 @@ async function showSpecimen() {
     get('reference-section').hidden = false;
   }
   if (editable) {
-    setupRecord(record, { name: localName, scientific, taxonomy, traits }, gallery, stock);
+    setupRecord(record, { name: localName, scientific, taxonomy, traits, activity: details?.activity ?? '' }, gallery, stock);
   }
   doneLoading();
   get('specimen-record').hidden = false;
@@ -493,6 +496,7 @@ function setupRecord(record, details, gallery, stock) {
       fields.name.value = details.name;
       fields.scientific.value = details.scientific;
       fields.traits.value = details.traits.join('\n');
+      fields.activity.value = details.activity;
       fields.name.setCustomValidity('');
       draftSize = normalizeDisplaySize(record.displaySize);
       replacement = undefined;
@@ -681,7 +685,7 @@ function setupRecord(record, details, gallery, stock) {
         gallery.push(photo.file ? await encodePhoto(await readPhoto(photo.file, 1600), .9) : photo.index);
       }
       await updatePhotoSpecimen(record, {
-        name, scientific, taxonomy, traits, headDirection, displaySize, gallery,
+        name, scientific, taxonomy, traits, activity: fields.activity.value, headDirection, displaySize, gallery,
         spriteMode: replacement ? (['outline', 'illustration'].includes(draftResolution) ? draftResolution : draftResolution === '0' ? 'photo' : 'pixel') : undefined,
         cutout: replacementCutout,
       }, sprite);

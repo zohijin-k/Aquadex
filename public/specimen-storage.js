@@ -187,7 +187,7 @@ export async function encodeResearcherAvatar(file) {
 }
 
 function specimenFields(sprite, fields, legacy = false) {
-  const { taxonomy, traits, headDirection, collectedOn, collector, collectionLocation, spriteMode } = fields;
+  const { taxonomy, traits, activity, headDirection, collectedOn, collector, collectionLocation, spriteMode } = fields;
   const name = fields.name.trim();
   const scientific = fields.scientific.trim();
   if (!legacy && !name && !scientific) throw new Error('국명과 학명 중 하나를 입력해 주세요.');
@@ -197,7 +197,7 @@ function specimenFields(sprite, fields, legacy = false) {
     spriteMode,
     displaySize: normalizeDisplaySize(fields.displaySize),
     headDirection: ['left', 'right', 'top', 'bottom'].includes(headDirection) ? headDirection : 'none',
-    details: { name, scientific, taxonomy, traits, collectedOn, collector, collectionLocation },
+    details: { name, scientific, taxonomy, traits, activity, collectedOn, collector, collectionLocation },
   };
 }
 

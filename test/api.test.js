@@ -124,6 +124,33 @@ test('a specimen picture may be PNG or WebP, and the cutout it is drawn again fr
   assert.equal((await api('specimens/' + light.id, { cookie: alice, method: 'PUT', data: again })).status, 200);
 });
 
+test('when a specimen is active is kept with it, told to visitors, and left as it is by an edit that does not name it', async t => {
+  const { api, login } = await startFixture(t);
+  const alice = await login(accounts.alice);
+  const data = specimen('밤에 다니는 게');
+  data.details.activity = 'night';
+  const add = value => api('specimens', { cookie: alice, method: 'POST', data: value });
+  assert.equal((await add({ ...data, details: { ...data.details, activity: '새벽' } })).status, 400);
+  assert.equal((await add(data)).status, 201);
+  const read = async () => (await (await api('specimens', { cookie: alice })).json()).freshwater[0];
+  const { viewerToken } = await (await api('aquarium/share', { cookie: alice, method: 'POST' })).json();
+  const visited = async () => (await (await api('viewer', viewer(viewerToken))).json()).stock.freshwater[0].details.activity;
+  const edit = async details => {
+    const { revision } = await read();
+    return (await api('specimens/' + data.id, { cookie: alice, method: 'PUT', data: { ...data, details, revision } })).status;
+  };
+  assert.equal((await read()).details.activity, 'night');
+  assert.equal(await visited(), 'night');
+  const { activity, ...unnamed } = data.details;
+  assert.equal(await edit(unnamed), 200);
+  assert.equal((await read()).details.activity, activity);
+  assert.equal(await edit({ ...unnamed, activity: 'day' }), 200);
+  assert.equal(await visited(), 'day');
+  assert.equal(await edit({ ...unnamed, activity: '' }), 200);
+  assert.equal('activity' in (await read()).details, false);
+  assert.equal(await visited(), undefined);
+});
+
 test('a picture can be saved again on its own, by its owner and from the revision it was read at', async t => {
   const { api, login } = await startFixture(t);
   const alice = await login(accounts.alice);

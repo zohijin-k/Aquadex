@@ -183,6 +183,8 @@
 .field-hint { font-size: .83rem; color: var(--muted); font-weight: 450; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
 .detail-choice legend { margin-block-end: var(--label-gap); padding: 0; font-size: .92rem; font-weight: 730; }
 .detail-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--field-gap); }
+.activity-choice .detail-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.activity-choice .field-hint { margin: var(--label-gap) 0 0; }
 .detail-options label {
   display: flex;
   align-items: center;
@@ -223,6 +225,8 @@
   .registration-steps li { padding-inline: 5px; }
   .registration { --field-gap: 12px; }
   .detail-options { grid-template-columns: minmax(0, 1fr); gap: var(--label-gap); }
+  .activity-choice .detail-options { gap: 6px; }
+  .activity-choice .detail-options label { padding-inline: 8px; }
   .photo-toolbar { gap: 5px 7px; }
   .file-hint { font-size: .76rem; }
   .photo-stage { min-height: 129px; }

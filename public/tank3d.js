@@ -3,10 +3,11 @@
 import * as THREE from './assets/three-0.187.0/three.min.js';
 import { faceLeft } from './sprite-renderer.js?v=4be6cc5c2933';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
-import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=6234faf489ef';
-import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=a46003333ee1';
+import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=3568d11addfa';
+import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=3defaec47fa2';
 import { amongLeaves, besideStone, depthCost, keptOut, liking, likingWorth, nearHaunt, roamFar, roamFront, roamWidth, towardEye, turnedToward, walked } from './tank3d-explore.js?v=5de2eacfd0b9';
-import { lean, makeCreature } from './tank3d-creature.js?v=71a2a40ede00';
+import { habits, wakefulness } from './tank3d-night.js?v=24c5e227baeb';
+import { lean, makeCreature } from './tank3d-creature.js?v=b384975a8f80';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
@@ -15,12 +16,15 @@ const smooth = (from, to, value) => {
   return t * t * (3 - 2 * t);
 };
 const approach = (value, target, rate, delta) => value + (target - value) * (1 - Math.exp(-rate * delta));
+const white = new THREE.Color('#ffffff');
+const sand = new THREE.Color('#d8c8a8');
 const photoModes = ['photo', 'outline', 'illustration'];
 
 // `modest` is for a browser that draws without a graphics processor: fewer pixels, no shadows.
 // `small` is for a tank among others on a page: its view stays put and leaves scrolling to the page, and a
 // press on a specimen goes straight to its own page.
-export function mountDeepTank(parent, { names, modest = false, small = false, specimenName, specimenScientific, swims, photos, specimenHref }) {
+// `night` is how much of a night it is at first, from 0 to 1; `setNight` changes it.
+export function mountDeepTank(parent, { names, modest = false, small = false, night = 0, specimenName, specimenScientific, swims, photos, specimenHref }) {
   const root = document.createElement('div');
   root.className = 'deep-tank';
   if (!small) root.setAttribute('role', 'region');
@@ -29,6 +33,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     <p class="deep-wait visually-hidden" role="status">수조를 불러오는 중이에요.</p>
     <button type="button" class="deep-name" aria-hidden="true" disabled hidden><span></span><i></i></button>
     <ul class="deep-specimens visually-hidden" aria-label="이 수조의 표본"></ul>`;
+  root.dataset.night = night.toFixed(2);
   const canvas = root.querySelector('canvas');
   const wait = root.querySelector('.deep-wait');
   const nameTag = root.querySelector('.deep-name');
@@ -67,6 +72,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
   let active = false;
   let paused = false;
   let clock = 0;
+  let dark = night;
   let frame = 0;
   let lastTime = 0;
   let cost = 0;
@@ -93,13 +99,29 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
 
   function enterHabitat(key) {
     if (current) scene.remove(current.land.group, current.water.group);
-    pourWater(key);
+    pourWater(key, dark);
     current = habitatOf(key);
     scene.add(current.land.group, current.water.group);
-    sun.color.copy(shared.uSunColour.value);
-    sky.color.copy(shared.uTop.value).lerp(new THREE.Color('#ffffff'), .55);
-    sky.groundColor.copy(shared.uHorizon.value).lerp(new THREE.Color('#d8c8a8'), .35);
+    shine();
     setPixels();
+  }
+
+  // The lights are in the colours of the water, and weaker by night.
+  function shine() {
+    sun.color.copy(shared.uSunColour.value);
+    sun.intensity = 2.5 - dark * 1.5;
+    sky.color.copy(shared.uTop.value).lerp(white, .55 - dark * .4);
+    sky.groundColor.copy(shared.uHorizon.value).lerp(sand, .35 - dark * .25);
+    sky.intensity = 1.5 - dark * .2;
+  }
+
+  // Night falls, and day breaks, over a couple of seconds, or at once where nothing is to move.
+  function turnToNight(delta) {
+    if (dark === night) return;
+    const step = still.matches ? 1 : delta / 2;
+    dark = dark < night ? Math.min(night, dark + step) : Math.max(night, dark - step);
+    pourWater(habitat, dark);
+    shine();
   }
 
   function setPixels() {
@@ -175,7 +197,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       facing: Math.random() < .5 ? -1 : 1,
       yaw: 0, pitch: 0, beat: between(0, 6), rest: between(0, 2.5), patience: 0,
       pace: swimmer ? between(.5, .8) : between(.26, .42),
-      fear: 0, food: null, eating: 0,
+      fear: 0, food: null, eating: 0, activity: record.details?.activity, habits: habits(0),
     };
     // Whatever goes head first has its head to the left in its picture, and so is turned about to go right.
     entry.leads = swimmer || creature.sideOn || creature.crawling;
@@ -234,11 +256,12 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     const { place, goal, swimmer } = creature;
     let best = -Infinity;
     const candidate = new THREE.Vector3();
-    // Half the places it thinks of going to are by what it likes, of those that it can get to.
+    // Half the places it thinks of going to are by what it likes, of those that it can get to: more of them
+    // while it is the time it rests at, and fewer while it is up and about.
     const haunts = (swimmer ? current.land.weeds : current.land.stones).filter(({ x, z, radius }) =>
       z > room.far && z < room.near + radius && Math.abs(x) - radius * .5 < sideways(clamp(z, room.far, room.near), creature));
     for (let attempt = 0; attempt < 7; attempt++) {
-      const haunt = haunts.length && Math.random() < .5 ? nearHaunt(haunts) : null;
+      const haunt = haunts.length && Math.random() < creature.habits.haunts ? nearHaunt(haunts) : null;
       if (swimmer) {
         const side = Math.random() < .68 ? creature.facing : -creature.facing;
         if (haunt) {
@@ -267,7 +290,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       for (const other of creatures) {
         if (other !== creature && other.swimmer === swimmer) space = Math.min(space, candidate.distanceTo(other.goal), candidate.distanceTo(other.place));
       }
-      const score = space + Math.min(1.5, candidate.distanceTo(place)) + Math.random() * .7 - depthCost(candidate.z) + fondness(creature, candidate) * likingWorth(candidate.z);
+      const score = space + Math.min(1.5, candidate.distanceTo(place)) * creature.habits.roaming + Math.random() * .7 - depthCost(candidate.z) + fondness(creature, candidate) * likingWorth(candidate.z) * creature.habits.liking;
       if (score > best) {
         best = score;
         goal.copy(candidate);
@@ -284,10 +307,12 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
   function live(creature, delta) {
     const { place, velocity, goal, swimmer, uniforms } = creature;
     creature.fear = Math.max(0, creature.fear - delta * .75);
+    creature.habits = habits(wakefulness(creature.activity, dark));
     const held = creature === hovered || creature === chosen;
     if (creature.food) seekFood(creature, delta);
     else if (creature.rest > 0 && !creature.fear) {
-      creature.rest -= delta;
+      // Counted down slower or faster rather than set longer or shorter, so that it wakes as the night falls.
+      creature.rest -= delta / creature.habits.rest;
       if (creature.rest <= 0) nextGoal(creature);
     } else if (place.distanceTo(wish.copy(goal).setY(swimmer ? goal.y : place.y)) < .18 || (creature.patience -= delta) < 0) {
       // It stays longer where it likes to be.
@@ -300,7 +325,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     const left = wish.length();
     const hurry = 1 + creature.fear * (swimmer ? 3.4 : 3) + (creature.food ? (swimmer ? .9 : 2.2) : 0);
     const slow = held && !creature.food && !creature.fear ? .3 : 1;
-    if (going && left > .01) wish.multiplyScalar(creature.pace * hurry * slow * Math.min(1, left / .7 + .15) / left);
+    if (going && left > .01) wish.multiplyScalar(creature.pace * (creature.food || creature.fear ? 1 : creature.habits.pace) * hurry * slow * Math.min(1, left / .7 + .15) / left);
     else wish.set(0, 0, 0);
 
     // Those that come too close lean away from each other, and walkers from rocks.
@@ -900,7 +925,8 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     // Every tank on the page draws with the same uniforms, so each puts its own time and water in first.
     if (!still.matches) clock += delta;
     shared.uTime.value = clock;
-    pourWater(habitat);
+    pourWater(habitat, dark);
+    turnToNight(delta);
     if (!still.matches) {
       if (feeding) tendFood(delta);
       for (const creature of creatures) live(creature, delta);
@@ -972,7 +998,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
     },
     // Builds a habitat ahead of its specimens, while the page still waits for them.
     async prepare(key) {
-      pourWater(key);
+      pourWater(key, dark);
       const { land, water } = habitatOf(key);
       await Promise.all([land.group, water.group].map(group => renderer.compileAsync(group, camera, scene)));
     },
@@ -983,6 +1009,14 @@ export function mountDeepTank(parent, { names, modest = false, small = false, sp
       root.hidden = false;
       if (!small) root.setAttribute('aria-label', names[key] + ' 수조');
       return change ? queueRefill() : filled;
+    },
+    // How much of a night it is, from 0 to 1. It is let in while the tank is watched, and is already so
+    // when it was not.
+    setNight(value) {
+      night = value;
+      root.dataset.night = value.toFixed(2);
+      if (!active) dark = night;
+      draw();
     },
     // Out of sight, the tank keeps everything as it is and only stops drawing.
     pause(value) {

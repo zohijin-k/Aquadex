@@ -17,10 +17,10 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css?v=21664bac51d8">
   <link rel="stylesheet" href="lab.css?v=6a9ef4f44a4f">
-  <link rel="stylesheet" href="convert.css?v=6bf1c8b9f12d">
-  <link rel="stylesheet" href="deep.css?v=2371cea2d810">
+  <link rel="stylesheet" href="convert.css?v=d8f1e49c9dc9">
+  <link rel="stylesheet" href="deep.css?v=584938b13633">
   <link rel="stylesheet" href="deep-pages.css?v=b2fe63e2a23c">
-  <script type="module" src="convert.js?v=027f6f08ff28"></script>
+  <script type="module" src="convert.js?v=94cc19cbdfc5"></script>
 </head>
 <body class="lab-page atlas-page deep-page">
   <header class="atlas-shell atlas-bar workshop-bar">
@@ -155,6 +155,15 @@
               <textarea name="traits" rows="3" maxlength="1500" placeholder="사진에서 확인한 특징을 한 줄에 하나씩 입력해 주세요."></textarea>
             </label>
           </div>
+          <fieldset class="detail-choice activity-choice" aria-describedby="activity-hint">
+            <legend>활동 시간</legend>
+            <div class="detail-options">
+              <label><input type="radio" name="activity" value="night"> 야행성</label>
+              <label><input type="radio" name="activity" value="day"> 주행성</label>
+              <label><input type="radio" name="activity" value="" checked> 잘 모름</label>
+            </div>
+            <p id="activity-hint" class="field-hint">야행성은 수조가 밤일 때, 주행성은 낮일 때 더 활발히 돌아다니고 나머지 시간에는 오래 쉬어요.</p>
+          </fieldset>
           <fieldset class="detail-choice">
             <legend>상세 사진</legend>
             <div class="detail-options">

@@ -34,7 +34,7 @@ async function save(name, shot, width, height, quality, blur = 0) {
 }
 
 for (const tank of ['freshwater', 'brackish', 'marine']) {
-  await page.goto(origin + '/?preview=aquarium&look=3d&tank=' + tank);
+  await page.goto(origin + '/?preview=aquarium&look=3d&time=day&tank=' + tank);
   await page.locator(`.deep-tank[data-ready="${tank}"]`).waitFor({ state: 'attached' });
   await page.addStyleTag({ content: '.controls, .deep-tank > :not(canvas), .tank-sign-in { display: none !important; }' });
   await page.waitForTimeout(2500);

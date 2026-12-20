@@ -33,7 +33,7 @@ const { origin, api, login } = await startFixture({ after: fn => cleanups.push(f
 const browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : [] });
 const settle = async page => { await page.waitForLoadState('networkidle'); await page.waitForTimeout(2500); };
 async function openTank(page, tank) {
-  await page.goto(`${origin}/?preview=aquarium&look=3d&tank=${tank}`);
+  await page.goto(`${origin}/?preview=aquarium&look=3d&time=day&tank=${tank}`);
   await page.locator('.deep-tank[data-ready]').waitFor({ state: 'attached' });
   await settle(page);
 }

@@ -6,11 +6,19 @@ import * as THREE from './assets/three-0.187.0/three.min.js';
 export const surfaceHeight = 6;
 
 // Each habitat has its own water: clear and green-blue inland, clouded where river meets sea, blue offshore.
+// `night` is the same water by moonlight, where its murk and its name in colour are what is left of it.
 const waters = {
-  freshwater: { top: '#9fe3dc', horizon: '#2f9aa0', deep: '#0d4a55', sun: '#fff4d6', fog: .062, caustics: .62, rays: .5 },
-  brackish: { top: '#c6dcae', horizon: '#6b9c86', deep: '#2b5148', sun: '#ffeec2', fog: .082, caustics: .42, rays: .42 },
-  marine: { top: '#86d4f5', horizon: '#1f7fb8', deep: '#083a66', sun: '#f3fbff', fog: .055, caustics: .7, rays: .55 },
+  freshwater: { top: '#9fe3dc', horizon: '#2f9aa0', deep: '#0d4a55', sun: '#fff4d6', fog: .062, caustics: .62, rays: .5,
+    night: { top: '#2b6076', horizon: '#123f52', deep: '#06202c', sun: '#8fb4d8', fog: .066, caustics: .2, rays: .3 } },
+  brackish: { top: '#c6dcae', horizon: '#6b9c86', deep: '#2b5148', sun: '#ffeec2', fog: .082, caustics: .42, rays: .42,
+    night: { top: '#4c6a62', horizon: '#25453f', deep: '#0d2422', sun: '#a3b8bd', fog: .084, caustics: .15, rays: .26 } },
+  marine: { top: '#86d4f5', horizon: '#1f7fb8', deep: '#083a66', sun: '#f3fbff', fog: .055, caustics: .7, rays: .55,
+    night: { top: '#235a8c', horizon: '#0e345c', deep: '#041a36', sun: '#8db6ea', fog: .06, caustics: .22, rays: .32 } },
 };
+const colours = ['top', 'horizon', 'deep', 'sun'];
+for (const water of Object.values(waters)) {
+  for (const time of [water, water.night]) for (const name of colours) time[name] = new THREE.Color(time[name]);
+}
 
 // --- tileable noise ------------------------------------------------------------------------------
 export function seeded(seed) {
@@ -93,19 +101,23 @@ export const shared = {
   uFog: { value: .06 },
   uCaustics: { value: 1 },
   uRays: { value: .5 },
+  uNight: { value: 0 },
   uSun: { value: sunDirection },
 };
 
-export function pourWater(habitat) {
+// `night` is how much of a night it is, from 0 to 1.
+export function pourWater(habitat, night = 0) {
   shared.uWaterMap.value ??= waterTexture();
   const water = waters[habitat];
-  shared.uTop.value.set(water.top);
-  shared.uHorizon.value.set(water.horizon);
-  shared.uDeep.value.set(water.deep);
-  shared.uSunColour.value.set(water.sun);
-  shared.uFog.value = water.fog;
-  shared.uCaustics.value = water.caustics;
-  shared.uRays.value = water.rays;
+  const mixed = name => water[name] + (water.night[name] - water[name]) * night;
+  shared.uTop.value.lerpColors(water.top, water.night.top, night);
+  shared.uHorizon.value.lerpColors(water.horizon, water.night.horizon, night);
+  shared.uDeep.value.lerpColors(water.deep, water.night.deep, night);
+  shared.uSunColour.value.lerpColors(water.sun, water.night.sun, night);
+  shared.uFog.value = mixed('fog');
+  shared.uCaustics.value = mixed('caustics');
+  shared.uRays.value = mixed('rays');
+  shared.uNight.value = night;
 }
 
 const waterGlsl = /* glsl */`
@@ -118,6 +130,7 @@ const waterGlsl = /* glsl */`
   uniform float uFog;
   uniform float uCaustics;
   uniform float uRays;
+  uniform float uNight;
   uniform vec3 uSun;
   vec3 waterColour(vec3 direction) {
     vec3 colour = mix(uHorizon, uTop, smoothstep(.02, .8, direction.y));
@@ -237,7 +250,7 @@ function surface() {
         float tilt = direction.y + (wave.x + wave.y) * .85 + wave.x * wave.y * 1.4;
         float window = smoothstep(.34, .72, tilt);
         vec3 mirrored = waterColour(vec3(direction.x, -abs(direction.y) * .5 + wave.x * .35, direction.z));
-        vec3 sky = mix(uTop, uSunColour, .45) * 1.5;
+        vec3 sky = mix(uTop, uSunColour, .45 - .25 * uNight) * (1.5 - .4 * uNight);
         vec3 colour = mix(mirrored, sky, window * .85);
         float crest = smoothstep(.5, .62, tilt) * (1. - smoothstep(.62, .78, tilt));
         colour += uSunColour * crest * .35;
@@ -318,7 +331,7 @@ function motes(random, count) {
     fragmentShader: `varying float vFade;
       void main() {
         float soft = smoothstep(.5, .08, length(gl_PointCoord - .5));
-        gl_FragColor = vec4(mix(uTop, vec3(1.), .5), soft * vFade * .34);
+        gl_FragColor = vec4(mix(uTop, vec3(1.), .5 - .34 * uNight), soft * vFade * .34);
         #include <colorspace_fragment>
       }`,
   }));
@@ -364,7 +377,7 @@ function bubbles(random, springs, perSpring = 13) {
         float rim = smoothstep(.55, .95, out_) * smoothstep(1., .93, out_);
         float spark = smoothstep(.22, .05, length(at - vec2(-.16, -.18)));
         float base = smoothstep(.3, .9, at.y + .5) * .2;
-        gl_FragColor = vec4(mix(uTop, vec3(1.), .55), (rim * .75 + spark + base) * vFade);
+        gl_FragColor = vec4(mix(uTop, vec3(1.), .55 - .35 * uNight), (rim * .75 + spark + base) * vFade);
         #include <colorspace_fragment>
       }`,
   }));

@@ -562,12 +562,15 @@ test('two independent browsers can sign in, register a photo and reopen the same
     'Palaemonidae', '속: Palaemon', '종: Palaemon paucidens', '아종: Palaemon paucidens example',
   ].join('\n'));
   await owner.locator('textarea[name=traits]').fill('비공개 동정 기록');
+  assert.equal(await owner.getByRole('radio', { name: '잘 모름' }).isChecked(), true);
+  await owner.getByRole('radio', { name: '야행성' }).check();
   const registrationRequest = owner.waitForRequest(request =>
     new URL(request.url()).pathname === '/api/specimens' && request.method() === 'POST');
   await owner.locator('#place-specimen').click();
   const savedFields = (await registrationRequest).postDataJSON();
   assert.equal(savedFields.headDirection, 'none');
   assert.equal(savedFields.displaySize, 105);
+  assert.equal(savedFields.details.activity, 'night');
   assert.equal(savedFields.sprite, leftDot);
   await owner.waitForURL('**/?tank=freshwater**');
   const editorSpecimen = owner.getByRole('button', { name: '테스트 줄새우 사진 보기' });

@@ -18,10 +18,10 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css?v=21664bac51d8">
   <link rel="stylesheet" href="lab.css?v=6a9ef4f44a4f">
-  <link rel="stylesheet" href="specimen.css?v=7771c864d1bc">
-  <link rel="stylesheet" href="deep.css?v=2371cea2d810">
+  <link rel="stylesheet" href="specimen.css?v=639a202b1a5f">
+  <link rel="stylesheet" href="deep.css?v=584938b13633">
   <link rel="stylesheet" href="deep-pages.css?v=b2fe63e2a23c">
-  <script type="module" src="specimen.js?v=62b0951c7850"></script>
+  <script type="module" src="specimen.js?v=4fd645ec2196"></script>
 </head>
 <body class="lab-page specimen-page deep-page">
   <header class="specimen-bar">
@@ -70,6 +70,10 @@
           <section id="identity-section" hidden>
             <h2>동정 포인트</h2>
             <ul id="identity-points"></ul>
+          </section>
+          <section id="activity-section" hidden>
+            <h2>활동 시간</h2>
+            <p id="specimen-activity"></p>
           </section>
           <section id="photo-section" hidden>
             <h2>표본 사진</h2>
@@ -166,6 +170,14 @@
           <section>
             <h2><label for="edit-traits">동정 포인트</label></h2>
             <textarea id="edit-traits" name="traits" rows="2" maxlength="1500"></textarea>
+          </section>
+          <section>
+            <h2 id="edit-activity-title">활동 시간</h2>
+            <div class="activity-options" role="radiogroup" aria-labelledby="edit-activity-title">
+              <label><input type="radio" name="activity" value="night"> 야행성</label>
+              <label><input type="radio" name="activity" value="day"> 주행성</label>
+              <label><input type="radio" name="activity" value=""> 잘 모름</label>
+            </div>
           </section>
           <section>
             <h2>표본 사진</h2>
