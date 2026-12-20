@@ -26,11 +26,12 @@
 | :---: | :---: |
 | ![무늬발게의 표본 정보를 적어 해수 수조에 넣는 화면](docs/screenshots/specimen-registration.jpg) | ![서식지별 표본 카드가 보이는 예시 표본 도감](docs/screenshots/catalog.jpg) |
 
-### 서식 환경별 수조
+### 서식 환경별 수조의 낮과 밤
 
 | 담수 | 기수 | 해수 |
 | :---: | :---: | :---: |
 | ![예시 담수 수조](docs/screenshots/freshwater.jpg) | ![예시 기수 수조](docs/screenshots/brackish.jpg) | ![예시 해수 수조](docs/screenshots/marine.jpg) |
+| ![예시 담수 수조의 밤](docs/screenshots/freshwater-night.jpg) | ![예시 기수 수조의 밤](docs/screenshots/brackish-night.jpg) | ![예시 해수 수조의 밤](docs/screenshots/marine-night.jpg) |
 
 *변환·개체 추가·도감·수조 사진은 공개 예시 표본으로 찍은 기능 시연 화면입니다. 무늬발게 사진: [국립해양생물자원관 MABIK CR00247501](https://www.mbris.kr/pub/marine/tsearch/tsearchDetail.do?spcTxnId=270000008130), [공공누리 제1유형](https://www.kogl.or.kr/info/licenseType1.do), 배경 제거 및 변환.*
 
@@ -40,7 +41,8 @@
 
 - IS-Net으로 브라우저에서 배경 제거, 도트·일러스트·원본 질감 유지 변환
 - 사진에서 얻은 이미지 한 장으로 입체를 만들어 3D 수조에서 헤엄치고 걷게 표현, 3D를 그릴 수 없는 기기에서는 도트 수조로 대체
-- 국명·학명·동정 포인트를 표본 카드에 기록하고 서식 환경별 수조에 배치
+- 보는 사람의 시각에 따라 낮과 밤이 바뀌는 3D 수조, 야행성·주행성으로 기록한 표본은 자기 시간에 더 활발히 활동
+- 국명·학명·동정 포인트·활동 시간을 표본 카드에 기록하고 서식 환경별 수조에 배치
 - 편집자 인증 및 저장, 읽기 전용 공유 링크, 개체 확대와 먹이 주기
 
 ## 시스템 아키텍처

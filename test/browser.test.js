@@ -666,8 +666,14 @@ test('two independent browsers can sign in, register a photo and reopen the same
     }
     assert.ok(remove.y >= header.y && Math.abs(remove.x + remove.width - header.x - header.width) < 1);
   }
+  // What was chosen and then cancelled is gone when the editor is opened again.
+  const activity = name => secondDevice.locator('#specimen-editor').getByRole('radio', { name });
+  assert.equal(await activity('야행성').isChecked(), true);
+  await activity('주행성').check();
   await cancelEdit.click();
   await editSpecimen.click();
+  assert.equal(await activity('야행성').isChecked(), true);
+  await activity('잘 모름').check();
   await superfamily.fill('Palaemonoidea');
   await stage.getByRole('button', { name: '오른쪽으로 90도 회전' }).click();
   await secondDevice.waitForFunction(src => document.querySelector('#edit-sprite').getAttribute('src') !== src, leftDot);
@@ -676,6 +682,15 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await secondDevice.waitForFunction(src => document.querySelector('#specimen-dots').getAttribute('src') === src, editedSprite);
   await secondDevice.locator('#species-taxonomy [data-rank="상과"]').getByText('Palaemonoidea').waitFor();
   assert.deepEqual(await taxonomyFonts(secondDevice, 'species-taxonomy'), expectedTaxonomyFonts);
+  // With none set, the editor says so, also after another was chosen and cancelled.
+  assert.equal(await secondDevice.locator('#specimen-activity').textContent(), '—');
+  await editSpecimen.click();
+  assert.equal(await activity('잘 모름').isChecked(), true);
+  await activity('야행성').check();
+  await cancelEdit.click();
+  await editSpecimen.click();
+  assert.equal(await activity('잘 모름').isChecked(), true);
+  await cancelEdit.click();
 
   await signIn(otherAccount, origin, accounts.bob);
   await otherAccount.waitForFunction(() => document.querySelector('#mine-tank-title').value === '기존 수조');

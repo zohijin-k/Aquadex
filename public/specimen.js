@@ -496,7 +496,8 @@ function setupRecord(record, details, gallery, stock) {
       fields.name.value = details.name;
       fields.scientific.value = details.scientific;
       fields.traits.value = details.traits.join('\n');
-      fields.activity.value = details.activity;
+      // One by one: given an empty value, the group as a whole would leave the choice as it was.
+      for (const option of fields.activity) option.checked = option.value === details.activity;
       fields.name.setCustomValidity('');
       draftSize = normalizeDisplaySize(record.displaySize);
       replacement = undefined;

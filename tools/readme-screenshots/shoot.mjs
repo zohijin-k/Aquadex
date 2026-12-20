@@ -32,8 +32,8 @@ const cleanups = [];
 const { origin, api, login } = await startFixture({ after: fn => cleanups.push(fn), diagnostic: () => {} });
 const browser = await chromium.launch({ args: process.platform === 'darwin' ? ['--use-angle=metal', '--ignore-gpu-blocklist'] : [] });
 const settle = async page => { await page.waitForLoadState('networkidle'); await page.waitForTimeout(2500); };
-async function openTank(page, tank) {
-  await page.goto(`${origin}/?preview=aquarium&look=3d&time=day&tank=${tank}`);
+async function openTank(page, tank, time = 'day') {
+  await page.goto(`${origin}/?preview=aquarium&look=3d&time=${time}&tank=${tank}`);
   await page.locator('.deep-tank[data-ready]').waitFor({ state: 'attached' });
   await settle(page);
 }
@@ -49,11 +49,13 @@ async function signIn(page) {
 }
 
 try {
-  // 수조 3장, 확대한 개체와 사진 팝업: the example viewer, no account.
+  // 수조 3장씩 낮과 밤, 확대한 개체와 사진 팝업: the example viewer, no account.
   for (const tank of ['freshwater', 'brackish', 'marine']) {
     const page = await browser.newPage({ viewport: { width: 974, height: 712 } });
     await openTank(page, tank);
     await page.screenshot({ path: `${out}/${tank}.jpg`, quality: 90 });
+    await openTank(page, tank, 'night');
+    await page.screenshot({ path: `${out}/${tank}-night.jpg`, quality: 90 });
     await page.close();
   }
   {

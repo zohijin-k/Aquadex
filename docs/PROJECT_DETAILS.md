@@ -48,8 +48,9 @@
 | 담수 수조 | 기수 수조 | 해수 수조 |
 | :---: | :---: | :---: |
 | ![예시 담수 수조](screenshots/freshwater.jpg) | ![예시 기수 수조](screenshots/brackish.jpg) | ![예시 해수 수조](screenshots/marine.jpg) |
+| ![예시 담수 수조의 밤](screenshots/freshwater-night.jpg) | ![예시 기수 수조의 밤](screenshots/brackish-night.jpg) | ![예시 해수 수조의 밤](screenshots/marine-night.jpg) |
 
-*예시 수조: 공개 예시 표본으로 구성한 기능 시연 화면입니다.*
+*예시 수조의 낮(위)과 밤(아래): 공개 예시 표본으로 구성한 기능 시연 화면입니다.*
 
 ### 개체 확대와 사진 팝업
 
