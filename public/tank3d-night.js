@@ -1,4 +1,4 @@
-// Day and night in the three-dimensional tank: which it is by the clock, and what that is to a specimen
+// The time of day in the three-dimensional tank: what it is by the clock, and what that is to a specimen
 // that is active in one of them. Plain numbers, so that the rules can be tried without a tank.
 
 const smooth = (from, to, value) => {
@@ -8,10 +8,20 @@ const smooth = (from, to, value) => {
 
 // How much of a night it is where the watcher is, from 0 in the day to 1. It gets light from half past five
 // to seven and dark from six to half past seven in the evening, all year round.
-export function nightAt(date) {
-  const hour = date.getHours() + date.getMinutes() / 60;
-  return 1 - smooth(5.5, 7, hour) * (1 - smooth(18, 19.5, hour));
-}
+const nightBy = hour => 1 - smooth(5.5, 7, hour) * (1 - smooth(18, 19.5, hour));
+
+// The light at an hour of the day: how much of a night it is, and how much of the glow of a low sun there is,
+// in the morning from five to half past eight and in the evening from half past four to eight.
+const lightBy = hour => ({
+  night: nightBy(hour),
+  dawn: smooth(5, 6.5, hour) * (1 - smooth(6.5, 8.5, hour)),
+  dusk: smooth(16.5, 18.5, hour) * (1 - smooth(18.5, 20, hour)),
+});
+
+export const lightAt = date => lightBy(date.getHours() + date.getMinutes() / 60);
+
+// The same four times of day whatever the clock says, each when it is most itself.
+export const moments = { day: lightBy(12), dusk: lightBy(18.5), night: lightBy(0), dawn: lightBy(6.5) };
 
 // How awake a specimen is, from -1 at rest to 1. Its owner has set when it is active: 'night' or 'day'.
 // One that nothing was set for is at 0 throughout, and lives as it would with no night at all.

@@ -3,11 +3,11 @@
 import * as THREE from './assets/three-0.187.0/three.min.js';
 import { faceLeft } from './sprite-renderer.js?v=4be6cc5c2933';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
-import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=9716a0c80434';
-import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=83aa76d07276';
+import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=311354a254f5';
+import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=22b666d43ded';
 import { amongLeaves, besideStone, depthCost, keptOut, liking, likingWorth, nearHaunt, roamFar, roamFront, roamWidth, towardEye, turnedToward, walked } from './tank3d-explore.js?v=5de2eacfd0b9';
-import { habits, wakefulness } from './tank3d-night.js?v=24c5e227baeb';
-import { lean, makeCreature } from './tank3d-creature.js?v=8a9de054f357';
+import { habits, moments, wakefulness } from './tank3d-night.js?v=c60cfe5a00d1';
+import { lean, makeCreature } from './tank3d-creature.js?v=e5b722bc4dd9';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
@@ -23,8 +23,8 @@ const photoModes = ['photo', 'outline', 'illustration'];
 // `modest` is for a browser that draws without a graphics processor: fewer pixels, no shadows.
 // `small` is for a tank among others on a page: its view stays put and leaves scrolling to the page, and a
 // press on a specimen goes straight to its own page.
-// `night` is how much of a night it is at first, from 0 to 1; `setNight` changes it.
-export function mountDeepTank(parent, { names, modest = false, small = false, night = 0, specimenName, specimenScientific, swims, photos, specimenHref }) {
+// `time` is the light of the time of day at first, as `lightAt` gives it; `setTime` changes it.
+export function mountDeepTank(parent, { names, modest = false, small = false, time = moments.day, specimenName, specimenScientific, swims, photos, specimenHref }) {
   const root = document.createElement('div');
   root.className = 'deep-tank';
   if (!small) root.setAttribute('role', 'region');
@@ -33,7 +33,8 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ni
     <p class="deep-wait visually-hidden" role="status">수조를 불러오는 중이에요.</p>
     <button type="button" class="deep-name" aria-hidden="true" disabled hidden><span></span><i></i></button>
     <ul class="deep-specimens visually-hidden" aria-label="이 수조의 표본"></ul>`;
-  root.dataset.night = night.toFixed(2);
+  const tellTime = () => { for (const name in time) root.dataset[name] = time[name].toFixed(2); };
+  tellTime();
   const canvas = root.querySelector('canvas');
   const wait = root.querySelector('.deep-wait');
   const nameTag = root.querySelector('.deep-name');
@@ -72,7 +73,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ni
   let active = false;
   let paused = false;
   let clock = 0;
-  let dark = night;
+  let daylight = { ...time };
   let frame = 0;
   let lastTime = 0;
   let cost = 0;
@@ -99,7 +100,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ni
 
   function enterHabitat(key) {
     if (current) scene.remove(current.land.group, current.water.group);
-    pourWater(key, dark);
+    pourWater(key, daylight);
     current = habitatOf(key);
     scene.add(current.land.group, current.water.group);
     shine();
@@ -108,6 +109,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ni
 
   // The lights are in the colours of the water, and weaker by night.
   function shine() {
+    const dark = daylight.night;
     sun.color.copy(shared.uSunColour.value);
     sun.intensity = 2.5 - dark * 1.1;
     sky.color.copy(shared.uTop.value).lerp(white, .55 - dark * .4);
@@ -116,11 +118,14 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ni
   }
 
   // Night falls, and day breaks, over a couple of seconds, or at once where nothing is to move.
-  function turnToNight(delta) {
-    if (dark === night) return;
+  function turnToTime(delta) {
+    const changing = Object.keys(daylight).filter(name => daylight[name] !== time[name]);
+    if (!changing.length) return;
     const step = still.matches ? 1 : delta / 2;
-    dark = dark < night ? Math.min(night, dark + step) : Math.max(night, dark - step);
-    pourWater(habitat, dark);
+    for (const name of changing) {
+      daylight[name] = daylight[name] < time[name] ? Math.min(time[name], daylight[name] + step) : Math.max(time[name], daylight[name] - step);
+    }
+    pourWater(habitat, daylight);
     shine();
   }
 
@@ -307,7 +312,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ni
   function live(creature, delta) {
     const { place, velocity, goal, swimmer, uniforms } = creature;
     creature.fear = Math.max(0, creature.fear - delta * .75);
-    creature.habits = habits(wakefulness(creature.activity, dark));
+    creature.habits = habits(wakefulness(creature.activity, daylight.night));
     const held = creature === hovered || creature === chosen;
     if (creature.food) seekFood(creature, delta);
     else if (creature.rest > 0 && !creature.fear) {
@@ -925,8 +930,8 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ni
     // Every tank on the page draws with the same uniforms, so each puts its own time and water in first.
     if (!still.matches) clock += delta;
     shared.uTime.value = clock;
-    pourWater(habitat, dark);
-    turnToNight(delta);
+    pourWater(habitat, daylight);
+    turnToTime(delta);
     if (!still.matches) {
       if (feeding) tendFood(delta);
       for (const creature of creatures) live(creature, delta);
@@ -998,7 +1003,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ni
     },
     // Builds a habitat ahead of its specimens, while the page still waits for them.
     async prepare(key) {
-      pourWater(key, dark);
+      pourWater(key, daylight);
       const { land, water } = habitatOf(key);
       await Promise.all([land.group, water.group].map(group => renderer.compileAsync(group, camera, scene)));
     },
@@ -1010,12 +1015,12 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ni
       if (!small) root.setAttribute('aria-label', names[key] + ' 수조');
       return change ? queueRefill() : filled;
     },
-    // How much of a night it is, from 0 to 1. It is let in while the tank is watched, and is already so
-    // when it was not.
-    setNight(value) {
-      night = value;
-      root.dataset.night = value.toFixed(2);
-      if (!active) dark = night;
+    // The light of the time of day. It changes before the eyes of whoever watches the tank, and has already
+    // changed when nobody did.
+    setTime(value) {
+      time = value;
+      tellTime();
+      if (!active) daylight = { ...time };
       draw();
     },
     // Out of sight, the tank keeps everything as it is and only stops drawing.

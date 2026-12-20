@@ -25,7 +25,7 @@ node tools/segmentation-bench/run.mjs --out /tmp/aquadex-bench   # 배경 분리
 | `test/browser.test.js` | 6 | Chromium에서 등록·수정, 실제 IS-Net 모델로 배경 제거, 두 브라우저 간 동기화, 스켈레톤, 사진 팝업, 로그아웃 예시 수조 |
 | `test/cutout.test.js` | 5 | `matte.js`·`subjectPixels`의 단위 테스트(자보다 표본 우선, 가는 더듬이 보존 등) |
 | `test/tank.test.js` | 7 | 수조 크기·배치·드래그·전체화면·먹이 주기 |
-| `test/tank3d-night.test.js` | 3 | 시각에 따른 낮밤, 야행성·주행성의 활동, 해·달 버튼과 `?time=` |
+| `test/tank3d-night.test.js` | 4 | 시각에 따른 새벽·낮·해 질 녘·밤, 야행성·주행성의 활동, 접속할 때마다 시계로 돌아가는 해·달 버튼과 `?time=` |
 | `test/consistency.test.js` | 13 | **새로 추가.** 행과 파일의 일관성: 업로드 중간 실패, 행 저장 실패, 응답 유실(등록·수정·삭제), 같은 요청의 동시 전송, 같은 revision에서 출발한 동시 수정·삭제, 삭제 직후 목록·공유 화면·사진 요청, Storage 삭제 재시도, 읽기 실패 |
 | `test/recovery.test.js` | 4 | 이미지가 아닌 파일·깨진 PNG·20 MB 초과 파일·6000×4000 사진, 모델 파일 또는 WebAssembly 런타임을 불러오지 못한 뒤 다시 시도(두 번째는 2단계에서 추가: 실패한 워커를 새로 만드는지), 등록 응답 유실 뒤 재시도 |
 | `test/segment-threads.test.js` | 2 | 2단계 추가. `vercel.json`이 COOP `same-origin`·COEP `require-corp`를 주는지, 실제 모델로 배경을 제거할 때 격리된 페이지에서는 여러 스레드, 격리되지 않은 페이지에서는 1스레드로 경고 없이 결과가 나오는지 |

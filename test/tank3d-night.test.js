@@ -1,16 +1,35 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { habits, nightAt, wakefulness } from '../public/tank3d-night.js';
+import { habits, lightAt, moments, wakefulness } from '../public/tank3d-night.js';
 import { startFixture } from './fixture.js';
 
-const at = (hour, minute = 0) => nightAt(new Date(2026, 11, 21, hour, minute));
+const light = (hour, minute = 0) => lightAt(new Date(2026, 11, 21, hour, minute));
+const at = (hour, minute) => light(hour, minute).night;
 
 test('it is day from seven to six and night from half past seven to half past five, with dusk and dawn between', () => {
   for (const hour of [7, 12, 18]) assert.equal(at(hour), 0, hour + ' o’clock');
   for (const [hour, minute] of [[19, 30], [0, 0], [5, 30]]) assert.equal(at(hour, minute), 1, hour + ':' + minute);
   assert.ok(at(18, 30) > 0 && at(18, 30) < at(19) && at(19) < 1);
   assert.ok(at(6) < 1 && at(6) > at(6, 30) && at(6, 30) > 0);
+});
+
+test('a low sun glows at dawn and at dusk, and not by day or in the night', () => {
+  for (const hour of [0, 4, 5, 9, 12, 16, 20, 23]) {
+    assert.equal(light(hour).dawn, 0, hour + ' o’clock');
+    assert.equal(light(hour).dusk, 0, hour + ' o’clock');
+  }
+  assert.deepEqual(light(6, 30), moments.dawn);
+  assert.deepEqual(light(18, 30), moments.dusk);
+  assert.deepEqual(moments.day, { night: 0, dawn: 0, dusk: 0 });
+  assert.deepEqual(moments.night, { night: 1, dawn: 0, dusk: 0 });
+  assert.equal(moments.dawn.dawn, 1);
+  assert.equal(moments.dusk.dusk, 1);
+  // It changes little by little: no minute of the day jumps.
+  for (let minute = 1; minute <= 1440; minute++) {
+    const [before, after] = [light(0, minute - 1), light(0, minute)];
+    for (const name of ['night', 'dawn', 'dusk']) assert.ok(Math.abs(after[name] - before[name]) < .03, name + ' at minute ' + minute);
+  }
 });
 
 test('a specimen is up at the time set for it and rests at the other, and one with none set is as it was', () => {
@@ -26,7 +45,7 @@ test('a specimen is up at the time set for it and rests at the other, and one wi
   assert.ok(up.haunts < down.haunts && down.haunts < 1 && up.liking < down.liking && up.roaming > down.roaming);
 });
 
-test('the 3D tank is dark when it is night where its watcher is, until the button turns it', { timeout: 240_000 }, async t => {
+test('the 3D tank has the light of its watcher’s time of day at every visit, and the button turns it for that visit', { timeout: 240_000 }, async t => {
   const { origin } = await startFixture(t);
   const browser = await chromium.launch();
   t.after(() => browser.close());
@@ -38,7 +57,7 @@ test('the 3D tank is dark when it is night where its watcher is, until the butto
   const tank = page.locator('.deep-tank[data-ready]');
   const night = () => tank.getAttribute('data-night');
   // How light the picture is, all in all: the canvas as it is on the page.
-  const light = async () => {
+  const brightness = async () => {
     await page.waitForTimeout(1500);
     const shot = (await page.locator('.deep-canvas').screenshot()).toString('base64');
     return page.evaluate(async data => {
@@ -61,27 +80,49 @@ test('the 3D tank is dark when it is night where its watcher is, until the butto
   await page.goto(origin + '/?preview=aquarium&look=3d&tank=freshwater');
   await tank.waitFor();
   assert.equal(await night(), '1.00');
-  const dark = await light();
+  const dark = await brightness();
   await toDay.click();
   assert.equal(await night(), '0.00');
-  const bright = await light();
+  const bright = await brightness();
   assert.ok(bright > dark * 1.5, 'by day ' + bright + ', by night ' + dark);
 
-  // The choice lasts when the page is opened again, and turning it back leaves it to the clock.
+  // Opened again, it is as the clock says, whatever was chosen before.
   await page.reload();
   await tank.waitFor();
-  assert.equal(await night(), '0.00');
-  await toNight.click();
   assert.equal(await night(), '1.00');
-  await page.clock.setFixedTime(new Date('2026-12-22T10:00:00+09:00'));
+
+  // So it is for one who comes back to the open page after a while, but not after a glance elsewhere.
+  const turnAway = hidden => page.evaluate(value => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, hidden);
+  await toDay.click();
+  await turnAway(true);
+  await page.clock.setFixedTime(new Date('2026-12-21T23:01:00+09:00'));
+  await turnAway(false);
+  assert.equal(await night(), '0.00');
+  await turnAway(true);
+  await page.clock.setFixedTime(new Date('2026-12-21T23:30:00+09:00'));
+  await turnAway(false);
+  assert.equal(await night(), '1.00');
+
+  // Turning it back leaves it to the clock, with the glow of a low sun.
+  await page.clock.setFixedTime(new Date('2026-12-22T06:30:00+09:00'));
   await page.reload();
   await tank.waitFor();
-  assert.equal(await night(), '0.00');
+  assert.equal(await tank.getAttribute('data-dawn'), '1.00');
+  await toNight.click();
+  assert.equal(await tank.getAttribute('data-dawn'), '0.00');
+  await toDay.click();
+  assert.equal(await tank.getAttribute('data-dawn'), '1.00');
 
-  // An address can ask for either, whatever the clock says.
+  // An address can ask for any of the four, whatever the clock says.
   await page.goto(origin + '/?preview=aquarium&look=3d&tank=freshwater&time=night');
   await tank.waitFor();
   assert.equal(await night(), '1.00');
+  await page.goto(origin + '/?preview=aquarium&look=3d&tank=freshwater&time=dusk');
+  await tank.waitFor();
+  assert.equal(await tank.getAttribute('data-dusk'), '1.00');
   assert.deepEqual(faults, []);
 
   // The flat tank has no night, nor a button for it.

@@ -978,12 +978,16 @@ test('a shared tank that is opened again is confirmed with the server, not sent 
   const answers = [];
   page.on('response', async response => {
     if (!response.url().endsWith('/api/viewer')) return;
-    const entry = { known: await response.request().headerValue('X-Aquadex-Known') };
+    const entry = {};
     answers.push(entry);
+    entry.known = await response.request().headerValue('X-Aquadex-Known');
     entry.body = await response.text();
   });
+  // The page may show what it kept before this test has read the answer.
+  const read = async () => { while (answers.some(entry => entry.body === undefined)) await page.waitForTimeout(20); };
   const shown = async () => {
     await page.locator('#tank-freshwater .creature').waitFor();
+    await read();
     assert.equal(await page.locator('#tank-freshwater .creature').evaluate(image => image.naturalWidth > 100), true);
   };
   await page.goto(origin + '/?tank=freshwater#view=' + viewerToken);
@@ -1000,6 +1004,7 @@ test('a shared tank that is opened again is confirmed with the server, not sent 
   // The catalogue reads the same tank, and is shown it without its being sent either.
   await page.getByRole('link', { name: '표본 도감' }).click();
   await page.getByRole('link', { name: '다시 보는 표본' }).first().waitFor();
+  await read();
   assert.deepEqual([answers.length, answers[2].known, answers[2].body], [3, whole.tag, '{"unchanged":true}']);
 
   // Once the owner changes it, it is sent anew, and that is what is kept from then on.
