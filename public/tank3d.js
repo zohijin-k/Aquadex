@@ -3,11 +3,11 @@
 import * as THREE from './assets/three-0.187.0/three.min.js';
 import { faceLeft } from './sprite-renderer.js?v=4be6cc5c2933';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
-import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=3568d11addfa';
-import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=3defaec47fa2';
+import { fillWithWater, pourWater, shared, sunDirection, surfaceHeight } from './tank3d-water.js?v=9716a0c80434';
+import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=83aa76d07276';
 import { amongLeaves, besideStone, depthCost, keptOut, liking, likingWorth, nearHaunt, roamFar, roamFront, roamWidth, towardEye, turnedToward, walked } from './tank3d-explore.js?v=5de2eacfd0b9';
 import { habits, wakefulness } from './tank3d-night.js?v=24c5e227baeb';
-import { lean, makeCreature } from './tank3d-creature.js?v=b384975a8f80';
+import { lean, makeCreature } from './tank3d-creature.js?v=8a9de054f357';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
@@ -109,10 +109,10 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ni
   // The lights are in the colours of the water, and weaker by night.
   function shine() {
     sun.color.copy(shared.uSunColour.value);
-    sun.intensity = 2.5 - dark * 1.5;
+    sun.intensity = 2.5 - dark * 1.1;
     sky.color.copy(shared.uTop.value).lerp(white, .55 - dark * .4);
-    sky.groundColor.copy(shared.uHorizon.value).lerp(sand, .35 - dark * .25);
-    sky.intensity = 1.5 - dark * .2;
+    sky.groundColor.copy(shared.uHorizon.value).lerp(sand, .35 - dark * .3);
+    sky.intensity = 1.5 + dark * .2;
   }
 
   // Night falls, and day breaks, over a couple of seconds, or at once where nothing is to move.

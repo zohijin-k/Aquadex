@@ -6,14 +6,15 @@ import * as THREE from './assets/three-0.187.0/three.min.js';
 export const surfaceHeight = 6;
 
 // Each habitat has its own water: clear and green-blue inland, clouded where river meets sea, blue offshore.
-// `night` is the same water by moonlight, where its murk and its name in colour are what is left of it.
+// `night` is the same water by moonlight, which keeps the hue it has by day. `moon` is what that light leaves
+// of the red, green and blue of the scenery.
 const waters = {
   freshwater: { top: '#9fe3dc', horizon: '#2f9aa0', deep: '#0d4a55', sun: '#fff4d6', fog: .062, caustics: .62, rays: .5,
-    night: { top: '#2b6076', horizon: '#123f52', deep: '#06202c', sun: '#8fb4d8', fog: .066, caustics: .2, rays: .3 } },
+    night: { top: '#2f949c', horizon: '#0f5460', deep: '#062c38', sun: '#a4e2ea', fog: .058, caustics: .34, rays: .2, moon: [.46, .87, 1.2] } },
   brackish: { top: '#c6dcae', horizon: '#6b9c86', deep: '#2b5148', sun: '#ffeec2', fog: .082, caustics: .42, rays: .42,
-    night: { top: '#4c6a62', horizon: '#25453f', deep: '#0d2422', sun: '#a3b8bd', fog: .084, caustics: .15, rays: .26 } },
+    night: { top: '#55877c', horizon: '#234f49', deep: '#0c2a29', sun: '#b9d6cf', fog: .074, caustics: .28, rays: .18, moon: [.6, .86, 1.02] } },
   marine: { top: '#86d4f5', horizon: '#1f7fb8', deep: '#083a66', sun: '#f3fbff', fog: .055, caustics: .7, rays: .55,
-    night: { top: '#235a8c', horizon: '#0e345c', deep: '#041a36', sun: '#8db6ea', fog: .06, caustics: .22, rays: .32 } },
+    night: { top: '#2c66b4', horizon: '#10357a', deep: '#071a48', sun: '#9dc0ff', fog: .053, caustics: .36, rays: .2, moon: [.5, .8, 1.3] } },
 };
 const colours = ['top', 'horizon', 'deep', 'sun'];
 for (const water of Object.values(waters)) {
@@ -102,6 +103,7 @@ export const shared = {
   uCaustics: { value: 1 },
   uRays: { value: .5 },
   uNight: { value: 0 },
+  uMoon: { value: new THREE.Vector3(1, 1, 1) },
   uSun: { value: sunDirection },
 };
 
@@ -118,6 +120,7 @@ export function pourWater(habitat, night = 0) {
   shared.uCaustics.value = mixed('caustics');
   shared.uRays.value = mixed('rays');
   shared.uNight.value = night;
+  shared.uMoon.value.fromArray(water.night.moon);
 }
 
 const waterGlsl = /* glsl */`
@@ -131,6 +134,7 @@ const waterGlsl = /* glsl */`
   uniform float uCaustics;
   uniform float uRays;
   uniform float uNight;
+  uniform vec3 uMoon;
   uniform vec3 uSun;
   vec3 waterColour(vec3 direction) {
     vec3 colour = mix(uHorizon, uTop, smoothstep(.02, .8, direction.y));
@@ -197,6 +201,12 @@ export function underwater(material, { head = '', normal = '', vertex = '', frag
         float lit = smoothstep(-.15, .8, facing.y);
         outgoingLight += diffuseColor.rgb * uSunColour * causticWeb(vPlace) * uCaustics * lit;
         ${glow}
+        ${nearness < 1 ? '' : `{
+          // The moon lights a pool in the middle of the tank that fades into the dark around it.
+          // What is seen clearer than its surroundings, as a specimen is, keeps its own colours.
+          float pool = 1. - smoothstep(2.5, 11., length((vPlace.xz - vec2(0., -1.)) * vec2(.85, 1.)));
+          outgoingLight *= mix(vec3(1.), uMoon * (.45 + .57 * pool), uNight);
+        }`}
         #include <opaque_fragment>`)
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = throughWater(gl_FragColor.rgb, mix(cameraPosition, vPlace, ' + nearness.toFixed(2) + '));\n#include <tonemapping_fragment>');
   };
@@ -313,9 +323,11 @@ function motes(random, count) {
   const points = new THREE.Points(geometry, waterShader({
     transparent: true, depthWrite: false,
     uniforms: { uPixels: { value: 800 } },
-    vertexShader: `attribute vec2 trait; uniform float uTime; uniform float uPixels; varying float vFade;
+    vertexShader: `attribute vec2 trait; uniform float uTime; uniform float uNight; uniform float uPixels; varying float vFade; varying float vSpark;
       void main() {
         vec3 place = position;
+        // By night one in three is alive, and lights up now and then.
+        vSpark = uNight * step(.67, fract(trait.x * 7.3)) * smoothstep(-.1, .9, sin(uTime * (.5 + trait.y * .5) + trait.x * 9.));
         place.x += sin(uTime * .13 * trait.y + trait.x) * .5;
         place.z += cos(uTime * .11 * trait.y + trait.x * 2.) * .5;
         place.y = mod(place.y - uTime * .035 * trait.y, ${surfaceHeight.toFixed(1)});
@@ -325,13 +337,13 @@ function motes(random, count) {
         place.xz = middle + mod(place.xz - middle + vec2(10., 8.), vec2(20., 16.)) - vec2(10., 8.);
         vec4 seen = viewMatrix * vec4(place, 1.);
         gl_Position = projectionMatrix * seen;
-        gl_PointSize = clamp(uPixels * .016 * trait.y / -seen.z, 1., 14.);
+        gl_PointSize = clamp(uPixels * (.016 * trait.y + .04 * vSpark) / -seen.z, 1., 18.);
         vFade = smoothstep(.6, 2., -seen.z) * smoothstep(15., 5., -seen.z);
       }`,
-    fragmentShader: `varying float vFade;
+    fragmentShader: `varying float vFade; varying float vSpark;
       void main() {
         float soft = smoothstep(.5, .08, length(gl_PointCoord - .5));
-        gl_FragColor = vec4(mix(uTop, vec3(1.), .5 - .34 * uNight), soft * vFade * .34);
+        gl_FragColor = vec4(mix(mix(uTop, vec3(1.), .5 - .34 * uNight), vec3(.45, 1., .92), vSpark), soft * vFade * mix(.34, .8, vSpark));
         #include <colorspace_fragment>
       }`,
   }));
