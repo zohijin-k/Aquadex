@@ -4,7 +4,7 @@
 import * as THREE from './assets/three-0.187.0/three.min.js';
 import { distances } from './tank3d-distance.js?v=fa99c3743c0e';
 import { readPose, readStance } from './tank3d-pose.js?v=7e9dc09622df';
-import { shared, underwater } from './tank3d-water.js?v=3568d11addfa';
+import { shared, underwater } from './tank3d-water.js?v=9716a0c80434';
 
 const solid = 96;
 const smooth = (from, to, value) => {
@@ -605,9 +605,10 @@ export async function makeCreature(source, { swimmer, crisp, headKnown = false }
     glow: `outgoingLight *= mix(.62, 1.08, smoothstep(-.7, .6, facing.y));
       outgoingLight += diffuseColor.rgb * mix(.06, .24, smoothstep(-.8, .5, facing.y));
       float rim = pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5);
-      // By night the water goes dark and they less so: they are what there is to see. One brought close, or
-      // pointed at, is shown in its own colours.
-      outgoingLight += diffuseColor.rgb * uNight * (.16 + uChosen * .4) * smoothstep(-.9, .5, facing.y);
+      // By night they go dark with the water and take some of the colour of its moonlight, but less than the
+      // scenery does. One brought close, or pointed at, is shown in its own colours.
+      outgoingLight += diffuseColor.rgb * uNight * (.14 + uChosen * .52) * smoothstep(-.9, .5, facing.y);
+      outgoingLight *= mix(vec3(1.), mix(vec3(1.), uMoon, .5) * .78, uNight * (1. - uChosen));
       outgoingLight += uTop * rim * (.12 + uChosen * .4) * smoothstep(-.35, .25, facing.y);`,
   });
   const shadow = new THREE.MeshDepthMaterial({ map, alphaTest: .42, side: THREE.DoubleSide });
