@@ -1,10 +1,11 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
-import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=a832cd11c20c';
+import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=a7b30fb4e106';
 import { mountAquarium, swims } from './aquarium-live.js?v=e14e602ddb21';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=966098268f97';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { tankNames } from './specimen-catalog.js?v=8fa279daabf8';
+import { nightAt } from './tank3d-night.js?v=24c5e227baeb';
 import { mountSpecimenPhotos } from './viewer-photos.js?v=9b93ffd9dbc7';
 
 const aquarium = document.querySelector('.aquarium');
@@ -17,6 +18,7 @@ const controls = document.getElementById('tank-controls');
 const fullscreenButton = document.getElementById('tank-fullscreen');
 const pageFillButton = document.getElementById('tank-page-fill');
 const feedButton = document.getElementById('tank-feed');
+const nightButton = document.getElementById('tank-night');
 // Where the screen itself cannot be taken over, as on an iPhone, filling the page is the only way to enlarge.
 fullscreenButton.hidden = !(document.fullscreenEnabled && tankView.requestFullscreen);
 const fullscreenExit = document.getElementById('tank-fullscreen-exit');
@@ -174,6 +176,38 @@ feedButton.addEventListener('click', async () => {
   feedButton.title = '먹이 주기';
 });
 
+// The 3D tank is dark when it is night where its watcher is. The button turns it to the other for as long
+// as this tab stays open, or until it is turned back to what the clock says. An address with ?time=day or
+// ?time=night keeps it so whatever the clock says.
+const times = ['day', 'night'];
+const timeKey = 'aquadex-tank-time';
+let chosenTime = times.find(time => time === initialParams.get('time'));
+try {
+  chosenTime ??= times.find(time => time === sessionStorage.getItem(timeKey));
+} catch { /* Storage may be turned off. */ }
+const nightNow = () => (chosenTime ? Number(chosenTime === 'night') : nightAt(new Date()));
+
+function showTime() {
+  const night = nightNow();
+  nightButton.dataset.shown = night > .5 ? 'night' : 'day';
+  nightButton.title = night > .5 ? '낮으로 바꾸기' : '밤으로 바꾸기';
+  nightButton.setAttribute('aria-label', nightButton.title);
+  deep?.setNight(night);
+}
+
+nightButton.addEventListener('click', () => {
+  const next = nightButton.dataset.shown === 'night' ? 'day' : 'night';
+  const byClock = nightAt(new Date()) > .5 ? 'night' : 'day';
+  chosenTime = next === byClock ? undefined : next;
+  try {
+    if (chosenTime) sessionStorage.setItem(timeKey, chosenTime);
+    else sessionStorage.removeItem(timeKey);
+  } catch { /* As above. */ }
+  showTime();
+});
+showTime();
+setInterval(showTime, 60_000);
+
 function applyLook() {
   const isDeep = look === 'deep';
   document.body.classList.toggle('tank-deep', isDeep);
@@ -184,11 +218,12 @@ function applyLook() {
 
 async function mountDeep() {
   if (!deep) {
-    const { mountDeepTank } = await import('./tank3d.js?v=383de46b7470');
+    const { mountDeepTank } = await import('./tank3d.js?v=bdc41d4195a3');
     if (look !== 'deep') return;
     deep ??= mountDeepTank(tankView, {
       names: tankNames,
       modest: drawsInSoftware(),
+      night: nightNow(),
       specimenName,
       specimenScientific,
       swims,
@@ -376,7 +411,7 @@ function lightenStock(stock) {
   lightening = true;
   setTimeout(async () => {
     try {
-      const { lightenSprites } = await import('./sprite-upkeep.js?v=56cb2a7f1809');
+      const { lightenSprites } = await import('./sprite-upkeep.js?v=7b5fbe5906e1');
       if (await lightenSprites(heavy)) syncStock();
     } catch {
       // They stay as they are until the next visit.
@@ -408,5 +443,7 @@ window.addEventListener('hashchange', () => {
   if (token !== viewerToken) location.reload();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) resume();
+  if (document.hidden) return;
+  showTime();
+  resume();
 });

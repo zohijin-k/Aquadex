@@ -18,13 +18,13 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css?v=21664bac51d8">
   <link rel="stylesheet" href="viewer.css?v=03ece2064ea2">
-  <link rel="stylesheet" href="deep.css?v=2371cea2d810">
-  <link rel="stylesheet" href="tank3d.css?v=06ba70e3826c">
+  <link rel="stylesheet" href="deep.css?v=584938b13633">
+  <link rel="stylesheet" href="tank3d.css?v=cea8d9cfc7da">
   <script>
     // Without full screen, as on iPhone, the tank has one button fewer; the loading outline matches it from the start.
     if (!(document.fullscreenEnabled && Element.prototype.requestFullscreen)) document.documentElement.classList.add('no-fullscreen');
   </script>
-  <script type="module" src="aquarium.js?v=c8de71c5ef75"></script>
+  <script type="module" src="aquarium.js?v=35b693a3cab5"></script>
 </head>
 <body class="tank-page online-layout tank-deep">
   <main class="aquarium" aria-label="아쿠아덱스 (Aquadex)">
@@ -35,6 +35,7 @@
         <span class="tank-loading-name"></span>
         <div class="tank-actions">
           <span class="pixel-icon-button"></span>
+          <span class="pixel-icon-button tank-loading-night"></span>
           <span class="pixel-icon-button"></span>
           <span class="pixel-icon-button"></span>
           <span class="pixel-icon-button"></span>
@@ -53,6 +54,9 @@
       <div class="tank-actions">
         <button type="button" id="tank-feed" class="pixel-outline pixel-icon-button" aria-label="먹이 주기" title="먹이 주기" aria-pressed="false">
           <span class="pixel-icon icon-feed" aria-hidden="true"></span>
+        </button>
+        <button type="button" id="tank-night" class="pixel-outline pixel-icon-button" aria-label="밤으로 바꾸기" title="밤으로 바꾸기">
+          <span class="pixel-icon icon-night" aria-hidden="true"></span>
         </button>
         <details class="site-menu tank-menu" id="tank-menu" hidden>
           <summary class="pixel-outline pixel-icon-button" aria-label="수조 메뉴"><span class="hamburger-icon" aria-hidden="true"></span></summary>

@@ -159,6 +159,9 @@
 
 .tank-deep .tank-actions #tank-researcher .icon-person { --deep-icon: url("assets/deep-person.svg?v=65a77c69e2b3"); width: 23px; height: 23px; background: currentColor; mask: var(--deep-icon) center / contain no-repeat; -webkit-mask: var(--deep-icon) center / contain no-repeat; image-rendering: auto; }
 
+/* Day and night are only in this tank, not in the flat one. */
+body:not(.tank-deep) :is(#tank-night, .tank-loading-night) { display: none; }
+
 /* An open menu lies over the message that a specimen has been added. */
 .tank-page.tank-deep .controls:has(.site-menu[open]) { z-index: 5; }
 

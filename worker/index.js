@@ -138,6 +138,7 @@ function fields(body, { legacy = false, previous = {} } = {}) {
   const previousDetails = previous.details ?? {};
   const {
     name, scientific, taxonomy, traits,
+    activity = previousDetails.activity ?? '',
     collectedOn = previousDetails.collectedOn ?? '',
     collector = previousDetails.collector ?? '',
     collectionLocation = previousDetails.collectionLocation ?? '',
@@ -145,6 +146,7 @@ function fields(body, { legacy = false, previous = {} } = {}) {
   if (
     typeof name !== 'string' || name.length > 80 ||
     typeof scientific !== 'string' || scientific.length > 160 ||
+    !['', 'day', 'night'].includes(activity) ||
     (!legacy && !name.trim() && !scientific.trim())
   ) throw new RequestError(400, invalid);
   return {
@@ -156,6 +158,8 @@ function fields(body, { legacy = false, previous = {} } = {}) {
       scientific: scientific.trim(),
       taxonomy: textList(taxonomy, 900),
       traits: textList(traits, 1500),
+      // When it is active, where that is known: the 3D tank has a day and a night.
+      ...(activity && { activity }),
       collectedOn: collectionDate(collectedOn),
       collector: collectionText(collector, 80),
       collectionLocation: collectionText(collectionLocation, 160),
@@ -310,7 +314,7 @@ const viewerRows = ' FROM aquarium_settings a LEFT JOIN specimens s ON s.owner =
 const viewerTagForm = /^[0-9a-f]{32}$/;
 async function viewerTag(rows) {
   const { title, viewer_photos, researcher_name, researcher_affiliation, researcher_website, researcher_email, researcher_instagram, researcher_avatar } = rows[0];
-  const told = JSON.stringify([1, title, viewer_photos, researcher_name, researcher_affiliation, researcher_website, researcher_email,
+  const told = JSON.stringify([2, title, viewer_photos, researcher_name, researcher_affiliation, researcher_website, researcher_email,
     researcher_instagram, researcher_avatar, rows.map(row => [row.tank, row.revision])]);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(told));
   return Array.from(new Uint8Array(digest).subarray(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
@@ -345,7 +349,7 @@ async function readViewer(db, request) {
       id: String(records.length), revision: row.revision, sprite: row.sprite, displaySize, headDirection, motionGroup,
       spriteMode,
       photoCount: row.viewer_photos ? galleryKeys(row).length : 0,
-      details: { name: details.name, scientific: details.scientific, taxonomy: details.taxonomy ?? [] },
+      details: { name: details.name, scientific: details.scientific, taxonomy: details.taxonomy ?? [], ...(details.activity && { activity: details.activity }) },
     });
   }
   const { title, researcher_name, researcher_affiliation, researcher_website, researcher_email, researcher_instagram, researcher_avatar } = results[0];

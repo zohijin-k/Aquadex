@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const out = process.argv[2] ?? fileURLToPath(new URL('../public/assets/share.jpg', import.meta.url));
-const tank = 'https://aquadex-three.vercel.app/?tank=freshwater#view=5b5a5a5935b192835495d29a45f1cb06';
+const tank = 'https://aquadex-three.vercel.app/?tank=freshwater&time=day#view=5b5a5a5935b192835495d29a45f1cb06';
 const browser = await chromium.launch({ args: ['--use-angle=metal', '--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1.5 });
