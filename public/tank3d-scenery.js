@@ -284,6 +284,10 @@ export function buildHabitat(habitat, { light = false } = {}) {
   const group = new THREE.Group();
   // What a walking specimen has to go around, as circles on the ground.
   const obstacles = [];
+  // What the specimens keep near, as circles on the ground too: the stones, and the stands of weed with how
+  // tall each is.
+  const stones = [];
+  const weeds = [];
   const matrix = new THREE.Matrix4();
   const spin = new THREE.Quaternion();
   const turn = new THREE.Euler();
@@ -319,7 +323,11 @@ export function buildHabitat(habitat, { light = false } = {}) {
         scatter(shape, material, own, { sunk: .22, colour: (c, i) => c.set(colours[i % colours.length]).offsetHSL(0, 0, between(-.04, .04)) });
       }
     });
-    for (const [x, z, scale] of items) if (scale > .28) obstacles.push({ x, z, radius: scale * 1.02, top: groundHeight(x, z) + scale * .75 });
+    for (const [x, z, scale] of items) {
+      if (scale <= .28) continue;
+      obstacles.push({ x, z, radius: scale * 1.02, top: groundHeight(x, z) + scale * .75 });
+      stones.push({ x, z, radius: scale * 1.02 });
+    }
   }
 
   // `back` ones lie further in, where the eye can go, and are larger for the wider ground they lie on.
@@ -334,6 +342,7 @@ export function buildHabitat(habitat, { light = false } = {}) {
 
   // A stand of leaves around a point, taller in the middle.
   function stand(x, z, count, spread, height) {
+    weeds.push({ x, z, radius: spread, height });
     return Array.from({ length: light ? Math.ceil(count * .7) : count }, () => {
       const angle = random() * 6.283;
       const away = Math.sqrt(random());
@@ -405,7 +414,7 @@ export function buildHabitat(habitat, { light = false } = {}) {
   if (habitat === 'freshwater') freshwater();
   else if (habitat === 'brackish') brackish();
   else marine();
-  return { group, obstacles, springs: springs.map(([x, z]) => [x, groundHeight(x, z) + .05, z]) };
+  return { group, obstacles, stones, weeds, springs: springs.map(([x, z]) => [x, groundHeight(x, z) + .05, z]) };
 
   // A clear stream-fed pond: rounded grey stones, sunken wood, eelgrass, hornwort and lily pads overhead.
   function freshwater() {
@@ -438,6 +447,11 @@ export function buildHabitat(habitat, { light = false } = {}) {
     leaves({ width: .05, curl: .75, steps: 6 }, [...stand(-7.4, -8.4, 20, .7, .6), ...stand(6.2, -9.6, 20, .7, .6), ...stand(-1.4, -13.6, 20, .8, .65), ...stand(9.4, -13.4, 18, .8, .6), ...stand(-9.8, -12.6, 18, .8, .6)],
       ['#7cb83f', '#93c94f', '#62a23a'], { sway: .14 });
     springs.push([-6.6, -10.2], [5.2, -15.4]);
+    // Out in the open by the glass, two small stones and two tufts of weed, for the specimens to keep by
+    // where they are best seen. A narrow screen shows nothing of what lies to the sides.
+    rocks([[-1.2, -1.6, .4], [1.4, -.4, .33]], ['#8b8d88', '#777c7c', '#9a9384', '#6d7473'], { moss: '#5f7d35', amount: .6 });
+    feathery(stand(1, -2.4, 5, .45, 1.3), ['#3f7f35', '#58963a', '#6fa63f']);
+    leaves({ width: .045, curl: .5 }, stand(-1.9, .2, 14, .42, .95), ['#5f9b35', '#78b340', '#4b8534', '#93bd4e'], { sway: .42 });
   }
 
   function lilies(items) {
@@ -497,6 +511,9 @@ export function buildHabitat(habitat, { light = false } = {}) {
     stakes([[9.4, -7.6, .1], [10.6, -9.4, -.1], [11.9, -11.4, .12], [13.3, -13.6, -.08], [-11.6, -10.4, .1], [-12.9, -12.6, -.12]]);
     pebbles(160, ['#8d8069', '#6a6556', '#b5a78a', '#d8cfb8'], .15, { back: true });
     springs.push([-6.2, -9.6], [6.8, -13.8]);
+    // By the glass, as in the pond: two small stones and two tufts of eelgrass to keep by.
+    rocks([[-1.2, -1.6, .4], [1.4, -.4, .33]], ['#6f6a5e', '#5d5f58', '#7d7462', '#54584f'], { moss: '#6b6b2f', amount: .5 });
+    leaves({ width: .026, curl: .65 }, [...stand(1, -2.4, 22, .5, 1.35), ...stand(-1.9, .2, 18, .42, .95)], ['#6d9038', '#83a547', '#5b7d34', '#9aae58'], { sway: .5 });
   }
 
   function oysters(clumps) {
@@ -556,6 +573,9 @@ export function buildHabitat(habitat, { light = false } = {}) {
     leaves({ width: .05, curl: .7, steps: 7, wave: .02 }, [...stand(-7.6, -8.6, 18, .6, .6), ...stand(6.4, -9.8, 18, .6, .6), ...stand(-1.2, -14, 18, .8, .65), ...stand(9.6, -13.6, 16, .7, .6)],
       ['#4ea07a', '#63b98a', '#3f8a6c'], { sway: .18 });
     springs.push([-6.8, -10.4], [5.4, -15.6]);
+    // By the glass, as in the pond: two small stones and two tufts of seagrass to keep by.
+    rocks([[-1.2, -1.6, .4], [1.4, -.4, .33]], ['#8a7f8c', '#74707f', '#9a8d88', '#68697a'], { moss: '#8a5a72', amount: .42 });
+    leaves({ width: .05, curl: .7, steps: 7, wave: .02 }, [...stand(1, -2.4, 16, .5, 1.3), ...stand(-1.9, .2, 14, .42, .95)], ['#4ea07a', '#63b98a', '#3f8a6c'], { sway: .18 });
   }
 
   // A sea fan: one trunk forking over and over within a plane.
