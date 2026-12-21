@@ -92,9 +92,38 @@ async function api(path, { method = 'GET', data, headers, credentials, wait = pa
   return result;
 }
 
-export const readSession = () => api('session', { wait: sessionPatience });
+// Only the editor signs in. Others see the tank through its shared link, or the examples without one. This browser
+// remembers that the editor signed in here, and nothing more, so that only they hear of their own catalog.
+const editorKey = 'aquadex-editor-here';
+
+function rememberEditor(signedIn) {
+  try {
+    if (signedIn) localStorage.setItem(editorKey, '1');
+    else localStorage.removeItem(editorKey);
+  } catch {
+    // Without storage an outage shows the examples to the editor as well.
+  }
+}
+
+export function editorWasHere() {
+  try {
+    return localStorage.getItem(editorKey) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export async function readSession() {
+  const session = await api('session', { wait: sessionPatience });
+  rememberEditor(session.authenticated === true);
+  return session;
+}
+
 export const signInWithPassword = (email, password) => api('auth/login', { method: 'POST', data: { email, password } });
-export const signOut = () => api('auth/logout', { method: 'POST' });
+export async function signOut() {
+  await api('auth/logout', { method: 'POST' });
+  rememberEditor(false);
+}
 export const readStock = () => api('specimens');
 export const readAquariumSettings = () => api('aquarium');
 export const saveAquariumTitle = title => api('aquarium', { method: 'PUT', data: { title } });

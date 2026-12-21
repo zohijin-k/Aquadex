@@ -1,4 +1,4 @@
-import { readSession } from './specimen-storage.js?v=463265587d9d';
+import { editorWasHere, readSession } from './specimen-storage.js?v=06dc4a7d6e25';
 
 // What a page says while the server cannot be reached, with a way to ask again.
 export function mountConnectionNotice() {
@@ -41,8 +41,9 @@ export function mountConnectionNotice() {
   };
 }
 
-// Whether someone is signed in. A server that does not answer is not the same as nobody being signed in,
-// so the page waits here, saying so, until there is an answer.
+// Whether the editor is signed in. For the editor, a server that does not answer is not the same as being signed
+// out, so the page waits here, saying so, until there is an answer. A visitor has only the examples to see, and
+// those need no server: null.
 export async function settledSession(notice, onFailure) {
   const askOnReturn = () => { if (!document.hidden) notice.ask(); };
   document.addEventListener('visibilitychange', askOnReturn);
@@ -53,6 +54,7 @@ export async function settledSession(notice, onFailure) {
         notice.hide();
         return session;
       } catch {
+        if (!editorWasHere()) return null;
         onFailure();
         await new Promise(resolve => {
           notice.show('내 도감에 연결하지 못했어요.', resolve, { offerExample: true });

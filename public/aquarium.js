@@ -1,11 +1,11 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
-import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=463265587d9d';
+import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=06dc4a7d6e25';
 import { mountAquarium, swims } from './aquarium-live.js?v=e14e602ddb21';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=966098268f97';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { tankNames } from './specimen-catalog.js?v=8fa279daabf8';
-import { mountConnectionNotice, settledSession } from './connection.js?v=6c81c7ce0cea';
+import { mountConnectionNotice, settledSession } from './connection.js?v=100dcb444778';
 import { hourAt, hours, lightBy, momentOf } from './tank3d-night.js?v=d30a62313039';
 import { mountSpecimenPhotos } from './viewer-photos.js?v=9b93ffd9dbc7';
 
@@ -460,7 +460,7 @@ function lightenStock(stock) {
   lightening = true;
   setTimeout(async () => {
     try {
-      const { lightenSprites } = await import('./sprite-upkeep.js?v=34673a752da6');
+      const { lightenSprites } = await import('./sprite-upkeep.js?v=b2b3fb748100');
       if (await lightenSprites(heavy)) syncStock();
     } catch {
       // They stay as they are until the next visit.

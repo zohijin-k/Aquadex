@@ -43,15 +43,20 @@ async function openSite(t, { width = 390, height = 844 } = {}) {
   });
   await page.route(origin + '/api/specimens', route => answer(route, server.stock, server.records));
   await page.route(origin + '/api/aquarium', route => answer(route, server.stock, { title: '나의 수조' }));
+  const signedInBefore = async () => {
+    await page.goto(origin + '/lab.html');
+    await page.getByRole('link', { name: '개체 추가' }).waitFor();
+  };
   const comeBack = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  return { origin, page, server, comeBack, notice: page.locator('#connection-notice'), retry: page.getByRole('button', { name: '다시 시도' }) };
+  return { origin, page, server, comeBack, signedInBefore, notice: page.locator('#connection-notice'), retry: page.getByRole('button', { name: '다시 시도' }) };
 }
 
 const cards = '.catalog-grid .card:not([aria-hidden="true"]) .catalog-specimen:visible';
 const status = page => page.locator('#catalog-search-status').textContent();
 
 test('a catalog that cannot tell who is signed in says so instead of showing the examples', { timeout: 40_000 }, async t => {
-  const { origin, page, server, comeBack, notice, retry } = await openSite(t);
+  const { origin, page, server, comeBack, signedInBefore, notice, retry } = await openSite(t);
+  await signedInBefore();
   for (const failure of ['down', 'offline']) {
     server.session = failure;
     await page.goto(origin + '/lab.html');
@@ -81,7 +86,8 @@ test('a catalog that cannot tell who is signed in says so instead of showing the
 });
 
 test('a server that recovers leads back to the own tank and catalog, not to the examples', { timeout: 40_000 }, async t => {
-  const { origin, page, server, notice, retry } = await openSite(t);
+  const { origin, page, server, signedInBefore, notice, retry } = await openSite(t);
+  await signedInBefore();
   server.session = 'down';
   await page.goto(origin + '/');
   await notice.getByText('내 도감에 연결하지 못했어요.').waitFor();
@@ -96,15 +102,38 @@ test('a server that recovers leads back to the own tank and catalog, not to the 
   assert.equal(new URL(await page.locator('#catalog-link').evaluate(link => link.href)).searchParams.has('preview'), false);
 });
 
-test('visitors, and a session that does not answer, are told apart from a failure', { timeout: 40_000 }, async t => {
-  const { origin, page, server, notice } = await openSite(t);
+test('visitors see the examples whether or not the server answers, and only the editor hears of a failure', { timeout: 40_000 }, async t => {
+  const { origin, page, server, signedInBefore, notice } = await openSite(t);
   server.signedIn = false;
   await page.goto(origin + '/lab.html');
   await page.getByText('예시 표본', { exact: true }).waitFor();
   assert.equal(await notice.isVisible(), false);
+  for (const failure of ['down', 'offline']) {
+    server.session = failure;
+    await page.goto(origin + '/lab.html');
+    await page.getByText('예시 표본', { exact: true }).waitFor();
+    assert.equal(await notice.isVisible(), false);
+    await page.goto(origin + '/');
+    await page.getByRole('heading', { name: '예시 수조', exact: true }).waitFor();
+    assert.equal(await notice.isVisible(), false);
+  }
 
-  await page.clock.install();
+  // Once the editor's session has ended, this browser is a visitor's again.
+  server.session = 'ok';
   server.signedIn = true;
+  await signedInBefore();
+  server.signedIn = false;
+  await page.goto(origin + '/lab.html');
+  await page.getByText('예시 표본', { exact: true }).waitFor();
+  server.session = 'down';
+  await page.goto(origin + '/lab.html');
+  await page.getByText('예시 표본', { exact: true }).waitFor();
+  assert.equal(await notice.isVisible(), false);
+
+  server.session = 'ok';
+  server.signedIn = true;
+  await signedInBefore();
+  await page.clock.install();
   server.session = 'silent';
   await page.goto(origin + '/lab.html');
   await page.locator('.catalog-loading-card').first().waitFor();
