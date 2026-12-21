@@ -101,7 +101,7 @@ test('when the WebAssembly runtime cannot be loaded, removing the background aga
   assert.equal(corner, 0, 'the backdrop is cut out on the second try');
 });
 
-test('a registration whose reply is lost keeps the form, and saving again stores the specimen once', { timeout: 40_000 }, async t => {
+for (const change of [false, true]) test('a registration whose reply is lost keeps the form, and saving again stores the specimen once, changed=' + change, { timeout: 40_000 }, async t => {
   const { page, api, login, origin } = await openConverter(t);
   // Without the model; the plain backdrop is separated by colour.
   await page.route('**/segment-worker.js', route => route.fulfill({
@@ -138,12 +138,20 @@ test('a registration whose reply is lost keeps the form, and saving again stores
   await page.locator('#registration-status[data-error]').getByText('저장 공간에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.').waitFor();
 
   failure = null;
+  if (change) {
+    await page.locator('input[name=name]').fill('고친 이름');
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.locator('#place-specimen').click();
+    await page.locator('#registration-status[data-error]').getByText(/아직 저장되지/).waitFor();
+    assert.equal(await page.locator('input[name=name]').inputValue(), '고친 이름');
+    page.once('dialog', dialog => dialog.accept());
+  }
   await Promise.all([page.waitForURL(url => url.searchParams.has('added')), page.locator('#place-specimen').click()]);
-  assert.equal(posts, 3);
+  assert.equal(posts, change ? 4 : 3);
   const cookie = await login(accounts.alice);
   const stock = await (await api('specimens', { cookie })).json();
   const names = Object.values(stock).flat().map(item => item.details.name);
-  assert.deepEqual(names, ['응답을 잃은 표본'], 'stored once, not once per attempt');
+  assert.deepEqual(names, [change ? '고친 이름' : '응답을 잃은 표본'], 'stored once, not once per attempt');
   // A photograph is kept as WebP, a fraction of the PNG it would be.
   assert.match(Object.values(stock).flat()[0].sprite, /^data:image\/webp;base64,/);
   assert.equal(new URL(page.url()).searchParams.get('added'), Object.values(stock).flat()[0].id);

@@ -27,10 +27,12 @@ function json(data, status = 200) {
   return Response.json(data, { status, headers: privateHeaders });
 }
 
-async function accountKey(owner) {
+async function digestText(owner) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(owner));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
+
+const accountKey = digestText;
 
 async function session(user) {
   const authProvider = 'email';
@@ -373,8 +375,9 @@ async function readViewerPhoto(env, token, revision, index) {
 async function putPhoto(bucket, photo, written) {
   if (!photo) return null;
   const key = 'specimen-photos/' + crypto.randomUUID();
-  await bucket.put(key, photo.bytes, { httpMetadata: { contentType: photo.type } });
+  // A committed upload can lose its acknowledgement. Track our unique key before the await.
   written.push(key);
+  await bucket.put(key, photo.bytes, { httpMetadata: { contentType: photo.type } });
   return key;
 }
 
@@ -393,6 +396,27 @@ async function cleanup(bucket, keys) {
   }
 }
 
+// Only the original registration (or its confirmed correction) may be replayed.
+// A normal edit removes this metadata, so an old form cannot overwrite a newer edit.
+async function registrationStamp(body, metadata) {
+  const original = await digestText(body.photo);
+  const content = await digestText(JSON.stringify([metadata, body.sprite, body.detailPhoto ?? null, body.cutout ?? null]));
+  return { original, content };
+}
+
+function replayRegistration(row, body, stamp) {
+  if (!row || row.deleted || row.tank !== body.tank) throw new RequestError(409, changed);
+  const { registration, details } = JSON.parse(row.metadata);
+  if (!registration || registration.revision !== row.revision || registration.original !== stamp.original) {
+    throw new RequestError(409, changed);
+  }
+  if (registration.content === stamp.content) return json({ id: body.id });
+  return json({
+    error: '이 사진은 이미 등록됐어요. 저장된 내용과 지금 입력한 내용이 달라요.',
+    registrationConflict: { revision: row.revision, name: details.name || details.scientific },
+  }, 409);
+}
+
 async function create(request, env, owner, importing) {
   const body = await readBody(request);
   if (importing && body.accountKey !== await accountKey(owner)) {
@@ -400,16 +424,18 @@ async function create(request, env, owner, importing) {
   }
   if (!tanks.includes(body.tank) || !specimenID.test(body.id)) throw new RequestError(400, invalid);
   const existing = await scope(env.DB, owner, body.id).first();
-  if (existing) {
-    if (importing || (!existing.deleted && existing.tank === body.tank)) return json({ id: body.id });
-    throw new RequestError(409, changed);
-  }
+  if (existing && importing) return json({ id: body.id });
 
   const legacy = importing && body.id === 'legacy-marine';
   const metadata = fields(body, { legacy });
   const original = legacy && body.photo == null ? null : image(body.photo, maxPhotoBytes);
   const detail = body.detailPhoto == null ? null : image(body.detailPhoto, maxPhotoBytes);
   const cutout = body.cutout === undefined ? null : image(body.cutout, maxSpriteBytes, cutoutTypes);
+  const revision = crypto.randomUUID();
+  if (!importing) {
+    metadata.registration = { ...await registrationStamp(body, metadata), revision };
+    if (existing) return replayRegistration(existing, body, metadata.registration);
+  }
   const written = [];
   let saved;
   try {
@@ -419,14 +445,17 @@ async function create(request, env, owner, importing) {
     saved = await env.DB.prepare(
       'INSERT INTO specimens (owner, id, tank, sprite, metadata, original_key, detail_key, revision, created_at) ' +
       'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (owner, id) DO NOTHING'
-    ).bind(owner, body.id, body.tank, body.sprite, JSON.stringify(metadata), originalKey, detailKey, crypto.randomUUID(), Date.now()).run();
+    ).bind(owner, body.id, body.tank, body.sprite, JSON.stringify(metadata), originalKey, detailKey, revision, Date.now()).run();
   } catch (error) {
     // A write can succeed even if its reply is lost. Keep anything the row references.
     const current = assignedPhotoKeys(await scope(env.DB, owner, body.id).first());
     await cleanup(env.BUCKET, written.filter(key => !current.has(key)));
     throw error;
   }
-  if (!saved.meta.changes) await cleanup(env.BUCKET, written);
+  if (!saved.meta.changes) {
+    await cleanup(env.BUCKET, written);
+    if (!importing) return replayRegistration(await scope(env.DB, owner, body.id).first(), body, metadata.registration);
+  }
   return json({ id: body.id }, saved.meta.changes ? 201 : 200);
 }
 
@@ -454,7 +483,13 @@ async function update(request, env, owner, row) {
   const body = await readBody(request);
   verifyRevision(row, body.revision);
   const previousMetadata = JSON.parse(row.metadata);
-  const metadata = fields(body, { previous: previousMetadata });
+  const correcting = body.correctRegistration === true;
+  const metadata = fields(body, correcting ? {} : { previous: previousMetadata });
+  if (correcting && (body.tank !== row.tank || body.gallery !== undefined || body.detailPhoto === undefined ||
+      !previousMetadata.registration || previousMetadata.registration.revision !== row.revision ||
+      typeof body.photo !== 'string' || await digestText(body.photo) !== previousMetadata.registration.original)) {
+    throw new RequestError(409, changed);
+  }
   const cutout = body.cutout === undefined ? null : image(body.cutout, maxSpriteBytes, cutoutTypes);
   const previous = galleryKeys(row);
   let photos;
@@ -478,7 +513,8 @@ async function update(request, env, owner, row) {
   let galleryColumn = row.gallery_keys;
   const revision = crypto.randomUUID();
   try {
-    const cutoutKey = cutout ? await putPhoto(env.BUCKET, cutout, written) : previousMetadata.cutoutKey;
+    if (correcting) metadata.registration = { ...await registrationStamp(body, metadata), revision };
+    const cutoutKey = cutout ? await putPhoto(env.BUCKET, cutout, written) : correcting ? null : previousMetadata.cutoutKey;
     if (cutoutKey) metadata.cutoutKey = cutoutKey;
     if (photos) {
       nextGallery = [];
