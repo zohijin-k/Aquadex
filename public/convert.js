@@ -1,5 +1,5 @@
 import { encodeSprite, encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, subjectPixels, renderSprite, renderPixelPhoto, readPhoto, rotateSprite } from './sprite-renderer.js?v=4be6cc5c2933';
-import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=a7b30fb4e106';
+import { encodePhoto, savePhotoSpecimen } from './specimen-storage.js?v=463265587d9d';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { markBusy } from './stage-busy.js?v=c246cfde5515';
@@ -318,11 +318,15 @@ function markBrush(event, previous) {
   return { x, y };
 }
 
-uploader.addEventListener('change', () => {
+function takeUpload() {
   const file = uploader.files[0];
   uploader.value = '';
   convert(file);
-});
+}
+
+uploader.addEventListener('change', takeUpload);
+// On a slow connection a photo can be chosen before this script is here to hear of it.
+if (uploader.files.length) takeUpload();
 
 for (const type of ['dragenter', 'dragover']) {
   drop.addEventListener(type, event => {

@@ -60,26 +60,39 @@ async function readBrowserStock() {
   });
 }
 
-async function api(path, { method = 'GET', data, headers, credentials } = {}) {
+// `temporary` marks a request that may well succeed when it is made again: nothing is known to be wrong with it.
+function requestError(message, temporary) {
+  return Object.assign(new Error(message), { temporary });
+}
+
+// Reading gives up on a server that has not begun to answer by then. A save is left to finish.
+const patience = 20_000;
+const sessionPatience = 10_000;
+
+async function api(path, { method = 'GET', data, headers, credentials, wait = patience } = {}) {
+  const waiting = new AbortController();
+  const timer = method === 'GET' ? setTimeout(() => waiting.abort(), wait) : undefined;
   const response = await fetch('/api/' + path, {
     method,
+    signal: waiting.signal,
     cache: 'no-store',
     credentials,
     headers: data ? { ...headers, 'Content-Type': 'application/json' } : headers,
     body: data ? JSON.stringify(data) : undefined,
   }).catch(() => {
     // The request never got an answer: offline, or the connection dropped while the photos were sent.
-    throw new Error('서버에 연결하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.');
-  });
+    throw requestError('서버에 연결하지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.', true);
+  }).finally(() => clearTimeout(timer));
 
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) {
-    throw new Error(result?.error || '계정 저장 공간에 연결하지 못했어요. 다시 시도해 주세요.');
+    throw requestError(result?.error || '계정 저장 공간에 연결하지 못했어요. 다시 시도해 주세요.',
+      response.ok || response.status >= 500 || [408, 429].includes(response.status));
   }
   return result;
 }
 
-export const readSession = () => api('session');
+export const readSession = () => api('session', { wait: sessionPatience });
 export const signInWithPassword = (email, password) => api('auth/login', { method: 'POST', data: { email, password } });
 export const signOut = () => api('auth/logout', { method: 'POST' });
 export const readStock = () => api('specimens');

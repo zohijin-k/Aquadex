@@ -4,7 +4,7 @@
 // pixel of it is as clear or as solid as before, so that its outline, and with it the body the 3D tank
 // builds from it, stays as it was.
 import { encodeSprite } from './sprite-renderer.js?v=4be6cc5c2933';
-import { resaveSprite } from './specimen-storage.js?v=a7b30fb4e106';
+import { resaveSprite } from './specimen-storage.js?v=463265587d9d';
 
 async function read(source) {
   const image = new Image();

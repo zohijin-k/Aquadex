@@ -848,7 +848,10 @@ test('two independent browsers can sign in, register a photo and reopen the same
   await brackishFilter.click();
   await visitor.getByRole('region', { name: '기수', exact: true }).getByText('공유된 개체가 없어요.').waitFor();
   await viewerSearch.fill('Palaemon');
-  assert.equal(await waterFilter.getByRole('button', { name: '전체' }).getAttribute('aria-pressed'), 'true');
+  // The habitat chosen stays chosen, and the search says where it does find something.
+  assert.equal(await brackishFilter.getAttribute('aria-pressed'), 'true');
+  await visitor.getByText("'Palaemon' 검색 결과 0건", { exact: true }).waitFor();
+  await visitor.getByRole('button', { name: '담수에서 1건 보기' }).waitFor();
   assert.equal(await visitor.locator('.catalog-section:visible').count(), 1);
   assert.ok(await visitor.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
   await visitor.setViewportSize(desktopViewport);

@@ -18,17 +18,24 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css?v=21664bac51d8">
   <link rel="stylesheet" href="viewer.css?v=03ece2064ea2">
-  <link rel="stylesheet" href="deep.css?v=d39d91552fba">
+  <link rel="stylesheet" href="deep.css?v=3e024976568e">
   <link rel="stylesheet" href="tank3d.css?v=6d8cc8b799b2">
   <script>
     // Without full screen, as on iPhone, the tank has one button fewer; the loading outline matches it from the start.
     if (!(document.fullscreenEnabled && Element.prototype.requestFullscreen)) document.documentElement.classList.add('no-fullscreen');
   </script>
-  <script type="module" src="aquarium.js?v=37eca75da0c6"></script>
+  <script type="module" src="aquarium.js?v=8e08f5e95d48"></script>
 </head>
 <body class="tank-page online-layout tank-deep">
   <main class="aquarium" aria-label="아쿠아덱스 (Aquadex)">
     <p id="tank-viewer-status" class="tank-viewer-status" role="status">수조를 불러오는 중이에요.</p>
+    <div id="connection-notice" class="connection-notice" role="alert" hidden>
+      <p></p>
+      <div class="connection-actions">
+        <button type="button" class="pixel-primary">다시 시도</button>
+        <a class="action-link pixel-outline" href="./?preview=aquarium">예시 수조 보기</a>
+      </div>
+    </div>
     <div id="tank-loading" class="tank-loading" aria-hidden="true">
       <div class="controls">
         <div class="tank-selector"><span></span><span></span><span></span></div>

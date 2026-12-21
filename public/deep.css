@@ -29,3 +29,38 @@
 .deep-page .home-icon { --deep-icon: url("assets/deep-home.svg?v=8bef618c49d9"); }
 .deep-page .triangle.left { --deep-icon: url("assets/deep-back.svg?v=e4df994c7c61"); transform: none; }
 .deep-page .preview-rotation-icon { --deep-icon: url("assets/deep-turn.svg?v=164ef70b52e5"); }
+
+/* Shown while the server cannot be reached. */
+.connection-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0 0 12px;
+  padding: 14px 18px;
+  border: 1px solid #ffffff33;
+  border-radius: 18px;
+  background: #0c3442f2;
+  color: #f4fbfb;
+  box-shadow: 0 10px 30px #031d2855;
+}
+.connection-notice p { margin: 0; font-weight: 700; word-break: keep-all; }
+.connection-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.connection-notice .connection-actions :is(button, a) { min-height: 44px; padding-inline: 16px; border: 1px solid #ffffff40; border-radius: 999px; background: #ffffff1f; color: #f4fbfb; }
+.connection-notice .connection-actions .pixel-primary { border-color: transparent; background: #f4fbfb; color: #12495a; }
+.connection-notice [aria-disabled="true"] { opacity: .6; cursor: progress; }
+.tank-page .connection-notice {
+  position: fixed;
+  inset: auto 50% max(16px, env(safe-area-inset-bottom)) auto;
+  z-index: 6;
+  width: min(34rem, calc(100% - 32px));
+  margin: 0;
+  translate: 50% 0;
+}
+.tank-page .aquarium:has(#tank-view[hidden]) .connection-notice { inset-block: 40% auto; }
+.tank-page:has(.tank-view[data-expanded]) .connection-notice { visibility: hidden; }
+
+/* A search that finds nothing in the habitat chosen, and where it does. */
+.deep-page .catalog-empty:has(button) { align-content: center; gap: 10px; }
+.catalog-page .catalog-no-results:has(.catalog-empty button) { opacity: 1; }

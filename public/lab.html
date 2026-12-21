@@ -18,9 +18,9 @@
   <link rel="stylesheet" href="lab.css?v=6a9ef4f44a4f">
   <link rel="stylesheet" href="viewer.css?v=03ece2064ea2">
   <link rel="stylesheet" href="tank3d.css?v=6d8cc8b799b2">
-  <link rel="stylesheet" href="deep.css?v=d39d91552fba">
+  <link rel="stylesheet" href="deep.css?v=3e024976568e">
   <link rel="stylesheet" href="deep-pages.css?v=b2fe63e2a23c">
-  <script type="module" src="lab.js?v=1a481af175b1"></script>
+  <script type="module" src="lab.js?v=0375f2547ee3"></script>
 </head>
 <body class="lab-page catalog-page online-layout deep-page">
   <main class="lab-shell catalog">
@@ -34,6 +34,13 @@
         <a id="catalog-mine" class="pixel-outline pixel-icon-button" href="mine.html?back=lab" aria-label="마이페이지" title="마이페이지" hidden><span class="pixel-icon icon-settings" aria-hidden="true"></span></a>
       </nav>
     </header>
+    <div id="connection-notice" class="connection-notice" role="alert" hidden>
+      <p></p>
+      <div class="connection-actions">
+        <button type="button" class="pixel-primary">다시 시도</button>
+        <a class="action-link pixel-outline" href="lab.html?preview=catalog">예시 도감 보기</a>
+      </div>
+    </div>
     <p id="catalog-status" class="overview-status visually-hidden" role="status">등록한 개체를 불러오는 중이에요.</p>
     <div class="catalog-tools" id="catalog-tools" hidden>
       <div class="catalog-search">

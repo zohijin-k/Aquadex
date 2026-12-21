@@ -1,7 +1,9 @@
 import { mountAquarium, swims } from './aquarium-live.js?v=e14e602ddb21';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
-import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=a7b30fb4e106';
+import { keepCatalogPlace, takeCatalogPlace } from './catalog-place.js?v=0e0527436a1d';
+import { mountConnectionNotice, settledSession } from './connection.js?v=6c81c7ce0cea';
+import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=463265587d9d';
 import { previewSpecimenHref, previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { viewerSpecimenHref } from './viewer-photos.js?v=9b93ffd9dbc7';
 
@@ -15,7 +17,13 @@ const catalogPageSize = 4;
 for (const grid of document.querySelectorAll('.catalog-grid')) {
   grid.replaceChildren(...Array.from({ length: catalogPageSize }, loadingCard));
 }
-const editorSession = isViewer || requestedPreview ? null : await readSession().catch(() => null);
+const connectionNotice = mountConnectionNotice();
+function showCatalogFrame(shown) {
+  for (const id of ['catalog-groups', 'compare', 'catalog-status']) document.getElementById(id).hidden = !shown;
+}
+const editorSession = isViewer || requestedPreview ? null
+  : await settledSession(connectionNotice, () => showCatalogFrame(false));
+showCatalogFrame(true);
 const isEditor = editorSession?.authenticated === true;
 const isPreview = !isViewer && !isEditor;
 const viewerHash = isViewer ? '#' + new URLSearchParams({ view: viewerToken }) : '';
@@ -37,6 +45,8 @@ const emptyStock = document.getElementById('catalog-stock-empty');
 const emptyMessage = isViewer ? '공유된 개체가 없어요.' : isPreview ? '예시 개체가 없어요.' : '등록한 개체가 없어요.';
 const waterFilter = document.getElementById('catalog-water-filter');
 const filterButtons = [...waterFilter.querySelectorAll('button')];
+// The habitats are chosen between only where they stand below one another; see viewer.css.
+const narrow = matchMedia('(max-width: 650px)');
 const compare = document.getElementById('compare');
 compare.open = location.hash === '#compare';
 const overviewStatus = document.getElementById('overview-status');
@@ -111,6 +121,8 @@ function overviewSpecimenHref(record, tank) {
 let stockRevision = 0;
 let catalogRecords;
 let catalogIsExample = false;
+const placeScope = isViewer ? 'viewer:' + viewerToken : isEditor ? 'account:' + editorSession.accountKey : 'example';
+let returnPlace = takeCatalogPlace(placeScope);
 
 function selectWaterFilter(water) {
   catalogGroupList.dataset.filter = water;
@@ -121,8 +133,12 @@ function selectWaterFilter(water) {
 emptyStock.textContent = emptyMessage;
 waterFilter.hidden = false;
 for (const button of filterButtons) {
-  button.addEventListener('click', () => selectWaterFilter(button.dataset.filter));
+  button.addEventListener('click', () => {
+    selectWaterFilter(button.dataset.filter);
+    renderCatalog();
+  });
 }
+narrow.addEventListener('change', () => renderCatalog());
 
 function searchText(value) {
   return value.normalize('NFC').replace(/\s+/g, ' ').trim();
@@ -146,10 +162,17 @@ function catalogSpecimenHref(record, tank) {
   return 'specimen.html?' + destination;
 }
 
+// A specimen as its page's address names it.
+function placeId(record) {
+  return isViewer ? record.revision : record.id;
+}
+
 function specimenCard({ tank, record, commonName, scientific }, highlight) {
   const card = cardTemplate.content.firstElementChild.cloneNode(true);
   const name = commonName || scientific || '등록 개체';
-  card.querySelector('a').href = catalogSpecimenHref(record, tank);
+  const link = card.querySelector('a');
+  link.href = catalogSpecimenHref(record, tank);
+  link.dataset.specimen = placeId(record);
   const image = card.querySelector('img');
   image.src = record.sprite;
   image.toggleAttribute('data-sprite-photo', ['photo', 'outline', 'illustration'].includes(record.spriteMode));
@@ -240,6 +263,8 @@ function renderCatalog() {
     : catalogRecords;
   const recordsByTank = Object.groupBy(matches ?? [], record => record.tank);
   const searching = Boolean(matcher && matches);
+  const water = narrow.matches ? catalogGroupList.dataset.filter : 'all';
+  const shown = water === 'all' ? matches : recordsByTank[water] ?? [];
   catalogTools.hidden = !catalogRecords;
   catalogClear.hidden = !catalogQuery.value;
 
@@ -248,12 +273,59 @@ function renderCatalog() {
     group.highlight = highlight;
     group.count.textContent = group.records ? group.records.length + '건' : '';
     group.section.classList.toggle('catalog-no-results', searching && group.records.length === 0);
-    group.empty.textContent = searching ? '결과 없음' : emptyMessage;
+    if (searching && water === group.tank) offerOtherWaters(group, recordsByTank);
+    else group.empty.textContent = searching ? '결과 없음' : emptyMessage;
     renderCatalogPage(group);
   }
   selectWaterFilter(catalogGroupList.dataset.filter);
   searchStatus.hidden = !searching && !catalogIsExample;
-  searchStatus.textContent = searching ? "'" + query + "' 검색 결과 " + matches.length + '건' : '예시 표본';
+  searchStatus.textContent = searching ? "'" + query + "' 검색 결과 " + shown.length + '건' : '예시 표본';
+}
+
+// The habitat chosen holds nothing of the search: say where the search does find something.
+function offerOtherWaters(group, recordsByTank) {
+  const buttons = Object.keys(tankNames).filter(tank => tank !== group.tank && recordsByTank[tank]).map(tank => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pixel-outline';
+    button.textContent = tankNames[tank] + '에서 ' + recordsByTank[tank].length + '건 보기';
+    button.addEventListener('click', () => {
+      selectWaterFilter(tank);
+      renderCatalog();
+      filterButtons.find(filter => filter.dataset.filter === tank).focus({ preventScroll: true });
+    });
+    return button;
+  });
+  const message = document.createElement('span');
+  message.textContent = tankNames[group.tank] + '에서 찾은 표본이 없어요.';
+  group.empty.replaceChildren(message, ...buttons);
+}
+
+catalogGroupList.addEventListener('click', event => {
+  const link = event.target.closest('.catalog-specimen[href]');
+  if (!link) return;
+  keepCatalogPlace({
+    scope: placeScope,
+    specimen: link.dataset.specimen,
+    query: catalogQuery.value,
+    filter: catalogGroupList.dataset.filter,
+    pages: Object.fromEntries(catalogGroups.map(group => [group.tank, group.page])),
+  });
+});
+
+function restorePlace({ specimen, query, filter, pages }) {
+  catalogQuery.value = query;
+  catalogGroupList.dataset.filter = filter;
+  for (const group of catalogGroups) group.page = pages[group.tank] ?? 0;
+  renderCatalog();
+  // The specimen may have moved to another page meanwhile, or be gone.
+  for (const group of catalogGroups) {
+    const index = group.records.findIndex(({ record }) => placeId(record) === specimen);
+    if (index < 0) continue;
+    group.page = Math.floor(index / catalogPageSize);
+    renderCatalogPage(group);
+    if (!compare.open) group.grid.children[index % catalogPageSize].querySelector('a').focus();
+  }
 }
 
 function showCatalog(recordsByTank, example = false) {
@@ -275,7 +347,6 @@ function showCatalog(recordsByTank, example = false) {
 
 function resetCatalogSearch() {
   for (const group of catalogGroups) group.page = 0;
-  catalogGroupList.dataset.filter = 'all';
   renderCatalog();
 }
 
@@ -287,7 +358,7 @@ catalogClear.addEventListener('click', () => {
 });
 
 function renderOverview(stock) {
-  compare.hidden = false;
+  compare.hidden = catalogGroupList.hidden = false;
   overview.renderStock(stock);
   overviewStock = stock;
   for (const tank of deepTanks ?? []) tank.setStock(stock);
@@ -298,11 +369,17 @@ function renderOverview(stock) {
   overviewStatus.hidden = true;
 }
 
+function settleReturn() {
+  if (returnPlace) restorePlace(returnPlace);
+  returnPlace = null;
+}
+
 async function syncCatalog() {
   const revision = ++stockRevision;
   if (isPreview) {
     const stock = previewStock();
     showCatalog(stock, true);
+    settleReturn();
     renderOverview(stock);
     catalogStatus.hidden = true;
     return;
@@ -312,10 +389,19 @@ async function syncCatalog() {
     const stock = shared ? shared.stock : await readStock();
     if (revision !== stockRevision) return;
     showCatalog(stock);
+    settleReturn();
     renderOverview(stock);
     catalogStatus.hidden = true;
+    connectionNotice.hide();
   } catch (error) {
     if (revision !== stockRevision) return;
+    if (error.temporary) {
+      // The specimens already here stay; only the news of them is missing.
+      if (!catalogRecords) showCatalogFrame(false);
+      connectionNotice.show(catalogRecords ? '최신 표본을 불러오지 못했어요. 앞서 불러온 표본이에요.' : '표본을 불러오지 못했어요.', resume);
+      return;
+    }
+    connectionNotice.hide();
     showCatalog();
     compare.hidden = true;
     overview.renderStock(makeInitialStock());
@@ -328,7 +414,7 @@ async function syncCatalog() {
 async function resume() {
   if (!isViewer && !requestedPreview) {
     const session = await readSession().catch(() => null);
-    if (session && Boolean(session.authenticated) !== isEditor) {
+    if (session && (Boolean(session.authenticated) !== isEditor || session.accountKey !== editorSession?.accountKey)) {
       location.reload();
       return;
     }
