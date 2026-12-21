@@ -1,27 +1,18 @@
+import { invalid, RequestError } from './validation/request-error.js';
+import { cutoutTypes, image, maxAvatarBytes, maxPhotoBytes, maxSpriteBytes, spriteTypes } from './validation/images.js';
+import { specimenFields } from './validation/specimen.js';
 import { researcherAvatars } from '../public/researcher-avatars.js';
 
 const tanks = ['freshwater', 'brackish', 'marine'];
 const specimenID = /^(?:legacy-marine|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i;
 const revisions = /^[0-9a-f-]{36}$/i;
-const imageURL = /^data:(image\/(?:png|jpeg|webp));base64,([a-z0-9+/=]+)$/i;
-const maxPhotoBytes = 4 * 1024 * 1024;
-const maxAvatarBytes = 96 * 1024;
-const maxSpriteBytes = 384 * 1024;
 const maxGalleryPhotos = 3;
 const maxBodyBytes = 17 * 1024 * 1024;
 const privateHeaders = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
-const invalid = '개체 정보와 사진을 확인해 주세요.';
 const missing = '등록한 개체를 찾을 수 없어요.';
 const viewerToken = /^[0-9a-f]{32}$/;
 const unavailable = '공유 링크를 사용할 수 없어요.';
 const changed = '다른 곳에서 개체가 변경됐어요. 페이지를 다시 열어 주세요.';
-
-class RequestError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
 
 function json(data, status = 200) {
   return Response.json(data, { status, headers: privateHeaders });
@@ -70,103 +61,6 @@ async function readBody(request) {
     // The same message covers invalid JSON and invalid specimen fields.
   }
   throw new RequestError(400, invalid);
-}
-
-// A specimen's own picture keeps its clear backdrop, which PNG and WebP hold and JPEG does not.
-const spriteTypes = ['image/png', 'image/webp'];
-const cutoutTypes = ['image/png'];
-
-function image(value, maxSize, types) {
-  if (typeof value !== 'string' || value.length > Math.ceil(maxSize / 3) * 4 + 64) {
-    throw new RequestError(400, invalid);
-  }
-  const match = imageURL.exec(value);
-  if (!match || (types && !types.includes(match[1]))) throw new RequestError(400, invalid);
-  const [, type, base64] = match;
-  let bytes;
-  try {
-    const decoded = atob(base64);
-    bytes = new Uint8Array(decoded.length);
-    for (let index = 0; index < decoded.length; index++) bytes[index] = decoded.charCodeAt(index);
-  } catch {
-    throw new RequestError(400, invalid);
-  }
-  const prefix = (...signature) => signature.every((byte, index) => bytes[index] === byte);
-  const signatureMatches = {
-    'image/png': prefix(137, 80, 78, 71, 13, 10, 26, 10),
-    'image/jpeg': prefix(255, 216, 255),
-    'image/webp': prefix(82, 73, 70, 70) && [87, 69, 66, 80].every((byte, i) => bytes[i + 8] === byte),
-  };
-  if (bytes.byteLength > maxSize || !signatureMatches[type]) throw new RequestError(400, invalid);
-  return { bytes, type };
-}
-
-function textList(value, maxLength) {
-  if (
-    !Array.isArray(value) ||
-    !value.every(item => typeof item === 'string' && item.trim()) ||
-    value.join('\n').length > maxLength
-  ) throw new RequestError(400, invalid);
-  return value;
-}
-
-function collectionDate(value) {
-  if (value === '') return value;
-  if (
-    typeof value === 'string' && /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(value)
-  ) {
-    const date = new Date(value + 'T00:00:00Z');
-    if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value) return value;
-  }
-  throw new RequestError(400, '채집일을 확인해 주세요.');
-}
-
-function collectionText(value, maxLength) {
-  if (typeof value !== 'string' || value.length > maxLength) {
-    throw new RequestError(400, '채집자와 채집 위치를 확인해 주세요.');
-  }
-  return value.trim();
-}
-
-function fields(body, { legacy = false, previous = {} } = {}) {
-  image(body.sprite, maxSpriteBytes, spriteTypes);
-  const { headDirection, displaySize, spriteMode = previous.spriteMode ?? 'pixel' } = body;
-  if (
-    !['none', 'left', 'right', 'top', 'bottom'].includes(headDirection) ||
-    !['pixel', 'photo', 'outline', 'illustration'].includes(spriteMode) ||
-    !Number.isInteger(displaySize) || displaySize < 50 || displaySize > 150
-  ) throw new RequestError(400, invalid);
-
-  const previousDetails = previous.details ?? {};
-  const {
-    name, scientific, taxonomy, traits,
-    activity = previousDetails.activity ?? '',
-    collectedOn = previousDetails.collectedOn ?? '',
-    collector = previousDetails.collector ?? '',
-    collectionLocation = previousDetails.collectionLocation ?? '',
-  } = body.details ?? {};
-  if (
-    typeof name !== 'string' || name.length > 80 ||
-    typeof scientific !== 'string' || scientific.length > 160 ||
-    !['', 'day', 'night'].includes(activity) ||
-    (!legacy && !name.trim() && !scientific.trim())
-  ) throw new RequestError(400, invalid);
-  return {
-    displaySize,
-    headDirection,
-    ...(spriteMode !== 'pixel' && { spriteMode }),
-    details: {
-      name: name.trim(),
-      scientific: scientific.trim(),
-      taxonomy: textList(taxonomy, 900),
-      traits: textList(traits, 1500),
-      // When it is active, where that is known: the 3D tank has a day and a night.
-      ...(activity && { activity }),
-      collectedOn: collectionDate(collectedOn),
-      collector: collectionText(collector, 80),
-      collectionLocation: collectionText(collectionLocation, 160),
-    },
-  };
 }
 
 function scope(db, owner, id) {
@@ -427,7 +321,7 @@ async function create(request, env, owner, importing) {
   if (existing && importing) return json({ id: body.id });
 
   const legacy = importing && body.id === 'legacy-marine';
-  const metadata = fields(body, { legacy });
+  const metadata = specimenFields(body, { legacy });
   const original = legacy && body.photo == null ? null : image(body.photo, maxPhotoBytes);
   const detail = body.detailPhoto == null ? null : image(body.detailPhoto, maxPhotoBytes);
   const cutout = body.cutout === undefined ? null : image(body.cutout, maxSpriteBytes, cutoutTypes);
@@ -484,7 +378,7 @@ async function update(request, env, owner, row) {
   verifyRevision(row, body.revision);
   const previousMetadata = JSON.parse(row.metadata);
   const correcting = body.correctRegistration === true;
-  const metadata = fields(body, correcting ? {} : { previous: previousMetadata });
+  const metadata = specimenFields(body, correcting ? {} : { previous: previousMetadata });
   if (correcting && (body.tank !== row.tank || body.gallery !== undefined || body.detailPhoto === undefined ||
       !previousMetadata.registration || previousMetadata.registration.revision !== row.revision ||
       typeof body.photo !== 'string' || await digestText(body.photo) !== previousMetadata.registration.original)) {

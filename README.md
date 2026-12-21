@@ -73,6 +73,10 @@ flowchart LR
 
 **기술:** HTML · CSS · JavaScript · Web Worker · ONNX Runtime Web · Canvas · three.js(WebGL 2) · Node.js · Supabase · Vercel
 
+## 개체 등록 코드 위치
+
+[Worker](worker/index.js)가 요청을 받아 [개체 정보 검증](worker/validation/specimen.js)과 [사진 검증](worker/validation/images.js)을 거친 뒤 저장합니다. 이전 편집기가 생략한 필드는 기존 값을 유지하고, 사용자가 명시적으로 지운 필드는 빈 값으로 저장합니다. 저장 중 응답이 끊기는 경우는 [일관성 테스트](test/consistency.test.js)에서 확인합니다.
+
 ## 바꿔 온 기술
 
 첫 버전(2026-12-06)부터 지금까지 바꾼 기술과 그 이유입니다.
