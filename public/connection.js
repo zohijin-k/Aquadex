@@ -1,4 +1,4 @@
-import { editorWasHere, readSession } from './specimen-storage.js?v=06dc4a7d6e25';
+import { editorWasHere, readSession } from './specimen-storage.js?v=50cf1932deb6';
 
 // What a page says while the server cannot be reached, with a way to ask again.
 export function mountConnectionNotice() {

@@ -32,7 +32,7 @@ async function openShared(t) {
     if (server.state === 'down') return route.fulfill({ status: 503, json: { error: '일시적인 장애' } });
     if (server.state === 'offline') return route.abort('internetdisconnected');
     if (server.state === 'revoked') return route.fulfill({ status: 404, json: { error: '공유 링크를 사용할 수 없어요.' } });
-    return route.fulfill({ json: { title: '연구자의 수조', researcher: { name: '연구자' }, stock } });
+    return route.fulfill({ json: { tag: 'b'.repeat(32), title: '연구자의 수조', researcher: { name: '연구자' }, stock } });
   });
   // A change of hash alone does not load the page again.
   const open = async path => {
@@ -111,4 +111,28 @@ test('a shared catalog keeps its search and link through a specimen and back', {
   server.state = 'ok';
   await retry.click();
   await page.getByRole('heading', { name: '무늬발게' }).waitFor();
+});
+
+test('the copy of a shared tank kept in the browser goes when its link is withdrawn, not in an outage', { timeout: 40_000 }, async t => {
+  const { page, server, stock, open, notice } = await openShared(t);
+  const kept = () => page.evaluate(async () => (await (await caches.open('aquadex-viewer')).keys()).length);
+  const refused = page.getByText('공유 링크를 사용할 수 없어요.');
+  for (const [path, withdrawn] of [
+    ['/', refused],
+    ['/lab.html', refused],
+    ['/specimen.html?from=marine&id=' + stock.marine[0].revision, page.locator('#unknown-specimen')],
+  ]) {
+    server.state = 'ok';
+    await open('/lab.html');
+    await page.locator(cards).first().waitFor();
+    await page.waitForFunction(async () => (await (await caches.open('aquadex-viewer')).keys()).length === 1);
+    server.state = 'down';
+    await open(path);
+    await notice.waitFor();
+    assert.equal(await kept(), 1);
+    server.state = 'revoked';
+    await open(path);
+    await withdrawn.waitFor();
+    assert.equal(await kept(), 0);
+  }
 });

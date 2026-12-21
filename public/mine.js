@@ -1,6 +1,6 @@
 import { tankNames } from './specimen-catalog.js?v=8fa279daabf8';
-import { browserSpecimens, importBrowserSpecimens, readSession, signInWithPassword, signOut } from './specimen-storage.js?v=06dc4a7d6e25';
-import { setupAquariumSettings } from './aquarium-settings.js?v=36c7f7060c0a';
+import { browserSpecimens, importBrowserSpecimens, readSession, signInWithPassword, signOut } from './specimen-storage.js?v=50cf1932deb6';
+import { setupAquariumSettings } from './aquarium-settings.js?v=eb66ec48b366';
 
 const params = new URLSearchParams(location.search);
 const isPreview = ['account', 'cards', 'collection'].includes(params.get('preview'));

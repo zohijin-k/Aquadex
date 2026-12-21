@@ -86,8 +86,9 @@ async function api(path, { method = 'GET', data, headers, credentials, wait = pa
 
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) {
-    throw requestError(result?.error || '계정 저장 공간에 연결하지 못했어요. 다시 시도해 주세요.',
-      response.ok || response.status >= 500 || [408, 429].includes(response.status));
+    const { ok, status } = response;
+    throw Object.assign(requestError(result?.error || '계정 저장 공간에 연결하지 못했어요. 다시 시도해 주세요.',
+      ok || status >= 500 || [408, 429].includes(status)), { status });
   }
   return result;
 }
@@ -135,10 +136,16 @@ export async function readViewer(token) {
   // nothing has changed, and the pictures are neither read nor sent again.
   const kept = await keptViewer(token);
   const headers = { 'X-Aquadex-Viewer': token };
-  const answer = await api('viewer', { headers: kept ? { ...headers, 'X-Aquadex-Known': kept.tag } : headers, credentials: 'omit' });
-  if (answer.unchanged) return kept ?? api('viewer', { headers, credentials: 'omit' });
-  keepViewer(token, answer);
-  return answer;
+  try {
+    const answer = await api('viewer', { headers: kept ? { ...headers, 'X-Aquadex-Known': kept.tag } : headers, credentials: 'omit' });
+    if (answer.unchanged) return kept ?? await api('viewer', { headers, credentials: 'omit' });
+    keepViewer(token, answer);
+    return answer;
+  } catch (error) {
+    // The link has been withdrawn, so nothing of the tank stays behind here. An outage says no such thing.
+    if (error.status === 404) await forgetViewer(token);
+    throw error;
+  }
 }
 
 // One shared tank is kept, in the browser's cache storage. Where there is none, as in some private windows,
@@ -153,6 +160,14 @@ async function keptViewer(token) {
     return typeof answer?.tag === 'string' && answer.stock ? answer : null;
   } catch {
     return null;
+  }
+}
+
+async function forgetViewer(token) {
+  try {
+    await (await caches.open(viewerStore)).delete(viewerKey(token));
+  } catch {
+    // Without cache storage nothing was kept.
   }
 }
 
