@@ -8,6 +8,7 @@ import { buildHabitat, groundHeight } from './tank3d-scenery.js?v=22b666d43ded';
 import { amongLeaves, besideStone, depthCost, keptOut, liking, likingWorth, nearHaunt, roamFar, roamFront, roamWidth, towardEye, turnedToward, walked } from './tank3d-explore.js?v=5de2eacfd0b9';
 import { habits, moments, wakefulness } from './tank3d-night.js?v=d30a62313039';
 import { lean, makeCreature } from './tank3d-creature.js?v=e5b722bc4dd9';
+import { keepPace, qualitySteps } from './tank3d-pace.js?v=dc20a45151e4';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const between = (min, max) => min + (max - min) * Math.random();
@@ -898,21 +899,16 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ti
     draw();
   }
 
-  let slow = 0;
-  let counted = 0;
-  function keepPace(elapsed) {
-    // On a device that cannot keep up, fewer pixels first, then no shadows.
-    slow += elapsed;
-    if (++counted < 50) return;
-    const average = slow / counted;
-    slow = counted = 0;
-    if (average < 30) return;
-    if (sharpness > 1) {
-      sharpness = Math.max(1, sharpness * .8);
-      renderer.setPixelRatio(sharpness);
-      renderer.setSize(width, height, false);
-      setPixels();
-    } else if (sun.castShadow) sun.castShadow = false;
+  const pace = keepPace(qualitySteps(sharpness, sun.castShadow));
+  function adjustQuality(elapsed) {
+    const quality = pace(elapsed);
+    if (!quality) return;
+    sun.castShadow = quality.shadows;
+    if (sharpness === quality.sharpness) return;
+    sharpness = quality.sharpness;
+    renderer.setPixelRatio(sharpness);
+    renderer.setSize(width, height, false);
+    setPixels();
   }
 
   function paint(time) {
@@ -926,7 +922,7 @@ export function mountDeepTank(parent, { names, modest = false, small = false, ti
     }
     const began = performance.now();
     const delta = Math.min(.05, elapsed / 1000);
-    if (lastTime && elapsed < 250) keepPace(elapsed);
+    if (lastTime && elapsed < 250) adjustQuality(elapsed);
     lastTime = time;
     // Every tank on the page draws with the same uniforms, so each puts its own time and water in first.
     if (!still.matches) clock += delta;
