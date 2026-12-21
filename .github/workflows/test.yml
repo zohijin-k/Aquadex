@@ -1,0 +1,42 @@
+name: 테스트
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # 화면 배치를 픽셀로 재는 검사가 있어 Mac의 한글 글꼴이 필요하다.
+          - name: 브라우저 흐름
+            os: macos-latest
+            files: test/browser.test.js
+          - name: 나머지
+            os: ubuntu-latest
+            files: $(ls test/*.test.js | grep -v browser.test.js)
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # 한 파일씩 돌린다. 배경 분리 모델을 쓰는 테스트가 겹치면 시간 제한을 넘긴다.
+      - run: node --test --test-concurrency=1 ${{ matrix.files }}
