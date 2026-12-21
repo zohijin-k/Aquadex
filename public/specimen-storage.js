@@ -88,7 +88,7 @@ async function api(path, { method = 'GET', data, headers, credentials, wait = pa
   if (!response.ok || !result) {
     const { ok, status } = response;
     throw Object.assign(requestError(result?.error || '계정 저장 공간에 연결하지 못했어요. 다시 시도해 주세요.',
-      ok || status >= 500 || [408, 429].includes(status)), { status });
+      ok || status >= 500 || [408, 429].includes(status)), { status, registrationConflict: result?.registrationConflict });
   }
   return result;
 }
@@ -267,7 +267,18 @@ export async function savePhotoSpecimen(tank, sprite, originalPhoto, details, id
     encodePhoto(originalPhoto).then(encodeUpload),
     encodeUpload(details.useOriginal ? null : details.detailPhoto),
   ]);
-  await api('specimens', { method: 'POST', data: { id, tank, ...fields, photo, detailPhoto, cutout: details.cutout } });
+  const data = { id, tank, ...fields, photo, detailPhoto: detailPhoto ?? null, cutout: details.cutout };
+  try {
+    await api('specimens', { method: 'POST', data });
+  } catch (error) {
+    const conflict = error.registrationConflict;
+    if (error.status !== 409 || !conflict?.revision) throw error;
+    const name = fields.details.name || fields.details.scientific;
+    if (!window.confirm(`이미 등록한 표본과 입력 내용이 다릅니다.\n저장된 이름: ${conflict.name}\n지금 이름: ${name}\n\n지금 입력한 정보와 사진 설정을 기존 표본에 반영할까요?`)) {
+      throw new Error('기존 표본을 유지했습니다. 지금 입력한 내용은 아직 저장되지 않았습니다.');
+    }
+    await api('specimens/' + id, { method: 'PUT', data: { ...data, correctRegistration: true, revision: conflict.revision } });
+  }
   return { tank, id };
 }
 

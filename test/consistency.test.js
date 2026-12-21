@@ -287,3 +287,52 @@ test('a photo missing from storage, or a storage failure while reading, is answe
   // The record itself still lists and can still be removed.
   assert.equal((await record(data.id)).id, data.id);
 });
+
+test('a lost upload acknowledgement leaves no unreferenced photo on create or update', async t => {
+  const { create, update, record, objects, faults, consistent } = await open(t);
+  const data = specimen();
+  const lost = (method, key) => {
+    if (method !== 'POST') return;
+    objects.set(key, { body: first, type: 'image/png' });
+    throw new Error('lost upload response');
+  };
+  faults.storage = lost;
+  assert.equal((await create(data)).status, 500);
+  await consistent(0, 0);
+  faults.storage = null;
+  assert.equal((await create(data)).status, 201);
+  const previous = await record(data.id);
+  faults.storage = lost;
+  assert.equal((await update({ ...data, revision: previous.revision }, { detailPhoto: dataURL(second) })).status, 500);
+  assert.equal((await record(data.id)).revision, previous.revision);
+  await consistent(1, 3);
+});
+
+test('changed submissions conflict, even concurrently, and cannot replace a later edit', async t => {
+  const { create, update, record, consistent } = await open(t);
+  const a = specimen('처음');
+  const b = { ...a, details: { ...a.details, name: '수정' } };
+  assert.deepEqual((await Promise.all([create(a), create(b)])).map(r => r.status).sort(), [201, 409]);
+  const saved = await record(a.id);
+  const next = saved.details.name === '처음' ? b : a;
+  const conflict = await (await create(next)).json();
+  assert.equal(conflict.registrationConflict.revision, saved.revision);
+  assert.equal((await update({ ...next, revision: saved.revision }, {})).status, 200);
+  assert.equal((await update({ ...next, revision: saved.revision }, { correctRegistration: true })).status, 409);
+  assert.equal((await create(a)).status, 409);
+  await consistent(1, 3);
+});
+
+test('audit reports only old unreferenced objects and never deletes them', async t => {
+  const { create, db, objects } = await open(t);
+  assert.equal((await create(specimen())).status, 201);
+  await db.exec("ALTER TABLE storage.objects ADD COLUMN created_at timestamptz DEFAULT now()");
+  for (const key of [...objects.keys(), 'old']) {
+    await db.query("INSERT INTO storage.objects VALUES ('specimen-photos', $1, now() - interval '2 days')", [key]);
+  }
+  await db.exec("INSERT INTO storage.objects(bucket_id, name) VALUES ('specimen-photos', 'pending')");
+  const query = await readFile(new URL('../tools/unreferenced-photos.sql', import.meta.url), 'utf8');
+  const audit = await db.query(query);
+  assert.deepEqual(audit.rows.map(row => row.name), ['old']);
+  assert.equal((await db.query('SELECT name FROM storage.objects')).rows.length, 5);
+});

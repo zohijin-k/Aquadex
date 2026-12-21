@@ -2,8 +2,8 @@ import { mountAquarium, swims } from './aquarium-live.js?v=e14e602ddb21';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { speciesCatalog, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
 import { keepCatalogPlace, takeCatalogPlace } from './catalog-place.js?v=0e0527436a1d';
-import { mountConnectionNotice, settledSession } from './connection.js?v=ff12af9a522d';
-import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=50cf1932deb6';
+import { mountConnectionNotice, settledSession } from './connection.js?v=9688e9f1d2bb';
+import { makeInitialStock, readSession, readStock, readViewer } from './specimen-storage.js?v=b285ff2bb701';
 import { previewSpecimenHref, previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { viewerSpecimenHref } from './viewer-photos.js?v=9b93ffd9dbc7';
 
