@@ -1,0 +1,39 @@
+name: 테스트
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: 브라우저 흐름
+            files: test/browser.test.js
+          - name: 나머지
+            files: $(ls test/*.test.js | grep -v browser.test.js)
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # 한 파일씩 돌린다. 배경 분리 모델을 쓰는 테스트가 겹치면 시간 제한을 넘긴다.
+      - run: node --test --test-concurrency=1 ${{ matrix.files }}
