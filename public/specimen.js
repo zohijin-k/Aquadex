@@ -1,9 +1,11 @@
 import { normalizeDisplaySize } from './display-size.js?v=9fdd7c8b0b82';
 import { encodeSpriteImage, findPhotoCutout, illustrateCutout, pixelateOutline, readPhoto, renderCutoutDots, renderPixelPhoto, renderSprite, rotateSprite } from './sprite-renderer.js?v=4be6cc5c2933';
 import { speciesCatalog, speciesTaxonomy, tankNames } from './specimen-catalog.js?v=8fa279daabf8';
-import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=a7b30fb4e106';
+import { encodePhoto, readStock, readViewer, removeSpecimen, updatePhotoSpecimen } from './specimen-storage.js?v=06dc4a7d6e25';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { readViewerPhoto } from './viewer-photos.js?v=9b93ffd9dbc7';
+import { returnToCatalogPlace } from './catalog-place.js?v=0e0527436a1d';
+import { mountConnectionNotice } from './connection.js?v=100dcb444778';
 import { markBusy, nextPaint } from './stage-busy.js?v=c246cfde5515';
 import { segmentPhoto } from './segment-photo.js?v=13fc8423beb8';
 
@@ -75,10 +77,23 @@ if (fromMine) {
   afterRemoval = destination.size ? 'mine.html?' + destination : 'mine.html';
 }
 
-showSpecimen().catch(() => {
-  doneLoading();
-  get('unknown-specimen').hidden = false;
-});
+const specimenId = params.get('id');
+catalogLink.addEventListener('click', () => returnToCatalogPlace(specimenId));
+
+const connectionNotice = mountConnectionNotice();
+function openSpecimen() {
+  showSpecimen().then(() => connectionNotice.hide(), error => {
+    doneLoading();
+    // Nothing has been drawn yet when the specimen could not be read, so it can simply be asked for again.
+    if (error.temporary) {
+      connectionNotice.show('표본을 불러오지 못했어요.', openSpecimen);
+      return;
+    }
+    connectionNotice.hide();
+    get('unknown-specimen').hidden = false;
+  });
+}
+openSpecimen();
 
 // The cutout in its habitat, or alone. The choice holds for the next specimen as well.
 const backdropToggle = get('stage-backdrop');
@@ -597,6 +612,7 @@ function setupRecord(record, details, gallery, stock) {
     setBusy(true);
     try {
       await removeSpecimen(record);
+      if (params.get('return') === 'catalog') returnToCatalogPlace(specimenId);
       location.assign(afterRemoval);
     } catch (error) {
       announce(error.message || '개체를 삭제하지 못했어요.', form.hidden ? feedback : editNotice);

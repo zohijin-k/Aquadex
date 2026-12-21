@@ -1,10 +1,11 @@
 import { setupSiteMenu } from './site-menu.js?v=52b8bda49113';
-import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=a7b30fb4e106';
+import { makeInitialStock, readAquariumSettings, readSession, readStock, readViewer } from './specimen-storage.js?v=06dc4a7d6e25';
 import { mountAquarium, swims } from './aquarium-live.js?v=e14e602ddb21';
 import { previewStock } from './specimen-preview.js?v=f36e95130db3';
 import { demoResearcher, mountResearcherProfile, researcherFromSettings } from './researcher-profile.js?v=966098268f97';
 import { chooseLook, drawsInSoftware } from './tank-look.js?v=27bada53bb6e';
 import { tankNames } from './specimen-catalog.js?v=8fa279daabf8';
+import { mountConnectionNotice, settledSession } from './connection.js?v=100dcb444778';
 import { hourAt, hours, lightBy, momentOf } from './tank3d-night.js?v=d30a62313039';
 import { mountSpecimenPhotos } from './viewer-photos.js?v=9b93ffd9dbc7';
 
@@ -40,7 +41,11 @@ const initialParams = new URLSearchParams(location.search);
 const viewerToken = new URLSearchParams(location.hash.slice(1)).get('view');
 const isViewer = viewerToken !== null;
 const isPreview = !isViewer && initialParams.get('preview') === 'aquarium';
-const editorSession = isViewer || isPreview ? null : await readSession().catch(() => null);
+const connectionNotice = mountConnectionNotice();
+const editorSession = isViewer || isPreview ? null : await settledSession(connectionNotice, () => {
+  loading.hidden = viewerStatus.hidden = true;
+});
+loading.hidden = viewerStatus.hidden = false;
 const isEditor = editorSession?.authenticated === true;
 const isExample = !isViewer && !isEditor;
 const showEditorLogin = isExample && !isPreview;
@@ -375,6 +380,7 @@ function showTitle(value) {
 function showStock(stock) {
   loading.remove();
   viewerStatus.hidden = true;
+  connectionNotice.hide();
   controls.hidden = tankView.hidden = plate.hidden = false;
   signIn.hidden = !showEditorLogin;
   renderStock(stock);
@@ -383,7 +389,15 @@ function showStock(stock) {
   refresh();
 }
 
-function showLoadError(message) {
+function showLoadError({ message, temporary }) {
+  if (temporary) {
+    // What is already in the tank stays there; only the news of it is missing.
+    if (!latestStock) loading.hidden = viewerStatus.hidden = true;
+    connectionNotice.show(latestStock ? '최신 수조를 불러오지 못했어요. 앞서 불러온 모습이에요.' : '수조를 불러오지 못했어요.', resume);
+    return;
+  }
+  connectionNotice.hide();
+  latestStock = null;
   specimenPhotos.sync();
   researcherProfile.close();
   renderStock(makeInitialStock());
@@ -403,7 +417,7 @@ async function syncViewer(revision) {
     showStock(stock);
   } catch (error) {
     if (revision !== stockRevision) return;
-    showLoadError(error.message);
+    showLoadError(error);
   }
 }
 
@@ -419,8 +433,8 @@ async function syncStock() {
     if (revision !== stockRevision) return;
     showTitle(settings.title);
     researcherProfile.show(researcherFromSettings(settings));
-  }).catch(() => {
-    if (revision !== stockRevision) return;
+  }).catch(error => {
+    if (revision !== stockRevision || (error.temporary && latestStock)) return;
     showTitle('');
     researcherProfile.show();
   });
@@ -433,7 +447,7 @@ async function syncStock() {
     lightenStock(stock);
   } catch (error) {
     if (revision !== stockRevision) return;
-    showLoadError(error.message);
+    showLoadError(error);
   }
 }
 
@@ -446,7 +460,7 @@ function lightenStock(stock) {
   lightening = true;
   setTimeout(async () => {
     try {
-      const { lightenSprites } = await import('./sprite-upkeep.js?v=7b5fbe5906e1');
+      const { lightenSprites } = await import('./sprite-upkeep.js?v=b2b3fb748100');
       if (await lightenSprites(heavy)) syncStock();
     } catch {
       // They stay as they are until the next visit.
@@ -457,7 +471,7 @@ function lightenStock(stock) {
 async function resume() {
   if (!isViewer && !isPreview) {
     const session = await readSession().catch(() => null);
-    if (session && Boolean(session.authenticated) !== isEditor) {
+    if (session && (Boolean(session.authenticated) !== isEditor || session.accountKey !== editorSession?.accountKey)) {
       location.reload();
       return;
     }

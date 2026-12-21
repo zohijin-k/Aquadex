@@ -19,9 +19,9 @@
   <link rel="stylesheet" href="style.css?v=21664bac51d8">
   <link rel="stylesheet" href="lab.css?v=6a9ef4f44a4f">
   <link rel="stylesheet" href="specimen.css?v=639a202b1a5f">
-  <link rel="stylesheet" href="deep.css?v=d39d91552fba">
+  <link rel="stylesheet" href="deep.css?v=3e024976568e">
   <link rel="stylesheet" href="deep-pages.css?v=b2fe63e2a23c">
-  <script type="module" src="specimen.js?v=078fadd63924"></script>
+  <script type="module" src="specimen.js?v=4392229f6086"></script>
 </head>
 <body class="lab-page specimen-page deep-page">
   <header class="specimen-bar">
@@ -35,6 +35,12 @@
   </header>
   <main class="lab-shell specimen-detail">
     <p id="unknown-specimen" role="status" hidden>개체를 찾을 수 없어요. 수조나 표본 도감에서 도트 생물을 선택해 주세요.</p>
+    <div id="connection-notice" class="connection-notice" role="alert" hidden>
+      <p></p>
+      <div class="connection-actions">
+        <button type="button" class="pixel-primary">다시 시도</button>
+      </div>
+    </div>
     <p id="specimen-status" class="specimen-status" role="status"></p>
     <div id="specimen-loading" class="specimen-columns specimen-loading" aria-hidden="true">
       <div class="specimen-stage skeleton"></div>
