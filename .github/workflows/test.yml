@@ -15,15 +15,18 @@ concurrency:
 jobs:
   test:
     name: ${{ matrix.name }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
         include:
+          # 화면 배치를 픽셀로 재는 검사가 있어 Mac의 한글 글꼴이 필요하다.
           - name: 브라우저 흐름
+            os: macos-latest
             files: test/browser.test.js
           - name: 나머지
+            os: ubuntu-latest
             files: $(ls test/*.test.js | grep -v browser.test.js)
     steps:
       - uses: actions/checkout@v7
